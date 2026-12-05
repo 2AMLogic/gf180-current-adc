@@ -39,8 +39,8 @@ Design stage: spec
 taped out, and nothing has been measured.
 
 There is no schematic, no testbench, no RTL and no layout. The target table
-below is a draft that no reviewer has read. Everything waits on issue #1 (the
-target specification) and issue #2 (the simulation harness).
+below is a draft that no reviewer has read. Everything waits on issue #2 (the
+target specification) and issue #3 (the simulation harness).
 
 Deliberately out of scope until the single-range converter is verified: a
 voltage-input mode, an on-chip reference current, a serial interface of its
@@ -58,7 +58,7 @@ result. Where the agents hit friction with the open-source tooling — most ofte
 filed as a public issue against the tool itself, so the fix benefits everyone
 using gf180mcu, not just this repo.
 
-## Target specification (DRAFT — engineering to ratify, see issue #1)
+## Target specification (DRAFT — engineering to ratify, see issue #2)
 
 | Parameter | Target | Stretch |
 |---|---|---|
@@ -79,7 +79,7 @@ using gf180mcu, not just this repo.
 Every number in this table is a first proposal written when the repo was
 opened, before any simulation. None is derived from a measurement.
 
-Issue #1 takes this target spec through review. A separate EE reviewer and a
+Issue #2 takes this target spec through review. A separate EE reviewer and a
 separate market reviewer, neither the author of the PR or of the design, read centrally pinned
 instructions and record their reviews against the PR's current head; the
 operator then ratifies, and the `2am/ratification` status turns green. The
