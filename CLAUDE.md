@@ -48,7 +48,7 @@ Copy the analog half from `gf180-sar-adc`: its `sim/` tree has per-testbench
 directories for a comparator and a capacitor array with PVT corner records,
 which is the pattern this block's integrator and comparator benches need. No
 sibling is named here for the digital half (the counter and its control); issue
-#2 picks one and records the choice.
+#3 picks one and records the choice.
 
 <!-- BEGIN LOOM ORCHESTRATION -->
 This repository uses [Loom](https://github.com/2AMLogic/loom) for AI-powered development orchestration — see the Loom repository for the full guide (roles, labels, worktrees, configuration). When installed, Loom also writes a locally-substituted copy of that guide to `.loom/CLAUDE.md`.
