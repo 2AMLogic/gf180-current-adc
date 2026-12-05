@@ -97,6 +97,8 @@ rtl/           Verilog sources
 sim/           analog testbenches + PVT corner results
 spec/          ratified spec + decision records
 verification/  cocotb testbenches
+WORK_LOG.md    record of merged PRs and closed issues (Guide-maintained)
+WORK_PLAN.md   backlog snapshot from label state (Guide-maintained)
 ```
 
 ## License
