@@ -46,9 +46,19 @@ designed and verified by AI agents — a **mixed-signal** block.
 
 Copy the analog half from `gf180-sar-adc`: its `sim/` tree has per-testbench
 directories for a comparator and a capacitor array with PVT corner records,
-which is the pattern this block's integrator and comparator benches need. No
-sibling is named here for the digital half (the counter and its control); issue
-#3 picks one and records the choice.
+which is the pattern this block's integrator and comparator benches need.
+
+Take the digital half (the counter and its control) from the same sibling,
+`gf180-sar-adc`, at commit `c7f03db721c45cc8a6f89f9cd6e0922dd361be89`. It is
+the only one of the three sibling canaries with a digital half: as of
+2026-12-05, `gf180-comparator` and `gf180-bandgap` hold no Verilog and no
+cocotb bench. Its `design/sar-logic/` is also the same shape as this block's
+digital half: a synchronous state machine with an output register, clocked
+from outside and steered by a comparator's decision. Take the pattern by
+pinned reference, not the files: RTL in `rtl/`; a cocotb bench in `tb/` run
+through `klt functional-verification`, with a mutation record showing the
+bench can fail and per-corner results under `tb/reports/<run>/`; and `klt
+synthesize`, `klt place-and-route` and `klt sta` drivers in `flow/`.
 
 <!-- BEGIN LOOM ORCHESTRATION -->
 This repository uses [Loom](https://github.com/2AMLogic/loom) for AI-powered development orchestration — see the Loom repository for the full guide (roles, labels, worktrees, configuration). When installed, Loom also writes a locally-substituted copy of that guide to `.loom/CLAUDE.md`.
