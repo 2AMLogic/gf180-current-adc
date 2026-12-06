@@ -35,12 +35,13 @@ Design stage: spec
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Just opened, specification phase.** Nothing is designed yet, nothing has been
-taped out, and nothing has been measured.
+**Specification phase.** Nothing is designed yet, nothing has been taped out,
+and nothing has been measured.
 
-There is no schematic, no testbench, no RTL and no layout. The target table
-below is a draft that no reviewer has read. Everything waits on issue #2 (the
-target specification) and issue #3 (the simulation harness).
+There is no schematic, no testbench, no RTL and no layout. The target
+specification is in [`spec/target-spec.md`](spec/target-spec.md), taken through
+issue #2; design and simulation wait on issue #3 (the simulation harness) and
+its split issues #5 to #7.
 
 Deliberately out of scope until the single-range converter is verified: a
 voltage-input mode, an on-chip reference current, a serial interface of its
@@ -58,33 +59,22 @@ result. Where the agents hit friction with the open-source tooling — most ofte
 filed as a public issue against the tool itself, so the fix benefits everyone
 using gf180mcu, not just this repo.
 
-## Target specification (DRAFT — engineering to ratify, see issue #2)
+## Target specification
 
-| Parameter | Target | Stretch |
-|---|---|---|
-| Input current range | 100 pA to 100 µA | 10 pA to 1 mA |
-| Selectable ranges | at most 3 | — |
-| Quantization within a range | ≤ 2 % of reading | ≤ 1 % of reading |
-| Accuracy after calibration against an externally supplied reference current | ±5 % of reading, all PVT corners | ±2 % of reading |
-| Zero-input floor (equivalent input current, 27 °C) | ≤ 50 pA | ≤ 10 pA |
-| Zero-input floor at 125 °C | measured and reported, no bound | — |
-| Input node voltage change across the current range | ≤ 50 mV | ≤ 20 mV |
-| Conversion time at the lowest in-range current | ≤ 20 ms | ≤ 2 ms |
-| Clock | 20 MHz | — |
-| Counter width | 24 bits, with an overflow flag | — |
-| Supply | 3.3 V ± 10 % | — |
-| Temperature | −40 °C to 125 °C | — |
-| Area | < 0.03 mm² | < 0.015 mm² |
+The target table is [`spec/target-spec.md`](spec/target-spec.md): a
+current-input integrating ADC that reads 100 pA to 100 µA in three ranges and
+reports a 15-bit count, with a zero-input floor bound of 10 pA at 27 °C. Each
+row states what it was tested against and how it departed from the draft that
+stood here until issue #2; the reasoning is in the decision records under
+[`spec/`](spec/README.md). No row is measured yet: the rows are design-to
+bounds, and issue #3 and its split issues measure the design against them.
 
-Every number in this table is a first proposal written when the repo was
-opened, before any simulation. None is derived from a measurement.
-
-Issue #2 takes this target spec through review. A separate EE reviewer and a
-separate market reviewer, neither the author of the PR or of the design, read centrally pinned
-instructions and record their reviews against the PR's current head; the
-operator then ratifies, and the `2am/ratification` status turns green. The
-review instructions are not stored in this repo, and a new push to the PR
-starts the reviews over.
+The table's status line says whether it is ratified. Ratification is a merged
+PR. A separate EE reviewer and a separate market reviewer, neither the author
+of the PR or of the design, read centrally pinned instructions and record their
+reviews against the PR's current head; the operator then ratifies, and the
+`2am/ratification` status turns green. The review instructions are not stored
+in this repo, and a new push to the PR starts the reviews over.
 
 ## Repo layout
 

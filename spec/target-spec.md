@@ -1,0 +1,178 @@
+# Target specification: current-input integrating ADC (gf180mcu)
+
+- **Status**: proposed
+- **Date**: 2026-12-06 (issue #2)
+- **PDK**: gf180mcu, open_pdks `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7` (variant
+  `gf180mcuD`) for every device figure quoted here
+- **Replaces**: the draft table that stood in `README.md` from the repository's
+  first commit (per-row disposition in the last section)
+
+**What ratification means here.** These rows are design-to bounds. No block-level
+measurement exists: issue #3 builds the benches, and its split issues #5, #6 and #7
+measure against these rows. Ratifying this table commits the design to the bounds;
+it does not claim that any bound is met. A row is superseded only by a later
+decision record, never by editing this file.
+
+## 1. Target table
+
+Every figure is for the block alone. Pad, ESD, package and board leakage belong to
+the system that uses the block and are not in the floor rows.
+
+| # | Parameter | Target | Stretch | Disposition | Basis |
+|---|---|---|---|---|---|
+| 1 | Input current range | 100 pA to 100 µA | none | Target kept; both draft stretch bounds dropped | [DR-0002](decision-records/DR-0002-range-and-floor.md) §3: three ranges of 100:1; the top range needs a current divider ([DR-0001](decision-records/DR-0001-topology.md) §4). A 10 pA bottom sits at the floor bound (row 5). A 1 mA top would need ten times the integration charge or a 1000:1 divider: the first consumer's smallest stated filament (10 kΩ) at its 1.0 V read bias is 100 µA |
+| 2 | Selectable ranges | 3, each 100:1: R1 100 pA to 10 nA, R2 10 nA to 1 µA, R3 1 µA to 100 µA | none | Kept ("at most 3", now exactly 3) | [DR-0002](decision-records/DR-0002-range-and-floor.md) §4: 3 ranges x 2 decades = 6 decades = the range in row 1; a 100:1 span keeps the count at the bottom of a range 100x the count at its top |
+| 3 | Quantization within a range | 1 LSB, which is 1 % of reading at the top of a range and less below | none | Draft target (2 %) and stretch (1 %) met by the same setting; the tighter figure is made the target | Calculation, [DR-0002](decision-records/DR-0002-range-and-floor.md) §4: the count is inversely proportional to the current, so 1 LSB is largest at the top; 100 counts at the top give 1 % |
+| 4 | Accuracy after calibration against an externally supplied reference current | ±5 % of reading, all PVT corners | ±2 % of reading | Kept, with its conditions written in | [DR-0002](decision-records/DR-0002-range-and-floor.md) §6: error budget and the calibration procedure. Conditions: calibrated at the operating corner; input current at least 100x the floor bound (row 5), or 20x when a zero-input reading is also taken; reference current between 1/10 and 1/2 of the top of the selected range |
+| 5 | Zero-input floor (equivalent input current, 27 °C) | 10 pA | 1 pA | Moved from 50 pA target and 10 pA stretch | [DR-0002](decision-records/DR-0002-range-and-floor.md) §2: PDK model gives 0.05 pA at 27 °C (0.5 pA at 125 °C) for the chosen switches, at every corner; the junction term the model omits is estimated below 0.01 pA at 27 °C |
+| 6 | Zero-input floor at 125 °C | Measured and reported, no bound | none | Kept; a prediction and its consequence for the range are added | [DR-0002](decision-records/DR-0002-range-and-floor.md) §2.5: model 0.5 pA; physics estimate 0.3 pA to 30 pA depending on an assumed generation lifetime; the model carries no junction leakage |
+| 7 | Input node voltage during a conversion | Equal to the voltage on the block's `vbias` pin within 50 mV, at every current in the range; nominal 1.0 V, specified for `vbias` from 0.9 V to 1.1 V | within 20 mV | Draft row kept, definition made exact | [DR-0001](decision-records/DR-0001-topology.md) §2: the input node is an amplifier's virtual ground. Its deviation is ramp rate divided by 2π x amplifier gain-bandwidth, which is 2.7 mV at the top of a range on the figures of DR-0002 §5 |
+| 8 | Conversion time (start to done) | 20 ms for any conversion, in range or overflow | 2 ms | Kept and widened to cover overflow | [DR-0002](decision-records/DR-0002-range-and-floor.md) §4: feasibility point converts in 0.5 ms to 5 ms in range and reports overflow in at most 16.4 ms. The stretch is met on paper only on R2 and R3 |
+| 9 | Clock | 20 MHz nominal, supplied by the user | none | Kept | The count clock for R2 and R3; R1 uses it divided by 10 ([DR-0002](decision-records/DR-0002-range-and-floor.md) §4) |
+| 10 | Counter width | 15 bits, with an overflow flag | none | Moved from 24 bits | [DR-0002](decision-records/DR-0002-range-and-floor.md) §4: the largest in-range count is 10,000; a 15-bit counter overflows in 16.4 ms at the slowest count clock, inside row 8. The draft's 24 bits at 20 MHz would take 0.84 s to overflow, 42x row 8 |
+| 11 | Supply | 3.3 V ± 10 % | none | Kept | The rail of the two same-PDK blocks this design compared ([gf180-comparator](https://github.com/2AMLogic/gf180-comparator) and `gf180-opamp`). The PDK's model file has no core flavour below 3.3 V (`nfet_03v3`, `pfet_03v3`, the 5 V and 6 V flavours) |
+| 12 | Temperature | −40 °C to 125 °C | none | Kept | The grid the sibling blocks are measured on: five corners, −40 °C, 27 °C and 125 °C, three supplies. The first consumer's temperature points are still open in its bench plan |
+| 13 | Area | 0.05 mm² | 0.035 mm² | Moved from 0.03 mm² target and 0.015 mm² stretch | [DR-0003](decision-records/DR-0003-reuse.md) §6: the comparator alone measures 0.0206 mm² at its pin, which is 69 % of the draft target and more than the whole draft stretch. Budget: comparator 0.0206, integration capacitors 0.0043, the rest an allowance of 0.025 |
+
+Two accuracy rows follow from row 4. Every accuracy figure in this repository is
+labelled "after calibration" or "before calibration"; none is unqualified.
+
+| # | Parameter | Value | Basis |
+|---|---|---|---|
+| 4a | Accuracy after calibration, near the range bottom | From the bottom of the range up to 100x the floor bound (20x with a zero-input reading): reading valid to ± the floor bound, as an absolute current | The floor adds to the reading. [DR-0002](decision-records/DR-0002-range-and-floor.md) §6 |
+| 4b | Accuracy before calibration | ±45 % of reading over the full supply range (R3; ±40 % on R1 and R2); ±20 % at a fixed nominal supply (R3; ±15 % on R1 and R2) | New row. [DR-0002](decision-records/DR-0002-range-and-floor.md) §6.3: dominated by the trip voltage's supply dependence (25 %) and the integration capacitor's process corners (10 %, the PDK's `mimcap_ss` and `mimcap_ff` sections) |
+
+## 2. Definitions
+
+**Reading.** With an input current `I`, the block reports a count `N = K_r / I`,
+where `K_r` is the charge the range `r` integrates per count. `K_r` is the product
+of the integration capacitance, the ramp swing and the count clock, divided by the
+current-divider ratio where one is used. The relation is inverse: more current,
+fewer counts.
+
+**In range.** An input current between the bottom and the top of the selected
+range (row 2).
+
+**Floor.** The equivalent input current of the block with zero input current: the
+net parasitic current into the current-input node while a conversion is running,
+with every clock running. It is reported as a current through the same calibration
+as a reading. `F` is the floor bound of row 5 at 27 °C.
+
+**Below floor.** A reading that cannot be told from a zero-input reading. The
+block raises `ovf` when no trip occurs before the counter saturates; that reading
+is below floor and no count is reported as a current. The user must also treat a
+count at or above the zero-input count for the same range and temperature as
+below floor. A below-floor result is recorded as "below floor", never as a value.
+
+**Accuracy after calibration.** The error of the current computed from a
+reference reading and the unknown reading, both taken on the same range, at the
+same supply, the same `vbias` and the same temperature.
+
+## 3. Calibration
+
+1. Connect an external reference current `I_ref` to `i_in`, with `vbias` at the
+   potential the device under test needs. Choose `I_ref` between 1/10 and 1/2 of
+   the top of the selected range.
+2. Start a conversion and read `N_ref`.
+3. Connect the unknown at the same `vbias`, supply and temperature, on the same
+   range. Read `N`.
+4. The current is `I = I_ref x N_ref / N`.
+
+The product of integration capacitance, ramp swing and clock cancels in the ratio,
+which is what makes the accuracy in row 4 independent of process spread. Two
+things do not cancel and are not removed by this procedure:
+
+- **The floor** adds to every reading. A zero-input reading `N_0`, taken with the
+  input pad open, removes its mean: `I = I_ref x N_ref x (1/N − 1/N_0)`. What is
+  left is the floor's own drift, which issue #5 measures.
+- **Drift between the two readings** scales the result directly. A 1 % change of
+  supply between the reference and the unknown reading moves the trip voltage by
+  1.65 % and the ramp swing by 2.5 % ([DR-0002](decision-records/DR-0002-range-and-floor.md)
+  §6.2), so the reference reading must be retaken after any supply, `vbias` or
+  temperature change.
+
+The reference current's own traceability is the user's. The block's accuracy
+after calibration is stated relative to the reference current supplied to it.
+
+## 4. Interface
+
+The control and data interface is plain digital signals. The block has no serial
+interface, no voltage-signal input and no reference generator. Its two analog
+pins are the current input and the bias reference that sets its potential.
+
+| Port | Direction | Type | Meaning |
+|---|---|---|---|
+| `i_in` | in (analog) | current | The measured current. It flows out of this pin into the device under test, at the `vbias` potential |
+| `vbias` | in (analog) | voltage, high impedance (1 GΩ or more) | Defines the potential of `i_in` (row 7). It is a bias reference, not a measured signal |
+| `vdd`, `vss` | power | 3.3 V ± 10 % | Supply |
+| `clk` | in | digital | 20 MHz nominal (row 9) |
+| `start` | in | digital | A rising edge begins a conversion; `range` is sampled at that edge |
+| `range[1:0]` | in | digital | `00` R1, `01` R2, `10` R3; `11` is treated as R3 |
+| `done` | out | digital | High when `count` and `ovf` are valid; they hold until the next `start` |
+| `ovf` | out | digital | With `done`: the counter saturated before a trip. The input is below the bottom of the selected range or below the floor; the two are not distinguished. `count` must not be read as a current |
+| `count[14:0]` | out | digital | 15-bit unsigned count (row 10) |
+
+An input above the top of the selected range gives fewer than 100 counts. The
+count is still reported; its accuracy after calibration is not specified.
+
+That is 23 signal-level pads, two of them analog. A chip that integrates the
+block needs those pads; the pad table is the integrator's.
+
+## 5. Consumers
+
+The requirement rows the first consumer imposes, read from
+[`gf180-antifuse`](https://github.com/2AMLogic/gf180-antifuse) at
+`c1c0dc18a73a976d4dd35f50f800a68e8dbc89ae` on 2026-12-06.
+
+| Requirement | Consumer's value | This table | Verdict |
+|---|---|---|---|
+| Input node voltage | Bit-line read bias 1.0 V ± 10 % (0.9 V to 1.1 V): `spec/candidate3-read-bias-decision.md`, Regions I and II keep the same bias | Row 7: `vbias` 0.9 V to 1.1 V | Meets by construction: tie `vbias` to the read rail |
+| Smallest current to resolve | Programmed read current at least 1.25 nA at every one of 45 corners (the chosen read-bias arrangement) | Row 4: ±5 % down to 1 nA at 27 °C (100 x 10 pA) | Meets at 27 °C. At 125 °C it needs a floor under 12.5 pA; row 6 predicts 0.3 pA to 30 pA, so it is not yet shown |
+| Largest current | The consumer's decision table states minima only (up to 3.99 µA for a fallback arrangement); its median filament is 10 kΩ, which is 100 µA at 1.0 V. The maximum is not computed there | Row 1: top of range 100 µA | Expected to meet. The maximum is not stated by the consumer |
+| Sneak path | At most 14 pA (`I_sneak_max`, `spec/architecture.md`); unprogrammed currents are below its solver's resolution | Rows 1 and 5 | Not met, and not attempted: 14 pA is within 1.4x of the floor bound, so the block reports the sneak path as below floor or as a reading valid to ±10 pA. It still separates a programmed cell (at least 1.25 nA) from an unprogrammed one at every temperature |
+| Pads | A site and pad assignments are reserved by the consumer's issue #779 (in progress); its standalone frame has 48 signal slots, all assigned | Row 4: 23 pads | Open on the consumer's side. This table fixes the count so the pad table can be planned |
+
+No other consumer is named here as of 2026-12-06. The fleet's dependency map
+(`repos.yml` in `2AMLogic/2am`, which `REUSE.md` cites) could not be read when
+this was written, so the absence of a recorded edge is not claimed.
+
+## 6. Disposition of the draft table
+
+The draft stood in `README.md` from the first commit until this record. Each row
+was tested against a calculation, device data or a sibling record.
+
+| Draft row | Draft target | Draft stretch | Disposition | Tested against |
+|---|---|---|---|---|
+| Input current range | 100 pA to 100 µA | 10 pA to 1 mA | Target kept; stretch dropped | Calculation ([DR-0002](decision-records/DR-0002-range-and-floor.md) §3, §4) and the consumer's currents |
+| Selectable ranges | at most 3 | none | Kept | Calculation: 6 decades need three 100:1 ranges |
+| Quantization | 2 % | 1 % | Target tightened to 1 % | Calculation: count is inverse in current |
+| Accuracy after calibration | ±5 %, all PVT | ±2 % | Kept, conditions added | Budget in [DR-0002](decision-records/DR-0002-range-and-floor.md) §6 |
+| Zero-input floor, 27 °C | 50 pA | 10 pA | Moved to 10 pA / 1 pA | Device data ([DR-0002](decision-records/DR-0002-range-and-floor.md) §2) |
+| Floor at 125 °C | reported, no bound | none | Kept, prediction added | Device data and a stated physics estimate |
+| Input node voltage change | 50 mV | 20 mV | Kept, definition made exact | Calculation; the draft's own baseline cannot meet it ([DR-0001](decision-records/DR-0001-topology.md)) |
+| Conversion time | 20 ms | 2 ms | Kept, widened to overflow | Calculation against clock and counter |
+| Clock | 20 MHz | none | Kept | Calculation against capacitor area |
+| Counter width | 24 bits | none | Moved to 15 bits | Calculation: 20 ms x 20 MHz is 400,000 counts |
+| Supply | 3.3 V ± 10 % | none | Kept | Sibling records |
+| Temperature | −40 °C to 125 °C | none | Kept | Sibling records |
+| Area | 0.03 mm² | 0.015 mm² | Moved to 0.05 mm² / 0.035 mm² | Sibling record: comparator 0.0206 mm² |
+
+The draft's floor bound and range bottom were 2x apart, which left a reading at
+the range bottom accurate only to ±50 %. Row 4a now says what a reading near the
+bottom is worth.
+
+## 7. Decision records
+
+| Record | Subject |
+|---|---|
+| [DR-0001 Topology](decision-records/DR-0001-topology.md) | Virtual-ground integrating ADC against a capacitor at the input node and against a current-controlled oscillator |
+| [DR-0002 Range and floor](decision-records/DR-0002-range-and-floor.md) | Switch leakage data, floor bounds, ranges, counter, error budgets |
+| [DR-0003 Reuse](decision-records/DR-0003-reuse.md) | Comparator by pinned reference, integrating amplifier designed here, what #3 must pin |
+
+## Ratification
+
+This record's PR is ratified when both reviewer keys (EE and market), neither an
+author of the PR or of the design, approve its current head and the PR merges
+through `.loom/scripts/merge-pr.sh`. The status line at the top of this file is
+set to RATIFIED in that PR before reviews are requested. A new push starts the
+reviews again.
