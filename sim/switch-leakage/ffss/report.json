@@ -1,0 +1,1581 @@
+{
+  "schema_version": 3,
+  "netlist": {
+    "path": "sim/switch-leakage/ffss/leakage-op.spice",
+    "scope": "repo"
+  },
+  "status": "pass",
+  "corner_count": 9,
+  "passed": 9,
+  "failed": 0,
+  "errored": 0,
+  "inconclusive": 0,
+  "diagnostic_counts": {
+    "by_code": {},
+    "by_severity": {},
+    "corners_with_diagnostics": 0
+  },
+  "metrics": {
+    "sim__corner__count": 9,
+    "sim__corner__passed_count": 9,
+    "sim__corner__failed_count": 0,
+    "sim__corner__errored_count": 0,
+    "sim__corner__inconclusive_count": 0
+  },
+  "environment": {
+    "engine": "ngspice",
+    "engine_version": "47",
+    "ngspice_binary": "/usr/local/bin/ngspice",
+    "engine_build": {
+      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******",
+      "binary_sha256": "39ca1adb826660324c3626f72bd946ec40704f0f3fc8e243c623f76e24b3eee2",
+      "probe": "ok",
+      "reason": null
+    },
+    "models_lib": {
+      "path": null,
+      "scope": "external"
+    },
+    "models_lib_sha256": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+    "models_lib_sha256_scope": "client",
+    "netlist_sha256": "25cdc69512b53e77fef783785c192c384d87d2f64b082769a830bfb3b8ac455b",
+    "corner_coverage": {
+      "pdk": "gf180mcuD",
+      "sections": [
+        {
+          "process": "ff",
+          "unmoved_devices": [
+            "06v0",
+            "06v0_nvt",
+            "fets_mm",
+            "noise_corner"
+          ]
+        },
+        {
+          "process": "ss",
+          "unmoved_devices": [
+            "06v0",
+            "06v0_nvt",
+            "fets_mm",
+            "noise_corner"
+          ]
+        }
+      ]
+    },
+    "netlist_closure": [
+      {
+        "path": "sim/switch-leakage/ffss/leakage-op.spice",
+        "scope": "repo",
+        "sha256": "25cdc69512b53e77fef783785c192c384d87d2f64b082769a830bfb3b8ac455b"
+      },
+      {
+        "target": "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+        "sha256": null,
+        "unhashed_reason": "env_var"
+      }
+    ],
+    "netlist_identity": null,
+    "netlist_identity_error": "include(s) resolved by the executing host are not hashable: $PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+    "remote": {
+      "provider": "aws-batch-fleet",
+      "job_id": "klt-sim-43be37cb6c6a",
+      "region": "us-east-1",
+      "instance_id": "i-04c112a7db5df9acd",
+      "instance_type": "m6i.4xlarge",
+      "availability_zone": "us-east-1c",
+      "ami_id": "ami-09c14f55df4958cbd",
+      "lifecycle": "spot",
+      "spot": true,
+      "state": "done",
+      "exit_code": "0",
+      "concurrency": "1",
+      "physical_cores": "8",
+      "elapsed_seconds": 10,
+      "client_submitted_at": "2026-12-06T05:10:33.653165Z",
+      "client_launched_at": "2026-12-06T05:10:58.570360Z",
+      "client_status_terminal_at": "2026-12-06T05:11:30.230626Z",
+      "client_collected_at": "2026-12-06T05:11:31.289187Z",
+      "runner_klt_version": "0.9.0",
+      "client_klt_version": "0.9.0",
+      "runner_compatibility": "match",
+      "runner_request_features": {
+        "required": [
+          "measurements[].expr",
+          "options.ngspice_init"
+        ],
+        "missing": [],
+        "status": "supported"
+      },
+      "worker_environment": {
+        "capture": "ok",
+        "simulator": {
+          "requested_binary": "ngspice",
+          "binary_source": "PATH",
+          "selected_path": "/usr/local/bin/ngspice",
+          "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+          "version_probe": "ok"
+        },
+        "pdk": {
+          "variant": "gf180mcuD",
+          "root": "/opt/pdk",
+          "stamp_scheme": "sources-sha256",
+          "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
+          "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+          "models_staged": false,
+          "stamp_scope": "executed"
+        },
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "omp_num_threads": null,
+        "image_manifest": null,
+        "model_inputs": null,
+        "diagnostics": [],
+        "pdk_stamp_comparison": {
+          "status": "not_comparable",
+          "reason": "client_stamp_unavailable"
+        },
+        "engine_build_comparison": {
+          "status": "match"
+        }
+      },
+      "runner_model_inputs": null,
+      "job_ceiling": {
+        "basis": "conservative_serial_bound",
+        "unit_count": 9,
+        "per_unit_timeout_s": 120,
+        "overhead_s": 120.0,
+        "job_bound_s": 1200.0,
+        "max_job_seconds": 3600.0,
+        "max_job_seconds_source": "fleet_config",
+        "exceeds_ceiling": false,
+        "check": "warn",
+        "max_units_per_job": 29,
+        "recommended_hosts": 1
+      }
+    },
+    "engine_host": "worker",
+    "client_ngspice_binary": "/home/ubuntu/.local/bin/ngspice",
+    "backend": {
+      "resolved": "batch",
+      "source": "flag",
+      "requested": "batch"
+    }
+  },
+  "coverage": {
+    "corners_simulated": 9,
+    "measurements_declared": 10,
+    "measurements_with_limits": 0,
+    "unrecognized_limit_keys": [],
+    "schema_version": 1,
+    "known": true,
+    "checked": [
+      "measurement:[0,\"typical/novdd/-40C\",\"b1_n03_l2\"]/observation",
+      "measurement:[0,\"typical/novdd/-40C\",\"b1_n03_l5\"]/observation",
+      "measurement:[0,\"typical/novdd/-40C\",\"b1_n06_l2\"]/observation",
+      "measurement:[0,\"typical/novdd/-40C\",\"b1_n06_l5\"]/observation",
+      "measurement:[0,\"typical/novdd/-40C\",\"b1_p03_l5\"]/observation",
+      "measurement:[0,\"typical/novdd/-40C\",\"b1_p06_l5\"]/observation",
+      "measurement:[0,\"typical/novdd/-40C\",\"b2_n03_l2\"]/observation",
+      "measurement:[0,\"typical/novdd/-40C\",\"b2_n03_l5\"]/observation",
+      "measurement:[0,\"typical/novdd/-40C\",\"b2_n06_l2\"]/observation",
+      "measurement:[0,\"typical/novdd/-40C\",\"b2_n06_l5\"]/observation",
+      "measurement:[1,\"typical/novdd/27C\",\"b1_n03_l2\"]/observation",
+      "measurement:[1,\"typical/novdd/27C\",\"b1_n03_l5\"]/observation",
+      "measurement:[1,\"typical/novdd/27C\",\"b1_n06_l2\"]/observation",
+      "measurement:[1,\"typical/novdd/27C\",\"b1_n06_l5\"]/observation",
+      "measurement:[1,\"typical/novdd/27C\",\"b1_p03_l5\"]/observation",
+      "measurement:[1,\"typical/novdd/27C\",\"b1_p06_l5\"]/observation",
+      "measurement:[1,\"typical/novdd/27C\",\"b2_n03_l2\"]/observation",
+      "measurement:[1,\"typical/novdd/27C\",\"b2_n03_l5\"]/observation",
+      "measurement:[1,\"typical/novdd/27C\",\"b2_n06_l2\"]/observation",
+      "measurement:[1,\"typical/novdd/27C\",\"b2_n06_l5\"]/observation",
+      "measurement:[2,\"typical/novdd/125C\",\"b1_n03_l2\"]/observation",
+      "measurement:[2,\"typical/novdd/125C\",\"b1_n03_l5\"]/observation",
+      "measurement:[2,\"typical/novdd/125C\",\"b1_n06_l2\"]/observation",
+      "measurement:[2,\"typical/novdd/125C\",\"b1_n06_l5\"]/observation",
+      "measurement:[2,\"typical/novdd/125C\",\"b1_p03_l5\"]/observation",
+      "measurement:[2,\"typical/novdd/125C\",\"b1_p06_l5\"]/observation",
+      "measurement:[2,\"typical/novdd/125C\",\"b2_n03_l2\"]/observation",
+      "measurement:[2,\"typical/novdd/125C\",\"b2_n03_l5\"]/observation",
+      "measurement:[2,\"typical/novdd/125C\",\"b2_n06_l2\"]/observation",
+      "measurement:[2,\"typical/novdd/125C\",\"b2_n06_l5\"]/observation",
+      "measurement:[3,\"ff/novdd/-40C\",\"b1_n03_l2\"]/observation",
+      "measurement:[3,\"ff/novdd/-40C\",\"b1_n03_l5\"]/observation",
+      "measurement:[3,\"ff/novdd/-40C\",\"b1_n06_l2\"]/observation",
+      "measurement:[3,\"ff/novdd/-40C\",\"b1_n06_l5\"]/observation",
+      "measurement:[3,\"ff/novdd/-40C\",\"b1_p03_l5\"]/observation",
+      "measurement:[3,\"ff/novdd/-40C\",\"b1_p06_l5\"]/observation",
+      "measurement:[3,\"ff/novdd/-40C\",\"b2_n03_l2\"]/observation",
+      "measurement:[3,\"ff/novdd/-40C\",\"b2_n03_l5\"]/observation",
+      "measurement:[3,\"ff/novdd/-40C\",\"b2_n06_l2\"]/observation",
+      "measurement:[3,\"ff/novdd/-40C\",\"b2_n06_l5\"]/observation",
+      "measurement:[4,\"ff/novdd/27C\",\"b1_n03_l2\"]/observation",
+      "measurement:[4,\"ff/novdd/27C\",\"b1_n03_l5\"]/observation",
+      "measurement:[4,\"ff/novdd/27C\",\"b1_n06_l2\"]/observation",
+      "measurement:[4,\"ff/novdd/27C\",\"b1_n06_l5\"]/observation",
+      "measurement:[4,\"ff/novdd/27C\",\"b1_p03_l5\"]/observation",
+      "measurement:[4,\"ff/novdd/27C\",\"b1_p06_l5\"]/observation",
+      "measurement:[4,\"ff/novdd/27C\",\"b2_n03_l2\"]/observation",
+      "measurement:[4,\"ff/novdd/27C\",\"b2_n03_l5\"]/observation",
+      "measurement:[4,\"ff/novdd/27C\",\"b2_n06_l2\"]/observation",
+      "measurement:[4,\"ff/novdd/27C\",\"b2_n06_l5\"]/observation",
+      "measurement:[5,\"ff/novdd/125C\",\"b1_n03_l2\"]/observation",
+      "measurement:[5,\"ff/novdd/125C\",\"b1_n03_l5\"]/observation",
+      "measurement:[5,\"ff/novdd/125C\",\"b1_n06_l2\"]/observation",
+      "measurement:[5,\"ff/novdd/125C\",\"b1_n06_l5\"]/observation",
+      "measurement:[5,\"ff/novdd/125C\",\"b1_p03_l5\"]/observation",
+      "measurement:[5,\"ff/novdd/125C\",\"b1_p06_l5\"]/observation",
+      "measurement:[5,\"ff/novdd/125C\",\"b2_n03_l2\"]/observation",
+      "measurement:[5,\"ff/novdd/125C\",\"b2_n03_l5\"]/observation",
+      "measurement:[5,\"ff/novdd/125C\",\"b2_n06_l2\"]/observation",
+      "measurement:[5,\"ff/novdd/125C\",\"b2_n06_l5\"]/observation",
+      "measurement:[6,\"ss/novdd/-40C\",\"b1_n03_l2\"]/observation",
+      "measurement:[6,\"ss/novdd/-40C\",\"b1_n03_l5\"]/observation",
+      "measurement:[6,\"ss/novdd/-40C\",\"b1_n06_l2\"]/observation",
+      "measurement:[6,\"ss/novdd/-40C\",\"b1_n06_l5\"]/observation",
+      "measurement:[6,\"ss/novdd/-40C\",\"b1_p03_l5\"]/observation",
+      "measurement:[6,\"ss/novdd/-40C\",\"b1_p06_l5\"]/observation",
+      "measurement:[6,\"ss/novdd/-40C\",\"b2_n03_l2\"]/observation",
+      "measurement:[6,\"ss/novdd/-40C\",\"b2_n03_l5\"]/observation",
+      "measurement:[6,\"ss/novdd/-40C\",\"b2_n06_l2\"]/observation",
+      "measurement:[6,\"ss/novdd/-40C\",\"b2_n06_l5\"]/observation",
+      "measurement:[7,\"ss/novdd/27C\",\"b1_n03_l2\"]/observation",
+      "measurement:[7,\"ss/novdd/27C\",\"b1_n03_l5\"]/observation",
+      "measurement:[7,\"ss/novdd/27C\",\"b1_n06_l2\"]/observation",
+      "measurement:[7,\"ss/novdd/27C\",\"b1_n06_l5\"]/observation",
+      "measurement:[7,\"ss/novdd/27C\",\"b1_p03_l5\"]/observation",
+      "measurement:[7,\"ss/novdd/27C\",\"b1_p06_l5\"]/observation",
+      "measurement:[7,\"ss/novdd/27C\",\"b2_n03_l2\"]/observation",
+      "measurement:[7,\"ss/novdd/27C\",\"b2_n03_l5\"]/observation",
+      "measurement:[7,\"ss/novdd/27C\",\"b2_n06_l2\"]/observation",
+      "measurement:[7,\"ss/novdd/27C\",\"b2_n06_l5\"]/observation",
+      "measurement:[8,\"ss/novdd/125C\",\"b1_n03_l2\"]/observation",
+      "measurement:[8,\"ss/novdd/125C\",\"b1_n03_l5\"]/observation",
+      "measurement:[8,\"ss/novdd/125C\",\"b1_n06_l2\"]/observation",
+      "measurement:[8,\"ss/novdd/125C\",\"b1_n06_l5\"]/observation",
+      "measurement:[8,\"ss/novdd/125C\",\"b1_p03_l5\"]/observation",
+      "measurement:[8,\"ss/novdd/125C\",\"b1_p06_l5\"]/observation",
+      "measurement:[8,\"ss/novdd/125C\",\"b2_n03_l2\"]/observation",
+      "measurement:[8,\"ss/novdd/125C\",\"b2_n03_l5\"]/observation",
+      "measurement:[8,\"ss/novdd/125C\",\"b2_n06_l2\"]/observation",
+      "measurement:[8,\"ss/novdd/125C\",\"b2_n06_l5\"]/observation"
+    ],
+    "skipped": [],
+    "inapplicable": [
+      {
+        "id": "measurement:[0,\"typical/novdd/-40C\",\"b1_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"typical/novdd/-40C\",\"b1_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"typical/novdd/-40C\",\"b1_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"typical/novdd/-40C\",\"b1_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"typical/novdd/-40C\",\"b1_p03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"typical/novdd/-40C\",\"b1_p06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"typical/novdd/-40C\",\"b2_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"typical/novdd/-40C\",\"b2_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"typical/novdd/-40C\",\"b2_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"typical/novdd/-40C\",\"b2_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"typical/novdd/27C\",\"b1_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"typical/novdd/27C\",\"b1_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"typical/novdd/27C\",\"b1_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"typical/novdd/27C\",\"b1_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"typical/novdd/27C\",\"b1_p03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"typical/novdd/27C\",\"b1_p06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"typical/novdd/27C\",\"b2_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"typical/novdd/27C\",\"b2_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"typical/novdd/27C\",\"b2_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"typical/novdd/27C\",\"b2_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"typical/novdd/125C\",\"b1_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"typical/novdd/125C\",\"b1_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"typical/novdd/125C\",\"b1_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"typical/novdd/125C\",\"b1_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"typical/novdd/125C\",\"b1_p03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"typical/novdd/125C\",\"b1_p06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"typical/novdd/125C\",\"b2_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"typical/novdd/125C\",\"b2_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"typical/novdd/125C\",\"b2_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"typical/novdd/125C\",\"b2_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/novdd/-40C\",\"b1_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/novdd/-40C\",\"b1_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/novdd/-40C\",\"b1_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/novdd/-40C\",\"b1_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/novdd/-40C\",\"b1_p03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/novdd/-40C\",\"b1_p06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/novdd/-40C\",\"b2_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/novdd/-40C\",\"b2_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/novdd/-40C\",\"b2_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/novdd/-40C\",\"b2_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[4,\"ff/novdd/27C\",\"b1_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[4,\"ff/novdd/27C\",\"b1_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[4,\"ff/novdd/27C\",\"b1_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[4,\"ff/novdd/27C\",\"b1_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[4,\"ff/novdd/27C\",\"b1_p03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[4,\"ff/novdd/27C\",\"b1_p06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[4,\"ff/novdd/27C\",\"b2_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[4,\"ff/novdd/27C\",\"b2_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[4,\"ff/novdd/27C\",\"b2_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[4,\"ff/novdd/27C\",\"b2_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[5,\"ff/novdd/125C\",\"b1_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[5,\"ff/novdd/125C\",\"b1_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[5,\"ff/novdd/125C\",\"b1_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[5,\"ff/novdd/125C\",\"b1_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[5,\"ff/novdd/125C\",\"b1_p03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[5,\"ff/novdd/125C\",\"b1_p06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[5,\"ff/novdd/125C\",\"b2_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[5,\"ff/novdd/125C\",\"b2_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[5,\"ff/novdd/125C\",\"b2_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[5,\"ff/novdd/125C\",\"b2_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[6,\"ss/novdd/-40C\",\"b1_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[6,\"ss/novdd/-40C\",\"b1_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[6,\"ss/novdd/-40C\",\"b1_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[6,\"ss/novdd/-40C\",\"b1_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[6,\"ss/novdd/-40C\",\"b1_p03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[6,\"ss/novdd/-40C\",\"b1_p06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[6,\"ss/novdd/-40C\",\"b2_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[6,\"ss/novdd/-40C\",\"b2_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[6,\"ss/novdd/-40C\",\"b2_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[6,\"ss/novdd/-40C\",\"b2_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[7,\"ss/novdd/27C\",\"b1_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[7,\"ss/novdd/27C\",\"b1_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[7,\"ss/novdd/27C\",\"b1_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[7,\"ss/novdd/27C\",\"b1_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[7,\"ss/novdd/27C\",\"b1_p03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[7,\"ss/novdd/27C\",\"b1_p06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[7,\"ss/novdd/27C\",\"b2_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[7,\"ss/novdd/27C\",\"b2_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[7,\"ss/novdd/27C\",\"b2_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[7,\"ss/novdd/27C\",\"b2_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[8,\"ss/novdd/125C\",\"b1_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[8,\"ss/novdd/125C\",\"b1_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[8,\"ss/novdd/125C\",\"b1_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[8,\"ss/novdd/125C\",\"b1_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[8,\"ss/novdd/125C\",\"b1_p03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[8,\"ss/novdd/125C\",\"b1_p06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[8,\"ss/novdd/125C\",\"b2_n03_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[8,\"ss/novdd/125C\",\"b2_n03_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[8,\"ss/novdd/125C\",\"b2_n06_l2\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[8,\"ss/novdd/125C\",\"b2_n06_l5\"]/limits",
+        "reason": "characterization_without_limits"
+      }
+    ],
+    "unknown": [],
+    "nothing_checked": false,
+    "nothing_checked_reasons": []
+  },
+  "provenance": {
+    "klt_version": "0.9.0",
+    "klt_git_commit": "5dbbad05ff42265c92a6f3d2f20d1bbcd2957d49",
+    "klt_reinstall_spec": "klayout-tools==0.9.0",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "gf180mcuD",
+      "source": "search root: ~/.ciel",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+    },
+    "deck": {
+      "name": "sm141064.ngspice",
+      "content_hash": "sha256:f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:25cdc69512b53e77fef783785c192c384d87d2f64b082769a830bfb3b8ac455b",
+      "role": "netlist"
+    }
+  },
+  "measurements": [
+    {
+      "name": "b1_n03_l2",
+      "unit": "A",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/novdd/-40C",
+        "value": 1.000171e-14,
+        "margin": null
+      }
+    },
+    {
+      "name": "b1_n03_l5",
+      "unit": "A",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/novdd/-40C",
+        "value": 1.000118e-14,
+        "margin": null
+      }
+    },
+    {
+      "name": "b1_n06_l2",
+      "unit": "A",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/novdd/-40C",
+        "value": 1.000154e-14,
+        "margin": null
+      }
+    },
+    {
+      "name": "b1_n06_l5",
+      "unit": "A",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/novdd/-40C",
+        "value": 1.000096e-14,
+        "margin": null
+      }
+    },
+    {
+      "name": "b1_p03_l5",
+      "unit": "A",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/novdd/-40C",
+        "value": 1e-14,
+        "margin": null
+      }
+    },
+    {
+      "name": "b1_p06_l5",
+      "unit": "A",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/novdd/-40C",
+        "value": 1.608151e-14,
+        "margin": null
+      }
+    },
+    {
+      "name": "b2_n03_l2",
+      "unit": "A",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/novdd/-40C",
+        "value": 1e-14,
+        "margin": null
+      }
+    },
+    {
+      "name": "b2_n03_l5",
+      "unit": "A",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/novdd/-40C",
+        "value": 1e-14,
+        "margin": null
+      }
+    },
+    {
+      "name": "b2_n06_l2",
+      "unit": "A",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/novdd/-40C",
+        "value": 1e-14,
+        "margin": null
+      }
+    },
+    {
+      "name": "b2_n06_l5",
+      "unit": "A",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/novdd/-40C",
+        "value": 1e-14,
+        "margin": null
+      }
+    }
+  ],
+  "corners": [
+    {
+      "corner_id": "typical/novdd/-40C",
+      "process": "typical",
+      "supply_v": {},
+      "temperature_c": -40,
+      "status": "pass",
+      "runtime_s": 0.267,
+      "peak_rss_bytes": 49979392,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "b1_n03_l2",
+          "value": 1.000171e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n03_l5",
+          "value": 1.000118e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l2",
+          "value": 1.000154e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l5",
+          "value": 1.000096e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p03_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p06_l5",
+          "value": 1.608151e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/typical_novdd_n40C/ngspice.log",
+        "raw": null,
+        "waveform": null,
+        "deck": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/typical_novdd_n40C/corner.cir"
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "typical/novdd/27C",
+      "process": "typical",
+      "supply_v": {},
+      "temperature_c": 27,
+      "status": "pass",
+      "runtime_s": 0.266,
+      "peak_rss_bytes": 49979392,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "b1_n03_l2",
+          "value": 1.349229e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n03_l5",
+          "value": 1.198493e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l2",
+          "value": 1.293591e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l5",
+          "value": 1.17323e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p03_l5",
+          "value": 1.002307e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p06_l5",
+          "value": 1.609436e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/typical_novdd_27C/ngspice.log",
+        "raw": null,
+        "waveform": null,
+        "deck": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/typical_novdd_27C/corner.cir"
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "typical/novdd/125C",
+      "process": "typical",
+      "supply_v": {},
+      "temperature_c": 125,
+      "status": "pass",
+      "runtime_s": 0.267,
+      "peak_rss_bytes": 49979392,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "b1_n03_l2",
+          "value": 2.427767e-12,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n03_l5",
+          "value": 1.173251e-12,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l2",
+          "value": 1.966571e-12,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l5",
+          "value": 1.10318e-12,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p03_l5",
+          "value": 4.798986e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p06_l5",
+          "value": 3.188231e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/typical_novdd_125C/ngspice.log",
+        "raw": null,
+        "waveform": null,
+        "deck": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/typical_novdd_125C/corner.cir"
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/novdd/-40C",
+      "process": "ff",
+      "supply_v": {},
+      "temperature_c": -40,
+      "status": "pass",
+      "runtime_s": 0.27,
+      "peak_rss_bytes": 49979392,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "b1_n03_l2",
+          "value": 1.006479e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n03_l5",
+          "value": 1.0045e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l2",
+          "value": 1.007483e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l5",
+          "value": 1.004757e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p03_l5",
+          "value": 1.000022e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p06_l5",
+          "value": 1.801018e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/ff_novdd_n40C/ngspice.log",
+        "raw": null,
+        "waveform": null,
+        "deck": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/ff_novdd_n40C/corner.cir"
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/novdd/27C",
+      "process": "ff",
+      "supply_v": {},
+      "temperature_c": 27,
+      "status": "pass",
+      "runtime_s": 0.267,
+      "peak_rss_bytes": 49979392,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "b1_n03_l2",
+          "value": 7.110088e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n03_l5",
+          "value": 4.498814e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l2",
+          "value": 7.419398e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l5",
+          "value": 4.821765e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p03_l5",
+          "value": 1.052074e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p06_l5",
+          "value": 1.820636e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/ff_novdd_27C/ngspice.log",
+        "raw": null,
+        "waveform": null,
+        "deck": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/ff_novdd_27C/corner.cir"
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/novdd/125C",
+      "process": "ff",
+      "supply_v": {},
+      "temperature_c": 125,
+      "status": "pass",
+      "runtime_s": 0.267,
+      "peak_rss_bytes": 49979392,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "b1_n03_l2",
+          "value": 2.173634e-11,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n03_l5",
+          "value": 1.049635e-11,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l2",
+          "value": 2.132536e-11,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l5",
+          "value": 1.195876e-11,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p03_l5",
+          "value": 4.285465e-13,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p06_l5",
+          "value": 1.510079e-13,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/ff_novdd_125C/ngspice.log",
+        "raw": null,
+        "waveform": null,
+        "deck": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/ff_novdd_125C/corner.cir"
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ss/novdd/-40C",
+      "process": "ss",
+      "supply_v": {},
+      "temperature_c": -40,
+      "status": "pass",
+      "runtime_s": 0.267,
+      "peak_rss_bytes": 49979392,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "b1_n03_l2",
+          "value": 1.000005e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n03_l5",
+          "value": 1.000003e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l2",
+          "value": 1.000005e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l5",
+          "value": 1.000003e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p03_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p06_l5",
+          "value": 1.43807e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/ss_novdd_n40C/ngspice.log",
+        "raw": null,
+        "waveform": null,
+        "deck": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/ss_novdd_n40C/corner.cir"
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ss/novdd/27C",
+      "process": "ss",
+      "supply_v": {},
+      "temperature_c": 27,
+      "status": "pass",
+      "runtime_s": 0.266,
+      "peak_rss_bytes": 49979392,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "b1_n03_l2",
+          "value": 1.021471e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n03_l5",
+          "value": 1.012106e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l2",
+          "value": 1.019812e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l5",
+          "value": 1.011611e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p03_l5",
+          "value": 1.000112e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p06_l5",
+          "value": 1.43817e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/ss_novdd_27C/ngspice.log",
+        "raw": null,
+        "waveform": null,
+        "deck": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/ss_novdd_27C/corner.cir"
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ss/novdd/125C",
+      "process": "ss",
+      "supply_v": {},
+      "temperature_c": 125,
+      "status": "pass",
+      "runtime_s": 0.066,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "b1_n03_l2",
+          "value": 2.92855e-13,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n03_l5",
+          "value": 1.454507e-13,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l2",
+          "value": 2.488092e-13,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_n06_l5",
+          "value": 1.430781e-13,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p03_l5",
+          "value": 1.369274e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b1_p06_l5",
+          "value": 1.6508e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n03_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l2",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "b2_n06_l5",
+          "value": 1e-14,
+          "unit": "A",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/ss_novdd_125C/ngspice.log",
+        "raw": null,
+        "waveform": null,
+        "deck": "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/pr-10/sim/switch-leakage/ffss/out/ss_novdd_125C/corner.cir"
+      },
+      "monte_carlo": null
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+* Switch leakage with junction areas passed to the PDK wrapper.
+* Evidence for DR-0002 sections 2.3, 2.5 and 7 (issue #2), superseding the
+* zero-area reading of ../ffss/leakage-op.spice (which stays as recorded).
+* The wrapper's ad/as/pd/ps default to 0; here they are set explicitly.
+* Area set A: the record's own share, 0.75 um^2 and 3.5 um perimeter per device
+*   (3 um^2 over the four 1 um-wide devices on the input node, DR-0002 2.3).
+* Area set B: 3 um^2 and 7 um perimeter per device (the EE key's areas).
+* Bias 2 as DR-0002 2.2: gate 0 V, source 1.0 V, drain 1.65 V, so the drain
+* terminal current is the drain junction's saturation current.
+* Corner (process, temperature) comes from the klt sim request.
+.param vdd=3.3
+.include "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice"
+.options gmin=1e-25
+vgn gn 0 0
+vgp gp 0 'vdd'
+vdd2 sp3 0 'vdd'
+vsrc src 0 1.0
+vd drn 0 1.65
+* ---- bias 2, set A ----
+va1 drn ra1 0
+va2 drn ra2 0
+va3 drn ra3 0
+xa1 ra1 gn src 0 nfet_03v3 w=1u l=2u ad=0.75p as=0.75p pd=3.5u ps=3.5u
+xa2 ra2 gn src 0 nfet_03v3 w=1u l=5u ad=0.75p as=0.75p pd=3.5u ps=3.5u
+xa3 ra3 gn src 0 nfet_06v0 w=1u l=2u ad=0.75p as=0.75p pd=3.5u ps=3.5u
+* ---- bias 2, set B ----
+vb1 drn rb1 0
+vb2 drn rb2 0
+vb3 drn rb3 0
+xb1 rb1 gn src 0 nfet_03v3 w=1u l=2u ad=3p as=3p pd=7u ps=7u
+xb2 rb2 gn src 0 nfet_03v3 w=1u l=5u ad=3p as=3p pd=7u ps=7u
+xb3 rb3 gn src 0 nfet_06v0 w=1u l=2u ad=3p as=3p pd=7u ps=7u
+* ---- PMOS divider output, bias 1 (gate = source = bulk = VDD, Vds = -1 V), set A ----
+vp1 np1 0 'vdd-1'
+xp1 np1 gp sp3 sp3 pfet_03v3 w=1u l=5u ad=0.75p as=0.75p pd=3.5u ps=3.5u
+.end
