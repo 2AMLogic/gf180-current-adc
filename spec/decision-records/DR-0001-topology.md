@@ -1,6 +1,6 @@
 # DR-0001: Topology
 
-- **Status**: proposed
+- **Status**: RATIFIED (with the target table, by the same PR)
 - **Date**: 2026-12-06
 - **Decided by**: Builder agent, issue #2. Ratified with the target table by the
   PR that carries both.

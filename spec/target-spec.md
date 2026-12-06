@@ -1,6 +1,6 @@
 # Target specification: current-input integrating ADC (gf180mcu)
 
-- **Status**: proposed
+- **Status**: RATIFIED
 - **Date**: 2026-12-06 (issue #2)
 - **PDK**: gf180mcu, open_pdks `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7` (variant
   `gf180mcuD`) for every device figure quoted here
