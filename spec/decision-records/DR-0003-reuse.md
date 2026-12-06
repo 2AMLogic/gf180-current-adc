@@ -129,7 +129,11 @@ chooses what is taken from it. This record fixes only what the counter must do:
 
 The draft target of 0.03 mm² left 0.009 mm² for everything but the comparator.
 The draft stretch, 0.015 mm², is below the comparator alone. The stretch of
-0.035 mm² needs everything but the comparator within 0.014 mm².
+0.035 mm² needs everything but the comparator within 0.014 mm², and is **not
+shown reachable**: after the capacitors and the divider allowance, 0.0018 mm² is
+left for the amplifier, switches, bias and counter, against the 0.0167 mm²
+budgeted for them above. The 0.05 mm² target itself is open until issue #3 shows
+a divider that fits.
 
 ## 7. What issue #3 must add
 

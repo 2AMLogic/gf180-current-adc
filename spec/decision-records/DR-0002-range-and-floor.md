@@ -36,7 +36,8 @@ says why.
    current through a 100:1 divider.
 4. The counter is 15 bits. Any conversion, overflow included, finishes in 20 ms.
 5. Accuracy after calibration is ±5 % of reading for inputs at least 100x the
-   floor bound; below that to the range bottom a reading is valid to ± the floor
+   floor at the operating temperature (the bound at 27 °C), subject to the open
+   items of §6.1; below that to the range bottom a reading is valid to ± the floor
    bound. Accuracy before calibration, at `vbias` = 1.0 V and the nominal clock, is +62 % / −32 % of reading over the supply range on R3 (§6.3).
 
 ## 2. Floor
@@ -136,7 +137,7 @@ oscillator alternative.
   depletion width at 1 V and a 1e17 cm⁻³ doping, that is about 2e-16 A/µm² at
   27 °C and about 1e-13 A/µm² at 125 °C for a 1 µs effective generation lifetime,
   and 100x more for a 10 ns lifetime. For the 3 µm² or so of diffusion that the
-  four minimum-width devices put on the input node: under 0.01 pA at 27 °C;
+  four minimum-width (1 µm) devices put on the input node (wider devices scale it up in proportion): under 0.01 pA at 27 °C;
   0.3 pA to 30 pA at 125 °C. The lifetime is an assumption; the PDK publishes
   none.
 
@@ -149,7 +150,7 @@ oscillator alternative.
 | Junction leakage | under 0.01 pA | Physics estimate, §2.3 |
 | Amplifier input current | none in the model; [DR-0003](DR-0003-reuse.md) §4 allows up to 1 pA at 27 °C | Allowance, not computed |
 | Comparator kickback reaching the input node | none computed | §7: issue #5 measures it with the clocks running |
-| **Model total** | **0.05 pA**; 1.05 pA with the amplifier allowance | |
+| **Model total** | **0.05 pA**; 1.05 pA with the amplifier allowance | All four switches taken 1 µm wide; a wider divider output device adds in proportion (§3), open until issue #3 |
 | **Bound** | **10 pA** (stretch 1 pA) | 200x the model total, 9.5x the total with the amplifier allowance |
 
 The 1 pA stretch is **not shown reachable**: the amplifier allowance alone is
@@ -163,7 +164,7 @@ ESD and routing leakage are outside it.
 
 | Term | Prediction |
 |---|---|
-| Model: three NMOS off switches at 10 fA, the PMOS divider output at 429 fA (ff), the capacitor at 5 fA | 0.5 pA |
+| Model: three NMOS off switches at 10 fA, the PMOS divider output at 429 fA (ff, 1 µm wide; about 0.4 pA per µm of width, open until issue #3 sizes it, §3), the capacitor at 5 fA | 0.5 pA |
 | Junction leakage, physics estimate | 0.3 pA to 30 pA (lifetime 1 µs to 10 ns) |
 | Amplifier input bias current, as allowed by [DR-0003](DR-0003-reuse.md) §4 | up to 10 pA (allowance, not computed) |
 | **Predicted floor** | **about 1 pA to 30 pA from the terms above; 11 pA to 40 pA with the amplifier allowance** |
@@ -175,7 +176,7 @@ under 0.01 pA. Including the amplifier allowance, the floor goes from 1.05 pA to
 
 - **The whole range stays in its ±5 % claim if the floor is under 1 pA**, which
   is 100x below the 100 pA range bottom.
-- **If the floor is 10 pA**, the claim holds from 1 nA up, and the bottom decade
+- **If the floor is 10 pA** (at 125 °C), the claim holds from 1 nA up, and the bottom decade
   of R1 is reported to ±10 pA.
 - **If the floor is 30 pA**, the claim holds from 3 nA up. The first consumer's
   programmed read current, at least 1.25 nA at every corner, is then reported to
@@ -193,7 +194,7 @@ shown.
   current row is the term to tighten in issue #3.
 
 There is no bound at 125 °C because the dominant term is the one the PDK model
-omits. A simulation in issue #5 can measure the model terms only, about 0.5 pA;
+omits. A simulation in issue #5 can measure the model terms only, about 0.5 pA (for a 1 µm-wide divider output device);
 the junction term is known in silicon or not at all.
 
 ### 2.6 Below floor, and the counter
@@ -287,7 +288,7 @@ until issue #3 sizes it.
 
 ## 4. Ranges, counter and timing
 
-One setting that satisfies every row at once. It is an existence proof that the
+One setting that satisfies every row at once at nominal `K_r`. It is an existence proof that the
 rows agree, not a design: issue #3 may choose other capacitors and divisors.
 
 `N = f x C x V_sw / I`, with `V_sw` = 0.65 V and the 20 MHz clock divided where
@@ -309,7 +310,8 @@ draft counter could never be used. The stretch, 2 ms, is met on paper by R2 and
 R3 and not by R1 (5 ms); R1 would need a 77 fF capacitor on the undivided clock.
 
 **Quantization against counter width.** One count is 1 % of the reading at 100
-counts (top of a range) and 0.01 % at 10,000 (bottom). It is largest where the
+counts (top of a range, nominal `K_r`; about 1.6 % to 2 % at the low-`K` corner,
+§6.1) and 0.01 % at 10,000 (bottom). It is largest where the
 count is smallest, which is why the row is written at the top of a range. The
 count is never small enough in range for the counter width to matter: the
 smallest in-range count is 100, the largest 10,000, and 15 bits span 0 to
@@ -351,25 +353,58 @@ it counts. The deviation at the top of a range is then 2.7 mV + 15 mV = 17.7 mV:
 the allowance's error. The stretch is therefore not shown reachable. The
 `vbias` source's own error is the user's and is outside the row.
 
+**R3 is not covered by this derivation.** The formula is for the direct
+integrator, R1 and R2. On R3 99 % of the input current goes through the 100:1
+divider of §3, whose input circuit is not fixed; what holds the input node within
+50 mV of `vbias` there is not derived (a fixed-gate mirror moves it 169 mV to
+222 mV per 100:1, [DR-0001](DR-0001-topology.md) §2). Row 7 on R3 is open until
+issue #3 derives and simulates it.
+
+**R3 is not covered by this derivation.** The formula is for the direct
+integrator, R1 and R2. On R3 99 % of the input current goes through the 100:1
+divider of §3, whose input circuit is not fixed; what holds the input node within
+50 mV of `vbias` there is not derived (a fixed-gate mirror moves it 169 mV to
+222 mV per 100:1, [DR-0001](DR-0001-topology.md) §2). Row 7 on R3 is open until
+issue #3 derives and simulates it.
+
 ## 6. Accuracy before and after calibration
 
 ### 6.1 After calibration, single reference
 
 Error of `I_ref x N_ref / N`, as a worst-case linear sum. Conditions: reference
 and unknown on the same range, supply, `vbias` and temperature; `N_ref` between
-200 and 1,000.
+200 and 1,000; **nominal `K_r`** (the corner spread of `K_r` is in the note after
+the table).
 
 | Term | R1, R2 | R3 | Basis |
 |---|---|---|---|
-| Floor added to the reading | 1.0 % | 1.0 % | For an input at least 100x the floor bound: 1 nA at 27 °C |
-| Quantization: 1 count of `N` at 100, half a count of `N_ref` at 200 | 1.5 % | 1.5 % | 1 LSB each |
+| Floor added to the reading | 1.0 % | 1.0 % | For an input at least 100x the floor bound: 1 nA at 27 °C. At 125 °C the predicted floor, 11 pA to 40 pA (§2.5), is 1.1 % to 4.0 % of 1 nA; there the claim starts at 100x the measured floor |
+| Quantization: 1 LSB of `N` at 100 counts, 1 LSB of `N_ref` at 200 counts (1 % + 0.5 %) | 1.5 % | 1.5 % | Nominal `K_r`; see the note after the table |
 | Drift between the two readings: supply within 0.1 % (0.25 %), comparator offset (0.58 %), amplifier offset drift of 3 mV (0.46 %) | 1.3 % | 1.3 % | §6.2 |
 | Divider ratio change across the range | none | 0.7 % | §3 |
 | Charge injected by the reset switch, variation between readings | 0.5 % | 0.5 % | Not computed; issue #3 |
-| **Total** | **4.3 %** | **5.0 %** | |
+| Loop velocity error, not cancelled: it is proportional to the current (2.1 mV at the top of R2 and R3, 0.21 mV on R1, §5), so it differs between the reference and the unknown and shifts the effective swing by up to 2.1 mV / 0.65 V | 0.03 % (R1), 0.32 % (R2) | 0.32 % | §5. Bound: unknown at the top of the range |
+| **Total** | **4.3 % (R1), 4.6 % (R2)** | **5.3 %** | R3 is over ±5 %: not shown |
 
-A zero-input reading removes the floor's mean and leaves its drift, which
-lowers the first row to 20x the floor bound: 200 pA at 27 °C.
+A zero-input reading cannot be used to remove the floor at 27 °C: the floor
+bound, 10 pA, is under the counter's overflow level on every range (§2.6), so
+the zero-input conversion overflows and has no count `N_0`. The floor stays in
+the reading as the ± term of row 4a. Where the floor is above the overflow
+level (125 °C, §2.5) a finite `N_0` exists and the subtraction of
+`target-spec.md` §3 removes the floor's mean.
+
+**Corner `K_r` quantization.** The table is at nominal `K_r`, where `N_top` is
+100. By §6.3's factors `K_actual / K_nom` falls to 0.6455 (R1, R2) and 0.6261
+(R3) at `vbias` = 1.0 V, and to 0.507 at `vbias` = 1.1 V (swing 0.3662 V), so on
+the §4 setting `N_top` is about 65, 63 and 51, and 1 LSB at the top is 1.55 %,
+1.60 % and 1.97 %. The quantization term (1 LSB of `N` plus 1 LSB of `N_ref` at
+twice the count) becomes 2.3 % (R1, R2), 2.4 % (R3) and 3.0 % (`vbias` = 1.1 V),
+and the totals about 5.2 % (R1), 5.4 % (R2), 6.2 % (R3) at `vbias` = 1.0 V.
+The ±5 % claim at the low-`K` corner is therefore **not shown**. Issue #3
+either sizes the capacitor so `N_top` is at least 100 at that corner (the §4
+counts, times and area then grow by up to 2x, and the overflow level of §2.6
+rises with them), or records a decision on rows 3 and 4. No bound is changed
+here.
 
 **The ±2 % stretch is not shown reachable by this budget.** Drift (1.3 %) and
 quantization (0.7 % with `N` of 200 or more and `N_ref` of 500 or more) already
