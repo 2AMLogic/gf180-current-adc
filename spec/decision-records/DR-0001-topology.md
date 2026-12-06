@@ -78,9 +78,11 @@ ramps to the comparator's trip point. Three things follow:
   Because `vbias` comes from outside and the trip point comes from the supply,
   the swing follows the supply; [DR-0002](DR-0002-range-and-floor.md) §6.2
   turns that into a condition on the calibration procedure.
-- **The trip point is 1.65 V**, where the sibling comparator is characterized
-  (its benches run at a 1.65 V input common mode, with a 1.55 V to 1.75 V
-  window record). The comparator sees the amplifier's output, a driven node,
+- **The trip point is half the supply: 1.65 V at 3.3 V**, where the sibling
+  comparator is characterized (its benches run at a 1.65 V input common mode,
+  with a 1.55 V to 1.75 V window record). Over the supply range of row 11 it
+  spans 1.485 V to 1.815 V, outside that window; the comparator's rows at those
+  input common modes are open ([DR-0003](DR-0003-reuse.md) §3). The comparator sees the amplifier's output, a driven node,
   not the high-impedance integration capacitor.
 - **The current direction is out of `i_in`.** The measured current leaves the
   block's input pin, through the device under test to ground, so the ramp

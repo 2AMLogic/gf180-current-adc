@@ -39,7 +39,7 @@ its pin:
 | DC gain | 60 dB or more | Target 60 dB; measured at 45 of 45 points, worst 93.79 dB | Would serve |
 | Gain-bandwidth product | 10 MHz or more | Target 10 MHz into 2 pF; measured worst 11.91 MHz | Would serve |
 | Slew rate | 1 V/µs or more (ramp rate 0.13 V/µs) | Target 10 V/µs; measured worst 14.25 V/µs | Would serve |
-| Output range | 0.9 V to 1.8 V | Target 2.3 V peak to peak; measured worst 2.46 V | Would serve |
+| Output range | 0.9 V to 1.815 V | Target 2.3 V peak to peak; measured worst 2.46 V | Would serve |
 | Input bias current | 1 pA or less at 27 °C | No row. Its inputs are MOS gates | Open |
 | Bias | From the block's supply | An external `ibias` pin, 10 µA | Needs a bias circuit here in any case |
 | Maturity | A netlist and a layout to take | Schematic-level; first and output stages routed; area open; target table partially ratified | Not takeable as a layout |
@@ -83,7 +83,7 @@ Its ratified rows, read at the pin, against what this block needs:
 | Input-referred noise | Target 1 mV rms; measured worst 128.8 µV rms | Trip jitter: noise divided by ramp slope is 1 µs at the bottom of R1 (5 ms, 2 MHz clock) and 0.1 µs at the bottom of R2 and R3 (0.5 ms, 20 MHz clock); both are 2 counts rms of 10,000: 0.02 % | Meets |
 | Decision time vs overdrive | Target 1.5 ns at 50 mV; post-layout worst 2.034 ns, 3.190 ns at a 0.1 mV overdrive | 0.06 of the 50 ns clock period: a fixed offset, removed by the ratio | Meets |
 | Kickback | Target 5 mV into 1 kΩ. **Recorded miss:** 8.49 mV to 14.58 mV post-layout, 4.53 mV to 10.01 mV schematic | The current-input node must not be charged by the comparator. **What the floor row needs is this:** about 10 fC a decision (the recorded disturbance in a bench node of about 1.1 pF), which is 2 % of the lowest range's full-scale charge per decision and 20 nA at its count rate, on the integration capacitor. Off it, not computed | Open until issue #5 measures the floor with the strobe running. The recorded miss is accepted at the comparator's own ratification and is why this block does not connect the comparator to the capacitor |
-| Input common mode | Benches at 1.65 V, with a 1.55 V to 1.75 V window record | Trip point 1.65 V | Meets |
+| Input common mode | Benches at 1.65 V at every supply point (the sibling's `dut_vcm` is fixed), with a 1.55 V to 1.75 V window record | The trip point is half the supply: 1.65 V at 3.3 V, 1.485 V to 1.815 V over row 11's 3.3 V ± 10 %, 65 mV outside the recorded window at each supply extreme | Meets at nominal supply only. **Open for the supply extremes** until issue #3 or #5 measures the comparator's rows at those input common modes; the offset, noise and decision-time figures above are recorded at 1.65 V only |
 | Supply and power | 3.3 V ± 10 %; 1 mW or less at a clock rate its record leaves open | Strobe at 2 MHz or 20 MHz | Power at those rates is not stated by the sibling: not computed |
 | Area | 20,596 µm² (0.0206 mm²), placed | Counts in row 13 | Used (§6) |
 | Maturity | No rung awarded | Recorded here as it stands | Not inferred |
@@ -98,7 +98,7 @@ The block designed here is measured by issues #3 and #5 against these rows.
 | DC gain | 60 dB or more | 0.65 mV of row 7 |
 | Gain-bandwidth product | 10 MHz or more | 2.1 mV of row 7 at 0.13 V/µs ([DR-0002](DR-0002-range-and-floor.md) §5) |
 | Slew rate | 1 V/µs or more | Ramp rate 0.13 V/µs |
-| Output voltage range | 0.9 V to 1.8 V | The ramp from `vbias` to the trip point, over the `vbias` range |
+| Output voltage range | 0.9 V to 1.815 V | The ramp from `vbias` to the trip point, over the `vbias` range and the supply range: the trip point is half the supply, 1.485 V to 1.815 V over row 11's 3.3 V ± 10 %. An output that stops at 1.8 V never reaches the trip point at 3.63 V, and every conversion would read as below floor |
 | Input bias current | 1 pA or less at 27 °C, 10 pA or less at 125 °C, with every clock running | A tenth of the floor bound at 27 °C; a tenth of the range bottom at 125 °C |
 | Offset drift between readings | 3 mV or less | [DR-0002](DR-0002-range-and-floor.md) §6.2 |
 | Input-referred noise | 200 µV rms or less over the conversion band | 0.09 % rms of the swing at a noise gain of 3 |
