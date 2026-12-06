@@ -37,7 +37,7 @@ its pin:
 |---|---|---|---|
 | Input common-mode range | 0.9 V to 1.1 V: the input-node voltage of row 7, which is the first consumer's read bias | 1.20 V to 2.70 V, proposed and not ratified; measured 45-point intersection 1.185 V to 2.705 V. The low edge is the tail current's headroom: the input pair and its tail are NMOS | **Does not reach.** 0.9 V is 0.29 V below the measured low edge |
 | DC gain | 60 dB or more | Target 60 dB; measured at 45 of 45 points, worst 93.79 dB | Would serve |
-| Gain-bandwidth product | 10 MHz or more | Target 10 MHz into 2 pF; measured worst 11.91 MHz | Would serve |
+| Gain-bandwidth product | 10 MHz or more | Target 10 MHz into 2 pF; measured worst 11.91 MHz into 2 pF | Would serve into 2 pF only. This block's load is larger (§4); the sibling's figure is not evidence at that load |
 | Slew rate | 1 V/µs or more (ramp rate 0.13 V/µs) | Target 10 V/µs; measured worst 14.25 V/µs | Would serve |
 | Output range | 0.9 V to 1.815 V | Target 2.3 V peak to peak; measured worst 2.46 V | Would serve |
 | Input bias current | 1 pA or less at 27 °C | No row. Its inputs are MOS gates | Open |
@@ -96,7 +96,8 @@ The block designed here is measured by issues #3 and #5 against these rows.
 |---|---|---|
 | Input common-mode range | 0.9 V to 1.1 V at every corner | Row 7; the first consumer's read rail |
 | DC gain | 60 dB or more | 0.65 mV of row 7 |
-| Gain-bandwidth product | 10 MHz or more | 2.1 mV of row 7 at 0.13 V/µs ([DR-0002](DR-0002-range-and-floor.md) §5) |
+| Gain-bandwidth product | 10 MHz or more, with its output loaded by the integration capacitor, up to 7.7 pF, in parallel with the comparator's input, over the conditions of row 7 | 2.1 mV of row 7 at 0.13 V/µs ([DR-0002](DR-0002-range-and-floor.md) §5). The sibling's 11.91 MHz is into 2 pF, so this row is open until issue #3 measures it at this load |
+| Input offset voltage, absolute | 15 mV or less over every corner | The allowance [DR-0002](DR-0002-range-and-floor.md) §5 and §6.3 already use. It moves the input node off `vbias` and enters row 7; not computed |
 | Slew rate | 1 V/µs or more | Ramp rate 0.13 V/µs |
 | Output voltage range | 0.9 V to 1.815 V | The ramp from `vbias` to the trip point, over the `vbias` range and the supply range: the trip point is half the supply, 1.485 V to 1.815 V over row 11's 3.3 V ± 10 %. An output that stops at 1.8 V never reaches the trip point at 3.63 V, and every conversion would read as below floor |
 | Input bias current | 1 pA or less at 27 °C, 10 pA or less at 125 °C, with every clock running | A tenth of the floor bound at 27 °C; a tenth of the range bottom at 125 °C |
@@ -121,8 +122,8 @@ chooses what is taken from it. This record fixes only what the counter must do:
 |---|---|---|
 | Comparator | 0.0206 mm² | Measured, placed, at `cc289f9` |
 | Integration capacitors | 0.0043 mm² | 8.5 pF at the PDK's 2 fF/µm² ([DR-0002](DR-0002-range-and-floor.md) §4) |
-| Current divider pair | 0.008 mm² | 4,000 µm² per device ([DR-0002](DR-0002-range-and-floor.md) §3) |
-| Amplifier, switches, bias | 0.008 mm² | Allowance; not computed |
+| Current divider pair | 0.0083 mm² | 4,000 µm² of effective area per device, e.g. 830 µm / 5 µm drawn, 4,150 µm² ([DR-0002](DR-0002-range-and-floor.md) §3) |
+| Amplifier, switches, bias | 0.0077 mm² | Allowance; not computed. Trimmed from 0.008 mm² by the 0.0003 mm² the divider's effective-area rule adds, so the total is unchanged |
 | Counter and control | 0.009 mm² | Allowance; not computed |
 | **Total** | **0.0499 mm²** | Row 13 target, 0.05 mm² |
 
