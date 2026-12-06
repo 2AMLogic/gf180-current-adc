@@ -81,6 +81,16 @@ committed report in [`sim/switch-leakage/ffss/`](../../sim/switch-leakage/ffss/R
 The temperature sweeps, the swing fit and analysis D exist as committed output
 for the typical corner only.
 
+**Corner coverage declared by the reports.** Both committed reports
+(`sim/switch-leakage/ffss/report.json` and `junction/report.json`) declare, for
+the `ff` and `ss` sections, `unmoved_devices: 06v0, 06v0_nvt, fets_mm,
+noise_corner`: the fleet client states that its corner switch did not move those
+device groups. The PDK moves the 06v0 flavours by a `.param` in its model file at
+those corners, so the `nfet_06v0` and `pfet_06v0` ff and ss columns above are
+read as corner-moved, but the declaration is the client's, not a check made here.
+No figure this record bounds on uses a 06v0 device: the chosen switches are
+`nfet_03v3` and `pfet_03v3` (3.3 V core, row 11).
+
 **Bias 1: gate at the same rail as the source (gate-source voltage 0), drain
 1 V from the source.** Magnitude of the drain current.
 
@@ -146,9 +156,10 @@ oscillator alternative.
   depletion width at 1 V and a 1e17 cm⁻³ doping, that is about 2e-16 A/µm² at
   27 °C and about 1e-13 A/µm² at 125 °C for a 1 µs effective generation lifetime,
   and 100x more for a 10 ns lifetime. For the 3 µm² or so of diffusion that the
-  four minimum-width (1 µm) devices put on the input node (wider devices scale it up in proportion): under 0.01 pA at 27 °C;
-  0.3 pA to 30 pA at 125 °C. The lifetime is an assumption; the PDK publishes
-  none.
+  four minimum-width (1 µm) devices put on the input node (wider devices scale it up in proportion): 0.0006 pA at 27 °C
+  for the 1 µs lifetime and **about 0.06 pA for 10 ns** (2e-14 A/µm² x 3 µm²);
+  0.3 pA to 30 pA at 125 °C for the same two lifetimes. The 100x band applies at
+  both temperatures. The lifetime is an assumption; the PDK publishes none.
 
 ### 2.4 Floor at 27 °C
 
@@ -156,11 +167,28 @@ oscillator alternative.
 |---|---|---|
 | Four off switches (reset, range, divider output, divider series) | 40 fA | Model, §2.2: bias 2 for the three NMOS, bias 1 for the PMOS; all corners. These are the zero-area figures; with areas passed (§2.3) the same four read under 1 fA at 27 °C, so 40 fA is an overestimate and the total below stays an upper bound for the model |
 | Integration capacitor leakage (`r_leak` of `cap_mim_2f0ff`, 8.5 pF at 0.65 V) | 5 fA | Model |
-| Junction leakage | under 0.01 pA | Physics estimate, §2.3 |
+| Junction leakage | 0.0006 pA (1 µs lifetime) to 0.06 pA (10 ns) | Physics estimate, §2.3 |
 | Amplifier input current | none in the model; [DR-0003](DR-0003-reuse.md) §4 allows up to 1 pA at 27 °C | Allowance, not computed |
-| Comparator kickback reaching the input node | none computed | §7: issue #5 measures it with the clocks running |
-| **Model total** | **0.05 pA**; 1.05 pA with the amplifier allowance | All four switches taken 1 µm wide; a wider divider output device adds in proportion (§3), open until issue #3 |
-| **Bound** | **10 pA** (stretch 1 pA) | 200x the model total, 9.5x the total with the amplifier allowance |
+| Comparator kickback reaching the input node | **none computed; not in the margins below** | §2.4.1 and §7: issue #5 measures it with the clocks running |
+| **Model total** | **0.05 pA**; 1.05 pA with the amplifier allowance (1.11 pA with the 10 ns junction estimate) | All four switches taken 1 µm wide; a wider divider output device adds in proportion (§3), open until issue #3 |
+| **Bound** | **10 pA** (stretch 1 pA) | 200x the model total, 9.5x the total with the amplifier allowance (9x with the 10 ns junction estimate). **Leakage-only margins:** they exclude kickback, §2.4.1 |
+
+#### 2.4.1 Kickback is not in the margin
+
+The margins above count leakage and the amplifier's allowance. Comparator
+kickback is a term of the same row and has no number. The bound's size in that
+unit: at R1's 2 MHz strobe, 10 pA is 5 aC per decision (10 pA / 2 MHz). The
+sibling comparator's recorded input disturbance, 10 mV, across the 0.77 pF
+integration capacitor of §4 is about 8 fC, so the bound is met only if the
+net charge reaching the current-input node is under 0.07 % of that disturbance
+(5 aC / 8 fC) on every decision. The kickback lands on the amplifier output
+([DR-0001](DR-0001-topology.md) §3) and is attenuated by the loop before it
+reaches the input node, by an amount that is not computed. Row 5 is therefore a
+bound with an **open, unbounded term**: the 10 pA holds on the leakage terms, and
+holds in total only if issue #5, running the strobe at each range's clock, shows
+the residual under about 5 aC per decision on R1 (the same figure scales with the
+strobe rate on R2 and R3). Until then the margin is not claimed as 9.5x, only as
+the margin of the leakage terms.
 
 The 1 pA stretch is **not shown reachable**: the amplifier allowance alone is
 1 pA, so the total with it, 1.05 pA, is already past the stretch.
@@ -180,7 +208,7 @@ ESD and routing leakage are outside it.
 
 The model-only terms rise from under 0.01 pA at 27 °C (junction areas passed) to
 1.2 pA to 2.2 pA at 125 °C, more than 100x, and the junction estimate (0.3 pA to
-30 pA) is 30x to 3,000x its 27 °C bound of under 0.01 pA. Including the amplifier allowance, the floor goes from 1.05 pA to
+30 pA) is about 500x its 27 °C value at the same lifetime (0.0006 pA to 0.06 pA). Including the amplifier allowance, the floor goes from 1.05 pA to
 11 pA to 40 pA, 10x to 38x. What that means for the range:
 
 - **The whole range stays in its ±5 % claim if the floor is under 1 pA**, which
@@ -221,7 +249,12 @@ make that mechanical:
    30.5 pA (section 4). The 27 °C floor bound, 10 pA, is below that, so at 27 °C
    a zero input overflows on every range and the block itself reports below
    floor. The bound and the counter width are tied: widening the counter past 15
-   bits would need the floor bound to fall below `K_1 / 2^N` as well.
+   bits would need the floor bound to fall below `K_1 / 2^N` as well. **At
+   worst-case `K`:** 30.5 pA is the nominal-`K_r` figure. At the low-`K` corner
+   of §6.3 (`K_actual / K_nom` of 0.6455 at `vbias` = 1.0 V, 0.507 at 1.1 V) the
+   overflow level falls to 19.7 pA and 15.5 pA, so the margin of the 10 pA bound
+   over it is 2.0x and 1.5x at those corners, not the 3x of nominal `K_r`. The
+   guarantee still holds there; it holds by 1.5x at worst.
    This holds at 27 °C only: at 125 °C the floor can exceed 30.5 pA (§2.5), and
    a zero input then trips the comparator with `ovf` low.
 2. **The user treats any count at or above the zero-input count for the same
@@ -379,7 +412,19 @@ issue #3 derives and simulates it.
 
 ### 6.1 After calibration, single reference
 
-Error of `I_ref x N_ref / N`, as a worst-case linear sum. Conditions: reference
+Error of `I_ref x N_ref / N`, as a worst-case linear sum.
+
+**What "±5 %" means.** It is a worst-case bound, not a yield. Each term is
+taken at its deterministic worst case where one exists, and at its 3σ figure
+where only a statistical one does (comparator drift, 3.8 mV 3σ, §6.2; divider
+ratio change, 0.7 % 3σ, §3); the terms are then summed linearly. No Monte
+Carlo has been run: the linear sum of 3σ terms is an upper bound on their
+combination, not a yield figure. The pass condition for issue #3's campaign is
+therefore: with every deterministic term at its worst case and every
+mismatch term at 3σ, the sum holds at every PVT corner. A Monte Carlo yield
+at 3σ is the evidence for the statistical terms; it does not relax the bound.
+Terms listed as "not computed" are allowances, not evidence. Rows 4 and 4a use
+this definition. Conditions: reference
 and unknown on the same range, supply, `vbias` and temperature; `N_ref` between
 200 and 1,000; **nominal `K_r`** (the corner spread of `K_r` is in the note after
 the table).

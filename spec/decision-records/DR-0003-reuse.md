@@ -71,9 +71,11 @@ offset and stability would need their own record.
 low is reset, high is evaluate; `v(vinp)` above `v(vinn)` gives `dout` high.
 
 **Use.** `vinp` is the integrating amplifier's output ramp and `vinn` the trip
-point, 1.65 V. It is strobed at the count clock. Its inputs are driven from the
-amplifier's output, never from the integration capacitor
-([DR-0001](DR-0001-topology.md) §5.1). `ibias` is generated in this block.
+point, 1.65 V. It is strobed at the count clock. Its input is driven from the
+amplifier's output node, which is also the integration capacitor's output
+terminal (§4 loads the amplifier with the capacitor in parallel with the
+comparator's input): one node. The comparator is not connected to the
+current-input node ([DR-0001](DR-0001-topology.md) §3, §5.1). `ibias` is generated in this block.
 
 Its ratified rows, read at the pin, against what this block needs:
 
@@ -82,7 +84,7 @@ Its ratified rows, read at the pin, against what this block needs:
 | Offset sigma | Target 15 mV (3σ); measured whole-comparator 2.994 mV to 3.795 mV (3σ) over 45 points | The static offset cancels in the ratio. Its *drift* between the reference and the unknown reading is allowed 3 mV, 0.46 % of the 0.65 V swing. The drift is unmeasured; [DR-0002](DR-0002-range-and-floor.md) §6.2 budgets the whole static figure, 0.58 % | Meets on the allowance |
 | Input-referred noise | Target 1 mV rms; measured worst 128.8 µV rms | Trip jitter: noise divided by ramp slope is 1 µs at the bottom of R1 (5 ms, 2 MHz clock) and 0.1 µs at the bottom of R2 and R3 (0.5 ms, 20 MHz clock); both are 2 counts rms of 10,000: 0.02 % | Meets |
 | Decision time vs overdrive | Target 1.5 ns at 50 mV; post-layout worst 2.034 ns, 3.190 ns at a 0.1 mV overdrive | 0.06 of the 50 ns clock period: a fixed offset, removed by the ratio | Meets |
-| Kickback | Target 5 mV into 1 kΩ. **Recorded miss:** 8.49 mV to 14.58 mV post-layout, 4.53 mV to 10.01 mV schematic | The current-input node must not be charged by the comparator. **What the floor row needs is this:** about 10 fC a decision (the recorded disturbance in a bench node of about 1.1 pF), which is 2 % of the lowest range's full-scale charge per decision and 20 nA at its count rate, on the integration capacitor. Off it, not computed | Open until issue #5 measures the floor with the strobe running. The recorded miss is accepted at the comparator's own ratification and is why this block does not connect the comparator to the capacitor |
+| Kickback | Target 5 mV into 1 kΩ. **Recorded miss:** 8.49 mV to 14.58 mV post-layout, 4.53 mV to 10.01 mV schematic | The current-input node must not be charged by the comparator. **What the floor row needs is this:** about 10 fC a decision (the recorded disturbance in a bench node of about 1.1 pF), which is 2 % of the lowest range's full-scale charge per decision and 20 nA at its count rate, on the integration capacitor. Off it, not computed | Open until issue #5 measures the floor with the strobe running. The recorded miss is accepted at the comparator's own ratification. Here the kickback lands on the amplifier output, the node the integration capacitor shares with the comparator input; how much of it reaches the current-input node through the feedback loop is not computed ([DR-0001](DR-0001-topology.md) §3) |
 | Input common mode | Benches at 1.65 V at every supply point (the sibling's `dut_vcm` is fixed), with a 1.55 V to 1.75 V window record | The trip point is half the supply: 1.65 V at 3.3 V, 1.485 V to 1.815 V over row 11's 3.3 V ± 10 %, 65 mV outside the recorded window at each supply extreme | Meets at nominal supply only. **Open for the supply extremes** until issue #3 or #5 measures the comparator's rows at those input common modes; the offset, noise and decision-time figures above are recorded at 1.65 V only |
 | Supply and power | 3.3 V ± 10 %; 1 mW or less at a clock rate its record leaves open | Strobe at 2 MHz or 20 MHz | Power at those rates is not stated by the sibling: not computed |
 | Area | 20,596 µm² (0.0206 mm²), placed | Counts in row 13 | Used (§6) |
