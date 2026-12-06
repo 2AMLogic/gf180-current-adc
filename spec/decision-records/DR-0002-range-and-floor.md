@@ -191,7 +191,7 @@ An input under the floor is never reported as a current, with either rule.
 ## 3. Range
 
 **Bottom: 100 pA.** The first consumer needs 1.25 nA and cannot use a reading
-of its 14 pA sneak path ([target-spec](../target-spec.md) §5). A 10 pA bottom,
+of its 32 pA sneak path ([target-spec](../target-spec.md) §5). A 10 pA bottom,
 the draft's stretch, equals the floor bound and is dropped.
 
 **Top: 100 µA, through a divider.** A count is one clock period of ramp. At the
