@@ -46,9 +46,10 @@ its pin:
 
 The deciding row is the first. The sibling cannot hold this block's input node
 at the first consumer's bit-line potential, and the consumer's read bias is not
-this block's to change. Its speed, gain and swing would have served. The
-amplifier is therefore designed here, against the rows of §4, and enters the
-`in_tree` ledger of §7 as kept with this record as its decision.
+this block's to change. Its gain and swing would have served (speed is measured
+into 2 pF only). The amplifier is therefore designed here, against the rows of
+§4, and enters the `in_tree` ledger of §7 as kept with this record as its
+decision.
 
 Two things follow from the same rule:
 
@@ -85,9 +86,9 @@ Its ratified rows, read at the pin, against what this block needs:
 | Input-referred noise | Target 1 mV rms; measured worst 128.8 µV rms | Trip jitter: noise divided by ramp slope is 1 µs at the bottom of R1 (5 ms, 2 MHz clock) and 0.1 µs at the bottom of R2 and R3 (0.5 ms, 20 MHz clock); both are 2 counts rms of 10,000: 0.02 % | Meets |
 | Decision time vs overdrive | Target 1.5 ns at 50 mV; post-layout worst 2.034 ns, 3.190 ns at a 0.1 mV overdrive | 0.06 of the 50 ns clock period: a fixed offset, removed by the ratio | Meets |
 | Kickback | Target 5 mV into 1 kΩ. **Recorded miss:** 8.49 mV to 14.58 mV post-layout, 4.53 mV to 10.01 mV schematic | The current-input node must not be charged by the comparator. **What the floor row needs is this:** about 10 fC a decision (the recorded disturbance in a bench node of about 1.1 pF), which is 2 % of the lowest range's full-scale charge per decision and 20 nA at its count rate, on the integration capacitor. Off it, not computed | Open until issue #5 measures the floor with the strobe running. The recorded miss is accepted at the comparator's own ratification. Here the kickback lands on the amplifier output, the node the integration capacitor shares with the comparator input; how much of it reaches the current-input node through the feedback loop is not computed ([DR-0001](DR-0001-topology.md) §3) |
-| Input common mode | Benches at 1.65 V at every supply point (the sibling's `dut_vcm` is fixed), with a 1.55 V to 1.75 V window record | The trip point is half the supply: 1.65 V at 3.3 V, 1.485 V to 1.815 V over row 11's 3.3 V ± 10 %, 65 mV outside the recorded window at each supply extreme | Meets at nominal supply only. **Open for the supply extremes** until issue #3 or #5 measures the comparator's rows at those input common modes; the offset, noise and decision-time figures above are recorded at 1.65 V only |
+| Input common mode | Benches at 1.65 V at every supply point (the sibling's `dut_vcm` is fixed), with a 1.55 V to 1.75 V window record | The trip point is half the supply: 1.65 V at 3.3 V, 1.485 V to 1.815 V over row 11's 3.3 V ± 10 % (165 mV from the 1.65 V bench point, and 65 mV outside the separate 1.55 V to 1.75 V window record at each supply extreme) | Meets at nominal supply only. **Open for the supply extremes** until issue #3 or #5 measures the comparator's rows at those input common modes; the offset, noise and decision-time figures above are recorded at 1.65 V only |
 | Supply and power | 3.3 V ± 10 %; 1 mW or less at a clock rate its record leaves open | Strobe at 2 MHz or 20 MHz | Power at those rates is not stated by the sibling: not computed |
-| Area | 20,596 µm² (0.0206 mm²), placed | Counts in row 13 | Used (§6) |
+| Area | 20,596 µm² (0.0206 mm²), placed (`gf180mcuC` layout) | Counts in row 13 | Used (§6) |
 | Maturity | No rung awarded | Recorded here as it stands | Not inferred |
 
 ## 4. Requirement rows on the integrating amplifier
@@ -122,20 +123,27 @@ chooses what is taken from it. This record fixes only what the counter must do:
 
 | Part | Area | Basis |
 |---|---|---|
-| Comparator | 0.0206 mm² | Measured, placed, at `cc289f9` |
-| Integration capacitors | 0.0043 mm² | 8.5 pF at the PDK's 2 fF/µm² ([DR-0002](DR-0002-range-and-floor.md) §4) |
+| Comparator | 0.0206 mm² | Measured, placed (`gf180mcuC` layout), at `cc289f9` |
+| Integration capacitors | 0.0043 mm² | 8.5 pF at the PDK's 2 fF/µm² ([DR-0002](DR-0002-range-and-floor.md) §4, nominal `K_r` setting). Sizing `C` for 100 counts at the low-`K` corner (DR-0002 §6.1) grows this line by 1.55x to 2x (0.0067 mm² to 0.0086 mm²), pushing the total below past 0.05 mm² |
 | Current divider pair | 0.0083 mm² | Allowance, **not shown to fit**: a 100:1 pair with 4,000 µm² of effective area on its smaller device needs about 0.4 mm² on its larger ([DR-0002](DR-0002-range-and-floor.md) §3); open until issue #3 |
 | Amplifier, switches, bias | 0.0077 mm² | Allowance; not computed. Trimmed from 0.008 mm² by the 0.0003 mm² the divider's effective-area rule adds, so the total is unchanged |
 | Counter and control | 0.009 mm² | Allowance; not computed |
-| **Total** | **0.0499 mm²** | Row 13 target, 0.05 mm² |
+| **Total** | **0.0499 mm²** | Row 13 target, 0.05 mm² (nominal `K_r` capacitors; 0.0523 mm² to 0.0542 mm² if `C` is upsized for low-`K` counts) |
 
 The draft target of 0.03 mm² left 0.009 mm² for everything but the comparator.
 The draft stretch, 0.015 mm², is below the comparator alone. The stretch of
 0.035 mm² needs everything but the comparator within 0.014 mm², and is **not
 shown reachable**: after the capacitors and the divider allowance, 0.0018 mm² is
 left for the amplifier, switches, bias and counter, against the 0.0167 mm²
-budgeted for them above. The 0.05 mm² target itself is open until issue #3 shows
-a divider that fits.
+budgeted for them above. The 0.05 mm² target itself is **open on two paths**:
+(1) issue #3 must show a divider that fits the 0.0083 mm² allowance; and (2)
+taking [DR-0002](DR-0002-range-and-floor.md) §6.1's first branch for rows 3 and
+4 (sizing `C` so `N_top` is at least 100 at the low-`K` corner) grows the
+capacitor line to 0.0067 mm²–0.0086 mm² and pushes the total to
+0.0523 mm²–0.0542 mm², past 0.05 mm² even before the divider is considered. Row
+13 and rows 3/4 cannot both close on that branch; issue #3 must resolve that
+coupling by recording a decision on rows 3 and 4, re-opening row 13, or
+recovering the area inside the uncomputed allowances.
 
 ## 7. What issue #3 must add
 

@@ -62,8 +62,10 @@ using gf180mcu, not just this repo.
 ## Target specification
 
 The target table is [`spec/target-spec.md`](spec/target-spec.md): a
-current-input integrating ADC that reads 100 pA to 100 µA in three ranges and
-reports a 15-bit count, with a zero-input floor bound of 10 pA at 27 °C. Each
+current-input integrating ADC targeting 100 pA to 100 µA in three ranges
+(R1 and R2, 100 pA to 1 µA, rest on the direct integrator; the top range R3,
+1 µA to 100 µA, is open and not yet shown to fit the area budget) and
+reporting a 15-bit count, with a zero-input floor bound of 10 pA at 27 °C. Each
 row states what it was tested against and how it departed from the draft that
 stood here until issue #2; the reasoning is in the decision records under
 [`spec/`](spec/README.md). No row is measured yet: the rows are design-to

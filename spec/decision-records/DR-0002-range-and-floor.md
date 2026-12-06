@@ -39,7 +39,7 @@ says why.
 5. Accuracy after calibration is ±5 % of reading for inputs at least 100x the
    floor at the operating temperature (the bound at 27 °C), subject to the open
    items of §6.1; below that to the range bottom a reading is valid to ± the floor
-   bound. Accuracy before calibration, at `vbias` = 1.0 V and the nominal clock, is +62 % / −32 % of reading over the supply range on R3 (§6.3).
+   bound. Accuracy before calibration, at `vbias` = 1.0 V and the nominal clock, is +62 % / −32 % of reading over the supply range on R3 (open on the uncomputed offset and divider allowances of §6.3).
 
 ## 2. Floor
 
@@ -62,7 +62,7 @@ The rule behind the first three rows is the design content of this record:
 ground while both its terminals sit near `vbias`, so its gate-source voltage is
 −1 V or beyond, not 0 V.** A switch off at 0 V leaks its plain subthreshold
 current. A switch off at −1 V or more leaks orders less, because the current
-falls by one decade per 83 mV to 93 mV at 27 °C (§2.2, analysis B). The divider's
+falls by one decade per 84 mV to 91 mV at 27 °C (typical, §2.2, analysis B). The divider's
 output device cannot be biased that way: its source is at the supply rail, so it
 is off at 0 V and is the largest modelled term at 125 °C.
 
@@ -72,14 +72,16 @@ is off at 0 V and is the largest modelled term at 125 °C.
 model (gf180mcuD, open_pdks `f6eeac7`) in ngspice-47: three runs, one per corner,
 each with `gmin` lowered to 1e-25 S so that fA currents are visible. It is a
 device-model calculation, not a testbench. All devices are 1 µm wide. The raw
-output of the **typical** corner is committed in
-[`sim/switch-leakage/`](../../sim/switch-leakage/README.md). The `ff` and `ss`
-columns below, and the bias-1 and bias-2 points at −40 °C, 27 °C and 125 °C, were
-re-run as one `klt sim` request on the batch fleet (operating points, three
-corners, three temperatures) and every figure below is reproduced from the
+output of the **typical** corner (all four analyses A–D) is committed in
+[`sim/switch-leakage/`](../../sim/switch-leakage/README.md). The bias-1 and
+bias-2 operating points at −40 °C, 27 °C and 125 °C across `typical`, `ff` and
+`ss` were re-run as one `klt sim` request on the batch fleet (9 units), and
+every bias-1 and bias-2 operating-point figure below is reproduced from the
 committed report in [`sim/switch-leakage/ffss/`](../../sim/switch-leakage/ffss/README.md).
-The temperature sweeps, the swing fit and analysis D exist as committed output
-for the typical corner only.
+The drain sweep (analysis C), temperature sweep, subthreshold-swing fit
+(analysis B) and analysis D exist as committed output for the typical corner
+only; the eight `ff`/`ss` figures in analysis B below are uncommitted
+transcriptions from an earlier local run and no bound rests on them.
 
 **Corner coverage declared by the reports.** Both committed reports
 (`sim/switch-leakage/ffss/report.json` and `junction/report.json`) declare, for
@@ -117,10 +119,14 @@ drain (operating points; the drain sweep is typical only).
 The channel current is gone; what is left is the term described next.
 
 **Analysis B: subthreshold swing** of `nfet_03v3` (2 µm) at 1 V drain bias,
-fitted between 1 pA and 1 nA: 84.3 mV/decade (typical), 83.1 (ff), 85.6 (ss) at
-27 °C; 111.2, 109.7, 113.1 at 125 °C. `nfet_06v0`: 91.3, 89.1, 93.1 and 120.5,
-117.7, 123.2. [DR-0001](DR-0001-topology.md) uses these figures for the
-oscillator alternative.
+fitted between 1 pA and 1 nA: **typical (committed in `sim/switch-leakage/typical/swing_typical.dat`)**:
+84.3 mV/decade at 27 °C and 111.2 mV/decade at 125 °C; `nfet_06v0`: 91.3 and
+120.5 mV/decade. **Uncommitted transcriptions (`ff` and `ss`, not in
+`sim/switch-leakage/ffss/report.json`; no bound rests on them)**: `nfet_03v3`
+83.1 (ff) and 85.6 (ss) at 27 °C, 109.7 (ff) and 113.1 (ss) at 125 °C;
+`nfet_06v0` 89.1 (ff) and 93.1 (ss) at 27 °C, 117.7 (ff) and 123.2 (ss) at
+125 °C. [DR-0001](DR-0001-topology.md) uses only the committed typical figures
+(84.3, 91.3 and 111.2 mV/decade) for the fixed-gate and oscillator alternatives.
 
 ### 2.3 What the model does and does not say
 
@@ -286,7 +292,7 @@ and a 20 MHz clock:
 
 The swing is the trip point less the input-node voltage, 1.65 V − 1.0 V = 0.65 V
 ([DR-0001](DR-0001-topology.md) §3). The capacitor density is `c_cox` of the
-PDK's `cap_mim_2f0ff`, 1.99e-3 F/m². A 100 µA range without a divider is 8x the
+PDK's `cap_mim_2f0ff`, 1.99e-3 F/m². A 100 µA range without a divider is 7.7x the
 whole area budget of the target table, and a faster clock is not available (the
 clock is an input, 20 MHz). A 100:1 current divider puts the top range on the
 same capacitor and clock as the 1 µA range. The draft's 1 mA stretch is dropped
@@ -401,12 +407,17 @@ it counts. The deviation at the top of a range is then 2.7 mV + 15 mV = 17.7 mV:
 the allowance's error. The stretch is therefore not shown reachable. The
 `vbias` source's own error is the user's and is outside the row.
 
-**R3 is not covered by this derivation.** The formula is for the direct
-integrator, R1 and R2. On R3 99 % of the input current goes through the 100:1
-divider of §3, whose input circuit is not fixed; what holds the input node within
-50 mV of `vbias` there is not derived (a fixed-gate mirror moves it 169 mV to
-222 mV per 100:1, [DR-0001](DR-0001-topology.md) §2). Row 7 on R3 is open until
-issue #3 derives and simulates it.
+**R3 and transient disturbances are not covered by this derivation.** The formula
+is for the steady-state ramp of the direct integrator, R1 and R2. On R3 99 % of
+the input current goes through the 100:1 divider of §3, whose input circuit is
+not fixed; what holds the input node within 50 mV of `vbias` there is not derived
+(a fixed-gate mirror moves it 169 mV to 222 mV per 100:1,
+[DR-0001](DR-0001-topology.md) §2). In addition, comparator kickback coupled
+through the feedback network ([DR-0001](DR-0001-topology.md) §3, §2.4.1) and
+reset-switch charge injection at conversion start (§6.1) disturb the input node
+and are not computed here. Row 7 stays open on R3 and on those transient
+disturbances until issue #3/#5 derives and simulates them with the strobe and
+reset switch running.
 
 ## 6. Accuracy before and after calibration
 
@@ -455,9 +466,11 @@ twice the count) becomes 2.3 % (R1, R2), 2.4 % (R3) and 3.0 % (`vbias` = 1.1 V),
 and the totals about 5.2 % (R1), 5.4 % (R2), 6.2 % (R3) at `vbias` = 1.0 V.
 The ±5 % claim at the low-`K` corner is therefore **not shown**. Issue #3
 either sizes the capacitor so `N_top` is at least 100 at that corner (the §4
-counts, times and area then grow by up to 2x, and the overflow level of §2.6
-rises with them), or records a decision on rows 3 and 4. No bound is changed
-here.
+counts, times and capacitor area then grow by 1.55x to 2x — taking
+[DR-0003](DR-0003-reuse.md) §6's 0.0043 mm² capacitor line to
+0.0067 mm²–0.0086 mm² and its 0.0499 mm² total to 0.0523 mm²–0.0542 mm², past
+row 13's 0.05 mm² even before the divider — and the overflow level of §2.6 rises
+with them), or records a decision on rows 3 and 4. No bound is changed here.
 
 **The ±2 % stretch is not shown reachable by this budget.** Drift (1.3 %) and
 quantization (0.7 % with `N` of 200 or more and `N_ref` of 500 or more) already
@@ -509,10 +522,15 @@ offsets reducing the swing to 0.4662 V) and low when it is largest.
 | Fixed nominal 3.3 V, low | −12.5 % | −15.1 % | swing 0.6688 V |
 
 Row 4b is these figures rounded outward: +57 % / −30 % and +62 % / −32 % over
-the supply range; +16 % / −13 % and +20 % / −16 % at nominal supply. An earlier
-draft of this record summed the terms linearly and stated ±40 % and ±45 %
-(±15 % and ±20 % at nominal supply); that sum understates the high side, and at
-`mimcap_ff` with 2.97 V it is exceeded even with every offset at zero
+the supply range; +16 % / −13 % and +20 % / −16 % at nominal supply. **Row 4b is
+open, not shown:** the swing factor relies on the uncomputed 15 mV amplifier
+offset allowance ([DR-0003](DR-0003-reuse.md) §4) and the comparator's 3.8 mV
+(3σ) offset recorded at 1.65 V only (165 mV from each supply extreme,
+[DR-0003](DR-0003-reuse.md) §3), and the R3 figures rely on an uncomputed ±3 %
+divider-ratio allowance; issue #3/#5 measures those terms. An earlier draft of
+this record summed the terms linearly and stated ±40 % and ±45 % (±15 % and
+±20 % at nominal supply); that sum understates the high side, and at `mimcap_ff`
+with 2.97 V it is exceeded even with every offset at zero
 (`1 / (0.90 x 0.485 / 0.65) − 1` = +48.9 %).
 
 Before calibration the reading is a function of the supply. A user who measures

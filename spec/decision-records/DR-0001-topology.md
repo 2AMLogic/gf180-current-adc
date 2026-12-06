@@ -56,11 +56,13 @@ by the amplifier's DC gain. On the setting of [DR-0002](DR-0002-range-and-floor.
 the bottom. Row 7 also counts the amplifier's own input offset, allowed 15 mV in
 [DR-0003](DR-0003-reuse.md) §4 and not computed, so the deviation is 17.7 mV in
 all on the direct-integrator path (R1 and R2): 35 % of the 50 mV row, and 88 %
-of the 20 mV stretch, which is not shown reachable. **R3 is not covered by this
-derivation:** on R3, 99 % of the input current enters the 100:1 divider of §4,
-whose input circuit is not fixed here, so row 7 on R3 is open until issue #3
-derives and simulates the divider's input node ([DR-0002](DR-0002-range-and-floor.md)
-§5).
+of the 20 mV stretch, which is not shown reachable. **R3 and transient
+disturbances are not covered by this derivation:** on R3, 99 % of the input
+current enters the 100:1 divider of §4, whose input circuit is not fixed here,
+and comparator kickback (§3) and reset-switch charge injection
+([DR-0002](DR-0002-range-and-floor.md) §5) into the input node are not computed,
+so row 7 stays open on R3 and on those transient terms until issue #3/#5 derives
+and simulates them.
 
 The `vbias` source's error is outside row 7 and moves the node as a constant.
 It is the same for the reference reading and the unknown reading and cancels in
