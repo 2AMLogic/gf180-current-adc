@@ -360,13 +360,6 @@ divider of §3, whose input circuit is not fixed; what holds the input node with
 222 mV per 100:1, [DR-0001](DR-0001-topology.md) §2). Row 7 on R3 is open until
 issue #3 derives and simulates it.
 
-**R3 is not covered by this derivation.** The formula is for the direct
-integrator, R1 and R2. On R3 99 % of the input current goes through the 100:1
-divider of §3, whose input circuit is not fixed; what holds the input node within
-50 mV of `vbias` there is not derived (a fixed-gate mirror moves it 169 mV to
-222 mV per 100:1, [DR-0001](DR-0001-topology.md) §2). Row 7 on R3 is open until
-issue #3 derives and simulates it.
-
 ## 6. Accuracy before and after calibration
 
 ### 6.1 After calibration, single reference

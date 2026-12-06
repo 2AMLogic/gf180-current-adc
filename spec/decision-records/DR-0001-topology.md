@@ -55,8 +55,12 @@ by the amplifier's DC gain. On the setting of [DR-0002](DR-0002-range-and-floor.
 §5 that is 2.7 mV at the top of a range, where it is largest, and 100x less at
 the bottom. Row 7 also counts the amplifier's own input offset, allowed 15 mV in
 [DR-0003](DR-0003-reuse.md) §4 and not computed, so the deviation is 17.7 mV in
-all: 35 % of the 50 mV row, and 88 % of the 20 mV stretch, which is not shown
-reachable.
+all on the direct-integrator path (R1 and R2): 35 % of the 50 mV row, and 88 %
+of the 20 mV stretch, which is not shown reachable. **R3 is not covered by this
+derivation:** on R3, 99 % of the input current enters the 100:1 divider of §4,
+whose input circuit is not fixed here, so row 7 on R3 is open until issue #3
+derives and simulates the divider's input node ([DR-0002](DR-0002-range-and-floor.md)
+§5).
 
 The `vbias` source's error is outside row 7 and moves the node as a constant.
 It is the same for the reference reading and the unknown reading and cancels in
@@ -104,7 +108,9 @@ takes `I_top x N_top / f` per count: 500 pC for 100 µA at 100 counts and 20 MHz
 In a 0.65 V swing that is 770 pF, 0.385 mm² of the PDK's capacitor metal. The
 top range therefore takes its current through a 100:1 divider and shares the
 1 µA range's capacitor and clock. [DR-0002](DR-0002-range-and-floor.md) §3 gives
-the area arithmetic and the mismatch budget the divider has to meet.
+the area arithmetic and the mismatch budget the divider has to meet; the
+divider's input circuit is not fixed here, so row 7 on R3 stays open until issue
+#3 derives and simulates it (§2; [DR-0002](DR-0002-range-and-floor.md) §5).
 
 ## 5. Alternatives considered
 

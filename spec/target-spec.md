@@ -133,7 +133,7 @@ The requirement rows the first consumer imposes, read from
 | Requirement | Consumer's value | This table | Verdict |
 |---|---|---|---|
 | Input node voltage | Bit-line read bias 1.0 V ± 10 % (0.9 V to 1.1 V): `spec/candidate3-read-bias-decision.md`, Regions I and II keep the same bias | Row 7: `vbias` 0.9 V to 1.1 V | Meets by construction: tie `vbias` to the read rail |
-| Smallest current to resolve | Programmed read current at least 1.25 nA at every one of 45 corners (the chosen read-bias arrangement) | Row 4: ±5 % down to 1 nA at 27 °C (100 x 10 pA) | Meets at 27 °C and nominal supply (row 4's supply-extreme condition is open). At 125 °C it needs a floor under 12.5 pA; row 6 predicts 11 pA to 40 pA with the amplifier allowance, so it is not shown |
+| Smallest current to resolve | Programmed read current at least 1.25 nA at every one of 45 corners (the chosen read-bias arrangement) | Row 4: ±5 % down to 1 nA at 27 °C (100 x 10 pA) | Meets at 27 °C, nominal supply and nominal `K_r` (row 4's supply-extreme condition (a) and low-`K` corner condition (c), about 5.2 % on R1, are open). At 125 °C it needs a floor under 12.5 pA; row 6 predicts 11 pA to 40 pA with the amplifier allowance, so it is not shown |
 | Largest current | The consumer's decision table states minima only (up to 3.99 µA for a fallback arrangement). Its read current is access-device limited and does not depend on the filament resistance, and no maximum is stated there | Row 1: top of range 100 µA | Expected to meet. The maximum is not stated by the consumer |
 | Sneak path | Unprogrammed-cell current `I_zero,f` at most 32 pA (3.2e-11 A) under the chosen read-bias arrangement `s3_vb_track`: `spec/candidate3-read-bias-decision.md`. That figure is the consumer's solver resolution floor, so leakage below it is unresolved there. (14 pA, `1.4e-11` in the same file, is the rejected `s0_placeholder` bias; `spec/architecture.md` states no sneak-current value.) | Rows 1 and 5 | Not met, and not attempted: 32 pA is below the 100 pA range bottom and 3.2x the 10 pA floor bound. On R1 it reports a count above 10,000 with `ovf` low (32 pA is above the 30.5 pA overflow level): out of range, below floor for any claim, never a value. It still separates a programmed cell (at least 1.25 nA) from an unprogrammed one at every temperature |
 | Pads | A site and pad assignments are reserved by the consumer's issue #779 (in progress); its standalone frame has 48 signal slots, all assigned | §4: 23 pads | Open on the consumer's side. This table fixes the count so the pad table can be planned |
@@ -151,11 +151,11 @@ was tested against a calculation, device data or a sibling record.
 |---|---|---|---|---|
 | Input current range | 100 pA to 100 µA | 10 pA to 1 mA | Target kept; stretch dropped | Calculation ([DR-0002](decision-records/DR-0002-range-and-floor.md) §3, §4) and the consumer's currents |
 | Selectable ranges | at most 3 | none | Kept | Calculation: 6 decades need three 100:1 ranges |
-| Quantization | 2 % | 1 % | Target tightened to 1 % | Calculation: count is inverse in current |
-| Accuracy after calibration | ±5 %, all PVT | ±2 % | Kept, conditions added | Budget in [DR-0002](decision-records/DR-0002-range-and-floor.md) §6 |
+| Quantization | 2 % | 1 % | Target tightened to 1 % at nominal `K_r` (corner `K_r` open) | Calculation: count is inverse in current ([DR-0002](decision-records/DR-0002-range-and-floor.md) §4) |
+| Accuracy after calibration | ±5 %, all PVT | ±2 % | Kept, conditions added (supply extremes, R3 and low-`K` corner open) | Budget in [DR-0002](decision-records/DR-0002-range-and-floor.md) §6 |
 | Zero-input floor, 27 °C | 50 pA | 10 pA | Moved to 10 pA / 1 pA | Device data ([DR-0002](decision-records/DR-0002-range-and-floor.md) §2) |
 | Floor at 125 °C | reported, no bound | none | Kept, prediction added | Device data and a stated physics estimate |
-| Input node voltage change | 50 mV | 20 mV | Kept, definition made exact | Calculation; the draft's own baseline cannot meet it ([DR-0001](decision-records/DR-0001-topology.md)) |
+| Input node voltage change | 50 mV | 20 mV | Kept, definition made exact (R3 open) | Calculation; the draft's own baseline cannot meet it ([DR-0001](decision-records/DR-0001-topology.md) §2, [DR-0002](decision-records/DR-0002-range-and-floor.md) §5) |
 | Conversion time | 20 ms | 2 ms | Kept, widened to overflow | Calculation against clock and counter |
 | Clock | 20 MHz | none | Kept | Calculation against capacitor area |
 | Counter width | 24 bits | none | Moved to 15 bits | Calculation: 20 ms x 20 MHz is 400,000 counts |
