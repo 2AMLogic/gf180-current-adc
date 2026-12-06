@@ -40,7 +40,7 @@ labelled "after calibration" or "before calibration"; none is unqualified.
 | # | Parameter | Value | Basis |
 |---|---|---|---|
 | 4a | Accuracy after calibration, near the range bottom | From the bottom of the range up to 100x the floor bound (20x with a zero-input reading): reading valid to ± the floor bound, as an absolute current | The floor adds to the reading. [DR-0002](decision-records/DR-0002-range-and-floor.md) §6 |
-| 4b | Accuracy before calibration | ±45 % of reading over the full supply range (R3; ±40 % on R1 and R2); ±20 % at a fixed nominal supply (R3; ±15 % on R1 and R2) | New row. [DR-0002](decision-records/DR-0002-range-and-floor.md) §6.3: dominated by the trip voltage's supply dependence (25 %) and the integration capacitor's process corners (10 %, the PDK's `mimcap_ss` and `mimcap_ff` sections) |
+| 4b | Accuracy before calibration, at `vbias` = 1.0 V and the nominal 20 MHz clock | Over the full supply range: +57 % / −30 % of reading (R1, R2), +62 % / −32 % (R3). At a fixed nominal 3.3 V supply: +16 % / −13 % (R1, R2), +20 % / −16 % (R3). The positive side is the reading above the true current | New row. [DR-0002](decision-records/DR-0002-range-and-floor.md) §6.3, computed as the exact worst case of `K_nom / K_actual − 1` (the reading is `K_nom / N`, so it is inverse in the swing and the capacitor, not a linear sum). Dominated by the trip voltage's supply dependence and the integration capacitor's process corners (10 %, the PDK's `mimcap_ss` and `mimcap_ff` sections). At another `vbias` the nominal `K_r` no longer applies: 1.1 V alone adds +18 % at nominal supply |
 
 ## 2. Definitions
 
@@ -87,7 +87,7 @@ things do not cancel and are not removed by this procedure:
   left is the floor's own drift, which issue #5 measures.
 - **Drift between the two readings** scales the result directly. A 1 % change of
   supply between the reference and the unknown reading moves the trip voltage by
-  1.65 % and the ramp swing by 2.5 % ([DR-0002](decision-records/DR-0002-range-and-floor.md)
+  1 % (16.5 mV) and the ramp swing by 2.5 % ([DR-0002](decision-records/DR-0002-range-and-floor.md)
   §6.2), so the reference reading must be retaken after any supply, `vbias` or
   temperature change.
 
@@ -130,7 +130,7 @@ The requirement rows the first consumer imposes, read from
 | Smallest current to resolve | Programmed read current at least 1.25 nA at every one of 45 corners (the chosen read-bias arrangement) | Row 4: ±5 % down to 1 nA at 27 °C (100 x 10 pA) | Meets at 27 °C. At 125 °C it needs a floor under 12.5 pA; row 6 predicts 0.3 pA to 30 pA, so it is not yet shown |
 | Largest current | The consumer's decision table states minima only (up to 3.99 µA for a fallback arrangement); its median filament is 10 kΩ, which is 100 µA at 1.0 V. The maximum is not computed there | Row 1: top of range 100 µA | Expected to meet. The maximum is not stated by the consumer |
 | Sneak path | At most 14 pA (`I_sneak_max`, `spec/architecture.md`); unprogrammed currents are below its solver's resolution | Rows 1 and 5 | Not met, and not attempted: 14 pA is within 1.4x of the floor bound, so the block reports the sneak path as below floor or as a reading valid to ±10 pA. It still separates a programmed cell (at least 1.25 nA) from an unprogrammed one at every temperature |
-| Pads | A site and pad assignments are reserved by the consumer's issue #779 (in progress); its standalone frame has 48 signal slots, all assigned | Row 4: 23 pads | Open on the consumer's side. This table fixes the count so the pad table can be planned |
+| Pads | A site and pad assignments are reserved by the consumer's issue #779 (in progress); its standalone frame has 48 signal slots, all assigned | §4: 23 pads | Open on the consumer's side. This table fixes the count so the pad table can be planned |
 
 No other consumer is named here as of 2026-12-06. The fleet's dependency map
 (`repos.yml` in `2AMLogic/2am`, which `REUSE.md` cites) could not be read when

@@ -12,7 +12,7 @@
 * corners in one ngspice invocation re-reads the model library and reports
 * parameter errors. From spec/decision-records, once per corner:
 *
-*   sed -e 's|PDKROOT|/path/to/gf180mcuD|g' -e 's/CORNER/typical/' \
+*   sed -e 's|PDKROOT|/path/to/gf180mcuD|g' -e 's/CORNER/typical/g' \
 *       -e 's|OUTDIR|/tmp/probe-out|g' DR-0002-switch-leakage.spice \
 *       > /tmp/probe_typical.spice
 *   ngspice -b /tmp/probe_typical.spice
@@ -46,12 +46,13 @@ x5 n5 gp sp3 sp3 pfet_03v3 w=1u l=5u
 x6 n6 gp sp6 sp6 pfet_06v0 w=1u l=5u
 * ---- bias 2: the switch arrangement DR-0001 chooses.  NMOS gate at 0 V,
 *      source at the input-node voltage V_IN = 1.0 V, drain at the trip point
-*      1.65 V, so both terminals sit above the gate and Vgs is -1.65 V ----
+*      1.65 V, so both terminals sit above the gate: Vgs is -1.0 V, Vgd is -1.65 V ----
 vsrc src 0 1.0
-v7 r7 0 1.65
-v8 r8 0 1.65
-v9 r9 0 1.65
-v10 r10 0 1.65
+vd drn 0 1.65
+v7 drn r7 0
+v8 drn r8 0
+v9 drn r9 0
+v10 drn r10 0
 x7 r7 gn src 0 nfet_03v3 w=1u l=2u
 x8 r8 gn src 0 nfet_03v3 w=1u l=5u
 x9 r9 gn src 0 nfet_06v0 w=1u l=2u
@@ -61,7 +62,7 @@ x10 r10 gn src 0 nfet_06v0 w=1u l=5u
 * ---- analysis B: subthreshold swing at Vds = 1 V, 27 C and 125 C ----
 .dc vgn -0.6 0.8 0.02 temp 27 125 98
 * ---- analysis C: bias 2 against ramp voltage, Vds 0 to 0.65 V ----
-.dc v7 1.0 1.65 0.05 temp 27 125 98
+.dc vd 1.0 1.65 0.05 temp 27 125 98
 * ---- analysis D: where the 10 fA term comes from.  The BSIM4 core of the
 *      3.3 V NMOS at Vgs = 0, Vds = 1 V, called without junction areas (mc1)
 *      and with explicit zero areas as the wrapper passes them (mc2) ----
@@ -84,14 +85,4 @@ setplot dc4
 wrdata OUTDIR/temp_CORNER.dat abs(i(v1)) abs(i(v2)) abs(i(v3)) abs(i(v4)) abs(i(v5)) abs(i(v6)) abs(i(v7)) abs(i(v8)) abs(i(v9)) abs(i(v10))
 quit
 .endc
-.control
-run
-* ngspice runs the .dc lines last-written first: dc1 = C, dc2 = B, dc3 = A
-setplot dc1
-wrdata OUTDIR/ramp_CORNER.dat i(v7) i(v8) i(v9) i(v10)
-setplot dc2
-wrdata OUTDIR/swing_CORNER.dat i(v1) i(v3)
-setplot dc3
-wrdata OUTDIR/temp_CORNER.dat abs(i(v1)) abs(i(v2)) abs(i(v3)) abs(i(v4)) abs(i(v5)) abs(i(v6)) abs(i(v7)) abs(i(v8)) abs(i(v9)) abs(i(v10))
-quit
-.endc
+.end

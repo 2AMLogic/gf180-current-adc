@@ -80,7 +80,7 @@ Its ratified rows, read at the pin, against what this block needs:
 | Comparator row | At the pin | What this block needs | Verdict |
 |---|---|---|---|
 | Offset sigma | Target 15 mV (3σ); measured whole-comparator 2.994 mV to 3.795 mV (3σ) over 45 points | The static offset cancels in the ratio. Its *drift* between the reference and the unknown reading is allowed 3 mV, 0.46 % of the 0.65 V swing. The drift is unmeasured; [DR-0002](DR-0002-range-and-floor.md) §6.2 budgets the whole static figure, 0.58 % | Meets on the allowance |
-| Input-referred noise | Target 1 mV rms; measured worst 128.8 µV rms | Trip jitter: noise divided by ramp slope is 1 µs at the bottom of every range, 2 counts rms of 10,000: 0.02 % | Meets |
+| Input-referred noise | Target 1 mV rms; measured worst 128.8 µV rms | Trip jitter: noise divided by ramp slope is 1 µs at the bottom of R1 (5 ms, 2 MHz clock) and 0.1 µs at the bottom of R2 and R3 (0.5 ms, 20 MHz clock); both are 2 counts rms of 10,000: 0.02 % | Meets |
 | Decision time vs overdrive | Target 1.5 ns at 50 mV; post-layout worst 2.034 ns, 3.190 ns at a 0.1 mV overdrive | 0.06 of the 50 ns clock period: a fixed offset, removed by the ratio | Meets |
 | Kickback | Target 5 mV into 1 kΩ. **Recorded miss:** 8.49 mV to 14.58 mV post-layout, 4.53 mV to 10.01 mV schematic | The current-input node must not be charged by the comparator. **What the floor row needs is this:** about 10 fC a decision (the recorded disturbance in a bench node of about 1.1 pF), which is 2 % of the lowest range's full-scale charge per decision and 20 nA at its count rate, on the integration capacitor. Off it, not computed | Open until issue #5 measures the floor with the strobe running. The recorded miss is accepted at the comparator's own ratification and is why this block does not connect the comparator to the capacitor |
 | Input common mode | Benches at 1.65 V, with a 1.55 V to 1.75 V window record | Trip point 1.65 V | Meets |
@@ -111,7 +111,7 @@ This repository's instructions name `gf180-sar-adc` at
 RTL, a cocotb bench through `klt functional-verification` with a mutation
 record, and synthesis, place-and-route and static-timing drivers. Issue #3
 chooses what is taken from it. This record fixes only what the counter must do:
-15 bits, saturation at 32,768 with the overflow flag, the count clock of
+15 bits, saturation at 32,767 (2¹⁵ − 1) on the 32,768th count clock with the overflow flag, the count clock of
 [DR-0002](DR-0002-range-and-floor.md) §4, and the interface of
 [`spec/target-spec.md`](../target-spec.md) §4.
 

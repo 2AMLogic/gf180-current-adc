@@ -37,7 +37,7 @@ says why.
 4. The counter is 15 bits. Any conversion, overflow included, finishes in 20 ms.
 5. Accuracy after calibration is ±5 % of reading for inputs at least 100x the
    floor bound; below that to the range bottom a reading is valid to ± the floor
-   bound. Accuracy before calibration is ±45 % of reading over the supply range.
+   bound. Accuracy before calibration, at `vbias` = 1.0 V and the nominal clock, is +62 % / −32 % of reading over the supply range on R3 (§6.3).
 
 ## 2. Floor
 
@@ -124,7 +124,7 @@ oscillator alternative.
   region, which is set by the intrinsic carrier concentration. With a 0.11 µm
   depletion width at 1 V and a 1e17 cm⁻³ doping, that is about 2e-16 A/µm² at
   27 °C and about 1e-13 A/µm² at 125 °C for a 1 µs effective generation lifetime,
-  and 10x more for a 10 ns lifetime. For the 3 µm² or so of diffusion that the
+  and 100x more for a 10 ns lifetime. For the 3 µm² or so of diffusion that the
   four minimum-width devices put on the input node: under 0.01 pA at 27 °C;
   0.3 pA to 30 pA at 125 °C. The lifetime is an assumption; the PDK publishes
   none.
@@ -245,7 +245,7 @@ shown.
 
 **Counter width against clock against conversion time against range.** The
 largest in-range count is 10,000, which needs 14 bits. A 15-bit counter gives
-3.3x of headroom over it and saturates at 32,768 counts: after 16.4 ms on the
+3.3x of headroom over it and saturates at 32,767 (2¹⁵ − 1) on the 32,768th count clock, where the overflow flag asserts: after 16.4 ms on the
 2 MHz clock, 1.6 ms on the 20 MHz clock. Both are inside the 20 ms row, so the
 row covers overflow as well as readings. The draft's 24 bits at 20 MHz saturate
 after 0.84 s, 42x the row; no conversion can last that long, so 9 bits of the
@@ -260,7 +260,7 @@ smallest in-range count is 100, the largest 10,000, and 15 bits span 0 to
 32,767.
 
 **Selectable ranges against span.** Three ranges of 100:1 make six decades:
-100 pA x 100⁶ = 100 µA.
+100 pA x 100³ = 100 µA.
 
 **Comparator strobing.** The comparator is strobed at the count clock. Its
 decision time, 3.19 ns worst case at a 0.1 mV overdrive at its pin, is 0.06 of
@@ -322,7 +322,7 @@ a measured comparator offset drift under 1 mV between readings.
 
 - **Supply.** The trip voltage comes from a divider on the supply, and the
   input-node voltage from `vbias`, so the swing is `V_trip − V_IN` and a 1 %
-  supply change moves it 2.5 % (1.65 V / 0.65 V). The reference reading must be
+  supply change moves it 2.5 % (16.5 mV / 0.65 V). The reference reading must be
   retaken after any supply change.
 - **Comparator offset.** The static offset is the same for both readings and
   cancels exactly. Its drift is bounded here by the sibling's whole-comparator
@@ -332,22 +332,46 @@ a measured comparator offset drift under 1 mV between readings.
 
 ### 6.3 Before calibration
 
-`I = K_r / N` with nominal `K_r`. Nothing cancels.
+`I = K_r / N` with nominal `K_r`. Nothing cancels. The reading is inverse in
+the quantities that set the count, so the error is not a sum of the terms: with
+`N = K_actual / I_true`, the reading over the true current is
+`K_nom / K_actual`, and `K_actual / K_nom` is the product of the factors below.
+The bound is the exact worst case of that product.
 
-| Term | R1, R2 | R3 | Basis |
+**Conditions.** `K_r` assumes `vbias` = 1.0 V (nominal swing 0.65 V) and the
+nominal 20 MHz clock supplied exactly; a clock error scales the reading
+one for one and is the user's. A different `vbias` is outside the bound: the
+swing is `vdd / 2 − vbias`, so 1.1 V alone changes it by −15.4 % (a reading
++18.2 % high at 3.3 V). A user who measures the supply and `vbias` can compute
+`K_r` at the applied values and removes both.
+
+| Factor of `K_actual / K_nom` | R1, R2 | R3 | Basis |
 |---|---|---|---|
-| Integration capacitor | 10 % | 10 % | PDK `mimcap_ss` 1.10, `mimcap_ff` 0.90 for `cap_mim_2f0ff` |
-| Trip voltage: supply-referenced against an external `vbias`, over 3.3 V ± 10 % | 25 % | 25 % | (1.65 V ± 10 % − 1.0 V) against 0.65 V: −25 % / +25 % |
-| Comparator offset | 0.6 % | 0.6 % | 3.8 mV (3σ) against 0.65 V |
-| Amplifier offset | 2.3 % | 2.3 % | Allowance 15 mV; not computed |
-| Divider ratio | none | 3 % | §3: mismatch and lithography; not computed |
-| Quantization | 1 % | 1 % | 1 LSB at 100 counts |
-| **Total, full supply range** | **39 %** | **42 %** | Rounded up in the table to 40 % and 45 % |
-| **Total, fixed nominal supply** | **14 %** | **17 %** | Rounded up to 15 % and 20 % |
+| Integration capacitor | 0.90 to 1.10 | 0.90 to 1.10 | PDK `mimcap_ff` 0.90, `mimcap_ss` 1.10 for `cap_mim_2f0ff` |
+| Swing: `(vdd / 2 − 1.0 V ∓ 18.8 mV) / 0.65 V`, over 3.3 V ± 10 % | 0.717 to 1.283 | same | Trip point is half the supply; 18.8 mV is the 15 mV amplifier offset allowance (not computed) plus the 3.8 mV (3σ) comparator offset, each taken in the worst direction |
+| Quantization | 0.99 to 1.01 | 0.99 to 1.01 | 1 count at 100 |
+| Divider ratio | 1 | 0.97 to 1.03 | §3: mismatch and lithography; not computed |
+
+The reading is high when `K_actual` is smallest (`mimcap_ff`, `vdd` = 2.97 V,
+offsets reducing the swing to 0.4662 V) and low when it is largest.
+
+| Bound on `I / I_true − 1` | R1, R2 | R3 | Table |
+|---|---|---|---|
+| Full supply range, high | +56.5 % | +61.3 % | `1 / (0.90 x 0.4662 / 0.65 x 0.99 [x 0.97]) − 1` |
+| Full supply range, low | −29.8 % | −31.9 % | `1 / (1.10 x 0.8338 / 0.65 x 1.01 [x 1.03]) − 1` |
+| Fixed nominal 3.3 V, high | +15.6 % | +19.2 % | swing 0.6312 V |
+| Fixed nominal 3.3 V, low | −12.5 % | −15.1 % | swing 0.6688 V |
+
+Row 4b is these figures rounded outward: +57 % / −30 % and +62 % / −32 % over
+the supply range; +16 % / −13 % and +20 % / −16 % at nominal supply. An earlier
+draft of this record summed the terms linearly and stated ±40 % and ±45 %
+(±15 % and ±20 % at nominal supply); that sum understates the high side, and at
+`mimcap_ff` with 2.97 V it is exceeded even with every offset at zero
+(`1 / (0.90 x 0.485 / 0.65) − 1` = +48.9 %).
 
 Before calibration the reading is a function of the supply. A user who measures
-the supply and the `vbias` pin can remove the second row and is left with the
-last line.
+the supply and the `vbias` pin can remove the swing row and is left with the
+capacitor, quantization and divider factors.
 
 ## 7. Consequences
 
