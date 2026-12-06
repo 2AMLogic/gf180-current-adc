@@ -8,7 +8,8 @@
   leakage is measured here), [DR-0003](DR-0003-reuse.md) (the amplifier and
   comparator rows this record assumes),
   [`DR-0002-switch-leakage.spice`](DR-0002-switch-leakage.spice) (the device-model
-  calculation every leakage figure below comes from),
+  calculation the zero-area figures below come from; the junction-area figures
+  come from [`sim/switch-leakage/junction/`](../../sim/switch-leakage/junction/README.md)),
   [`spec/target-spec.md`](../target-spec.md) rows 1 to 10 and the two accuracy
   rows.
 
@@ -114,23 +115,31 @@ oscillator alternative.
 ### 2.3 What the model does and does not say
 
 - **The 10 fA is not a prediction of junction leakage.** It appears because the
-  PDK wrapper (`nfet_03v3` and the other flavours) passes explicit, zero
-  junction areas to the BSIM4 core. Analysis D of the same file calls that core
-  both ways at a 0 V gate and 1 V drain: without the areas it reads 3.5 fA at
-  27 °C, where the wrapper reads 13.5 fA. The term has no physical area law. Its
-  size follows bias and temperature, not device width: +10 fA at 27 °C and
+  deck never passes junction areas, and the PDK wrapper (`nfet_03v3` and the
+  other flavours) declares `as`, `ad`, `ps`, `pd` with a default of 0 and hands
+  them to the BSIM4 core. Analysis D of the same file calls that core both ways
+  at a 0 V gate and 1 V drain: without the areas it reads 3.5 fA at 27 °C, where
+  the wrapper with explicit zero areas reads 13.5 fA. With zero areas the term
+  follows bias and temperature, not device width: +10 fA at 27 °C and
   −0.1 pA at 125 °C at bias 1, at the typical corner (analysis D is committed for
   that corner only); a flat 10 fA from −40 °C to 125 °C at bias 2, at every
-  corner (operating points at −40 °C, 27 °C and 125 °C). It is the model's whole junction-like contribution, and it
-  is treated here as the least any simulated floor can show.
-- **The core model carries no usable junction leakage.** In `nfet_03v3.0` the
-  area and drain-junction saturation currents (`js`, `jsd`, `jsw`) are unset,
-  which is zero. Only `jss = 2.30e-7 A/m²` and `jsws = 2.12e-13 A/m` are set, for
-  the source side, and the wrapper passes zero junction areas, so none of them
-  is evaluated. `jss` scaled by BSIM4's temperature law (`xtis = 3`, `njs =
-  1.01`) is about 2e-19 A/µm² at 27 °C and 2e-14 A/µm² at 125 °C: for the source
-  junction only, 5x below the physics estimate below, and nothing for a drain
-  junction. The model was not extracted to represent junction leakage.
+  corner (operating points at −40 °C, 27 °C and 125 °C). It is a zero-area
+  artifact and not the model's junction leakage; the figures in §2.2 are what
+  the model gives with no diffusion, and no more.
+- **The core model does carry a junction term, and it scales with the areas
+  passed.** `jss = 2.30e-7 A/m²` and `jsws = 2.12e-13 A/m` are set, and BSIM4
+  takes the drain-side `jsd` and `jswd` from them when they are unset. The
+  term is evaluated only when areas are given. The fleet record
+  [`sim/switch-leakage/junction/`](../../sim/switch-leakage/junction/README.md)
+  passes them (3 corners x 3 temperatures, 9 of 9 units, bias 2, drain-terminal
+  current of `nfet_03v3`, the same at all three corners to 1 %): at 27 °C
+  1 aA to 3 aA, and at 125 °C **0.190 pA** for 0.75 µm² and 3.5 µm perimeter (this
+  record's own share of the input node, below) and **0.531 pA** for 3 µm² and
+  7 µm. The ratio, 2.8x for 4x the area and 2x the perimeter, is the two terms
+  acting together. The 0.190 pA is 2.5e-13 A/µm², the same order as the
+  physics estimate below. It supersedes the earlier reading of this section,
+  which said the model carried no usable junction leakage: that was true of the
+  zero-area deck, not of the model.
 - **Junction leakage, physics estimate, not device data.** The reverse current of
   a junction at these temperatures is carried by generation in its depletion
   region, which is set by the intrinsic carrier concentration. With a 0.11 µm
@@ -145,7 +154,7 @@ oscillator alternative.
 
 | Term | Value | Source |
 |---|---|---|
-| Four off switches (reset, range, divider output, divider series) | 40 fA | Model, §2.2: bias 2 for the three NMOS, bias 1 for the PMOS; all corners |
+| Four off switches (reset, range, divider output, divider series) | 40 fA | Model, §2.2: bias 2 for the three NMOS, bias 1 for the PMOS; all corners. These are the zero-area figures; with areas passed (§2.3) the same four read under 1 fA at 27 °C, so 40 fA is an overestimate and the total below stays an upper bound for the model |
 | Integration capacitor leakage (`r_leak` of `cap_mim_2f0ff`, 8.5 pF at 0.65 V) | 5 fA | Model |
 | Junction leakage | under 0.01 pA | Physics estimate, §2.3 |
 | Amplifier input current | none in the model; [DR-0003](DR-0003-reuse.md) §4 allows up to 1 pA at 27 °C | Allowance, not computed |
@@ -164,14 +173,14 @@ ESD and routing leakage are outside it.
 
 | Term | Prediction |
 |---|---|
-| Model: three NMOS off switches at 10 fA, the PMOS divider output at 429 fA (ff, 1 µm wide; about 0.4 pA per µm of width, open until issue #3 sizes it, §3), the capacitor at 5 fA | 0.5 pA |
-| Junction leakage, physics estimate | 0.3 pA to 30 pA (lifetime 1 µs to 10 ns) |
+| Model with junction areas passed (§2.3): three NMOS off switches at 0.19 pA each (0.75 µm², 3.5 µm; 0.53 pA each at 3 µm², 7 µm), the PMOS divider output at 0.62 pA (ff, 1 µm wide, areas as the first set; about 0.6 pA per µm of width, open until issue #3 sizes it, §3), the capacitor at 5 fA | **1.2 pA** (2.2 pA at the larger NMOS areas) |
+| Junction leakage, physics estimate (the same mechanism as the model's junction term above, so not added to it) | 0.3 pA to 30 pA (lifetime 1 µs to 10 ns) |
 | Amplifier input bias current, as allowed by [DR-0003](DR-0003-reuse.md) §4 | up to 10 pA (allowance, not computed) |
 | **Predicted floor** | **about 1 pA to 30 pA from the terms above; 11 pA to 40 pA with the amplifier allowance** |
 
-The model-only terms rise 10x from 0.05 pA at 27 °C to 0.5 pA at 125 °C, and
-the junction estimate (0.3 pA to 30 pA) is 30x to 3,000x its 27 °C bound of
-under 0.01 pA. Including the amplifier allowance, the floor goes from 1.05 pA to
+The model-only terms rise from under 0.01 pA at 27 °C (junction areas passed) to
+1.2 pA to 2.2 pA at 125 °C, more than 100x, and the junction estimate (0.3 pA to
+30 pA) is 30x to 3,000x its 27 °C bound of under 0.01 pA. Including the amplifier allowance, the floor goes from 1.05 pA to
 11 pA to 40 pA, 10x to 38x. What that means for the range:
 
 - **The whole range stays in its ±5 % claim if the floor is under 1 pA**, which
@@ -193,9 +202,14 @@ shown.
   that consumer's 125 °C case is **not shown**, and the amplifier's 125 °C input
   current row is the term to tighten in issue #3.
 
-There is no bound at 125 °C because the dominant term is the one the PDK model
-omits. A simulation in issue #5 can measure the model terms only, about 0.5 pA (for a 1 µm-wide divider output device);
-the junction term is known in silicon or not at all.
+There is no bound at 125 °C because the junction term is set by diffusion area
+and an assumed generation lifetime, and the PDK publishes neither a lifetime nor
+the areas of a layout. The model's own junction term, 0.19 pA to 0.53 pA per NMOS
+switch at the areas of §2.3, sits at the low end of the physics estimate; the
+model does not bound the high end. A simulation in issue #5 on an extracted
+netlist carries real areas and will see this term, about 1 pA to 2 pA for a 1
+µm-wide divider output device; the lifetime-dependent part above it is known in
+silicon or not at all.
 
 ### 2.6 Below floor, and the counter
 
@@ -280,9 +294,10 @@ records a decision to change the requirement or the area. No bound is changed
 here.
 
 The divider's output device is the PMOS of §2.1, turned off at `vdd`. The 429 fA
-at the fast corner and 125 °C in §2.2 is for a **1 µm-wide** device, and leakage
-scales with width, so the 0.5 pA model total of §2.5 holds only for an output
-device about 1 µm wide. A wider output device adds about 0.4 pA per µm of width at
+at the fast corner and 125 °C in §2.2 is the zero-area figure for a **1 µm-wide**
+device; with junction areas passed (§2.3) the same device reads 0.62 pA. Leakage
+scales with width, so the 1.2 pA model total of §2.5 holds only for an output
+device about 1 µm wide. A wider output device adds about 0.6 pA per µm of width at
 that corner; the divider's output width is not fixed here, so that term is open
 until issue #3 sizes it.
 
@@ -463,8 +478,10 @@ capacitor, quantization and divider factors.
 
 - Issue #5's floor bench must run with the comparator strobing and the counter
   clock running at each range's rate, or it will not see the kickback term.
-  It will measure about 0.5 pA at 125 °C and cannot see the junction term; its
-  result is a lower bound on the silicon floor.
+  On an extracted netlist, which carries real junction areas, it will see the
+  model's junction term: about 1 pA to 2 pA at 125 °C for a 1 µm-wide divider
+  output device (§2.5), not 0.5 pA. It cannot see the lifetime-dependent part of
+  the physics estimate; its result is a lower bound on the silicon floor.
 - Issue #3 must show the divider's ratio change by mismatch Monte Carlo, and
   the reset switch's injected charge by transient simulation, against the
   allowances in §6.1.
