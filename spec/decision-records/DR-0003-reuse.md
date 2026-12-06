@@ -122,7 +122,7 @@ chooses what is taken from it. This record fixes only what the counter must do:
 |---|---|---|
 | Comparator | 0.0206 mm² | Measured, placed, at `cc289f9` |
 | Integration capacitors | 0.0043 mm² | 8.5 pF at the PDK's 2 fF/µm² ([DR-0002](DR-0002-range-and-floor.md) §4) |
-| Current divider pair | 0.0083 mm² | 4,000 µm² of effective area per device, e.g. 830 µm / 5 µm drawn, 4,150 µm² ([DR-0002](DR-0002-range-and-floor.md) §3) |
+| Current divider pair | 0.0083 mm² | Allowance, **not shown to fit**: a 100:1 pair with 4,000 µm² of effective area on its smaller device needs about 0.4 mm² on its larger ([DR-0002](DR-0002-range-and-floor.md) §3); open until issue #3 |
 | Amplifier, switches, bias | 0.0077 mm² | Allowance; not computed. Trimmed from 0.008 mm² by the 0.0003 mm² the divider's effective-area rule adds, so the total is unchanged |
 | Counter and control | 0.009 mm² | Allowance; not computed |
 | **Total** | **0.0499 mm²** | Row 13 target, 0.05 mm² |

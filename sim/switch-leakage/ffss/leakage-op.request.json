@@ -1,0 +1,81 @@
+{
+  "netlist": "leakage-op.spice",
+  "models": {
+    "pdk": "gf180mcuD",
+    "lib": "libs.tech/ngspice/sm141064.ngspice"
+  },
+  "corners": {
+    "process": [
+      "typical",
+      "ff",
+      "ss"
+    ],
+    "temperature_c": [
+      -40,
+      27,
+      125
+    ]
+  },
+  "analysis": {
+    "kind": "op",
+    "args": ""
+  },
+  "measurements": [
+    {
+      "name": "b1_n03_l2",
+      "expr": "abs(i(v1))",
+      "unit": "A"
+    },
+    {
+      "name": "b1_n03_l5",
+      "expr": "abs(i(v2))",
+      "unit": "A"
+    },
+    {
+      "name": "b1_n06_l2",
+      "expr": "abs(i(v3))",
+      "unit": "A"
+    },
+    {
+      "name": "b1_n06_l5",
+      "expr": "abs(i(v4))",
+      "unit": "A"
+    },
+    {
+      "name": "b1_p03_l5",
+      "expr": "abs(i(v5))",
+      "unit": "A"
+    },
+    {
+      "name": "b1_p06_l5",
+      "expr": "abs(i(v6))",
+      "unit": "A"
+    },
+    {
+      "name": "b2_n03_l2",
+      "expr": "abs(i(v7))",
+      "unit": "A"
+    },
+    {
+      "name": "b2_n03_l5",
+      "expr": "abs(i(v8))",
+      "unit": "A"
+    },
+    {
+      "name": "b2_n06_l2",
+      "expr": "abs(i(v9))",
+      "unit": "A"
+    },
+    {
+      "name": "b2_n06_l5",
+      "expr": "abs(i(v10))",
+      "unit": "A"
+    }
+  ],
+  "options": {
+    "keep_artifacts": true,
+    "ngspice_init": [
+      "set numdgt=6"
+    ]
+  }
+}

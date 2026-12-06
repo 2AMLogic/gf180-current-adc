@@ -72,8 +72,12 @@ each with `gmin` lowered to 1e-25 S so that fA currents are visible. It is a
 device-model calculation, not a testbench. All devices are 1 µm wide. The raw
 output of the **typical** corner is committed in
 [`sim/switch-leakage/`](../../sim/switch-leakage/README.md). The `ff` and `ss`
-columns below are transcriptions with no committed output; issue #5 lands those
-runs, and until then they are unreproduced.
+columns below, and the bias-1 and bias-2 points at −40 °C, 27 °C and 125 °C, were
+re-run as one `klt sim` request on the batch fleet (operating points, three
+corners, three temperatures) and every figure below is reproduced from the
+committed report in [`sim/switch-leakage/ffss/`](../../sim/switch-leakage/ffss/README.md).
+The temperature sweeps, the swing fit and analysis D exist as committed output
+for the typical corner only.
 
 **Bias 1: gate at the same rail as the source (gate-source voltage 0), drain
 1 V from the source.** Magnitude of the drain current.
@@ -95,7 +99,9 @@ threshold is higher.
 **Bias 2: the arrangement this record chooses.** NMOS with gate at 0 V, source
 at the input-node voltage 1.0 V, drain swept from 1.0 V to 1.65 V. The result is
 **10.0 fA for every device tested** (`nfet_03v3` and `nfet_06v0`, 2 µm and 5 µm),
-at all three corners, from −40 °C to 125 °C, at every drain voltage in the sweep.
+at the typical corner from −40 °C to 125 °C at every drain voltage in the sweep,
+and at the `ff` and `ss` corners at −40 °C, 27 °C and 125 °C at the 1.65 V
+drain (operating points; the drain sweep is typical only).
 The channel current is gone; what is left is the term described next.
 
 **Analysis B: subthreshold swing** of `nfet_03v3` (2 µm) at 1 V drain bias,
@@ -112,8 +118,9 @@ oscillator alternative.
   both ways at a 0 V gate and 1 V drain: without the areas it reads 3.5 fA at
   27 °C, where the wrapper reads 13.5 fA. The term has no physical area law. Its
   size follows bias and temperature, not device width: +10 fA at 27 °C and
-  −0.1 pA at 125 °C at bias 1, in all three corners; a flat 10 fA from −40 °C to
-  125 °C at bias 2. It is the model's whole junction-like contribution, and it
+  −0.1 pA at 125 °C at bias 1, at the typical corner (analysis D is committed for
+  that corner only); a flat 10 fA from −40 °C to 125 °C at bias 2, at every
+  corner (operating points at −40 °C, 27 °C and 125 °C). It is the model's whole junction-like contribution, and it
   is treated here as the least any simulated floor can show.
 - **The core model carries no usable junction leakage.** In `nfet_03v3.0` the
   area and drain-junction saturation currents (`js`, `jsd`, `jsw`) are unset,
@@ -145,6 +152,9 @@ oscillator alternative.
 | **Model total** | **0.05 pA**; 1.05 pA with the amplifier allowance | |
 | **Bound** | **10 pA** (stretch 1 pA) | 200x the model total, 9.5x the total with the amplifier allowance |
 
+The 1 pA stretch is **not shown reachable**: the amplifier allowance alone is
+1 pA, so the total with it, 1.05 pA, is already past the stretch.
+
 The draft's 50 pA was reachable with 1000x to spare, so the bound is tightened
 rather than kept. The bound is a claim about the block, not about a die: pad,
 ESD and routing leakage are outside it.
@@ -158,8 +168,10 @@ ESD and routing leakage are outside it.
 | Amplifier input bias current, as allowed by [DR-0003](DR-0003-reuse.md) §4 | up to 10 pA (allowance, not computed) |
 | **Predicted floor** | **about 1 pA to 30 pA from the terms above; 11 pA to 40 pA with the amplifier allowance** |
 
-Leakage at 125 °C is 20x to 600x its 27 °C value on these figures. What that
-means for the range:
+The model-only terms rise 10x from 0.05 pA at 27 °C to 0.5 pA at 125 °C, and
+the junction estimate (0.3 pA to 30 pA) is 30x to 3,000x its 27 °C bound of
+under 0.01 pA. Including the amplifier allowance, the floor goes from 1.05 pA to
+11 pA to 40 pA, 10x to 38x. What that means for the range:
 
 - **The whole range stays in its ±5 % claim if the floor is under 1 pA**, which
   is 100x below the 100 pA range bottom.
@@ -167,7 +179,12 @@ means for the range:
   of R1 is reported to ±10 pA.
 - **If the floor is 30 pA**, the claim holds from 3 nA up. The first consumer's
   programmed read current, at least 1.25 nA at every corner, is then reported to
-  ±30 pA (2.4 %), and its unprogrammed cells stay "below floor".
+  ±30 pA (2.4 %). Its unprogrammed cells read "below floor" only if their
+current, up to 32 pA through the sneak path, is under the zero-input reading:
+a 32 pA input is above both 30 pA and the 30.5 pA overflow guard on R1, so it
+reports a count above 10,000 with `ovf` low, out of range and carrying no claim
+(`target-spec.md` §5). With the predicted floor up to 40 pA that case is not
+shown.
 - **Above about 30 pA the block no longer reports zero input as below floor by
   itself** (§2.6). The user's zero-input reading then decides. With the amplifier
   allowance the predicted floor is 11 pA to 40 pA, so its upper end is past the
@@ -243,13 +260,30 @@ weak inversion. A reference reading at the range top removes whatever the error
 is there and leaves the *change* across the range: 2.2 % (3σ) at 400 µm², 0.7 %
 at 4,000 µm² per device at 27 °C. The divider is therefore required to have at
 least 4,000 µm² of **effective** area per device and to hold its ratio change
-within 0.7 % (3σ) over 1 µA to 100 µA at every corner. For example, W/L of
-830 µm / 5 µm gives W_eff · L_eff = 830.1 x 4.85 = 4,026 µm² for 4,150 µm²
-drawn, so the pair is 8,300 µm² (0.0083 mm²); a 2 µm length would need W =
-2,162 µm and 4,324 µm² drawn per device. That is to be shown by a
-mismatch Monte Carlo in issue #3. The
-divider's output device is the PMOS of §2.1: turned off at `vdd` it leaks 429 fA
-at the fast corner and 125 °C, which is the largest modelled term there.
+within 0.7 % (3σ) over 1 µA to 100 µA at every corner.
+
+**That rule and the area budget do not agree for a 100:1 ratio, and this record
+does not resolve it.** The pair is not two equal devices: the input side carries
+100x the width of the output side at the same length. The pair formula is
+σ(ΔV_th) = (A_Vt / √2) · √(1/A_in + 1/A_out), dominated by the smaller device.
+Holding the 1x output device at 4,000 µm² effective makes the 100x input side
+about 400,000 µm² (0.4 mm², 8x the whole 0.05 mm² budget). Holding the 100x side
+to 4,000 µm² leaves the 1x device at 40 µm², where σ is about 0.80 mV (1σ), more
+than twice the 0.36 mV used above. An equal-device pair, such as two
+830 µm / 5 µm devices, is a 1:1 mirror and is not an example of this divider. So
+the 0.7 % (3σ) requirement is **open**, not shown reachable inside the area
+allowance; the 0.0083 mm² divider row in [DR-0003](DR-0003-reuse.md) §6 is an
+allowance with no sizing behind it, and issue #3 either shows a divider (a
+cascade, a different ratio split, or unit-element averaging) that fits, or
+records a decision to change the requirement or the area. No bound is changed
+here.
+
+The divider's output device is the PMOS of §2.1, turned off at `vdd`. The 429 fA
+at the fast corner and 125 °C in §2.2 is for a **1 µm-wide** device, and leakage
+scales with width, so the 0.5 pA model total of §2.5 holds only for an output
+device about 1 µm wide. A wider output device adds about 0.4 pA per µm of width at
+that corner; the divider's output width is not fixed here, so that term is open
+until issue #3 sizes it.
 
 ## 4. Ranges, counter and timing
 

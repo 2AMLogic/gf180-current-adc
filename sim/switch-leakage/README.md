@@ -17,13 +17,12 @@ be checked without re-running. Recorded results here are append-only.
 `typical/core_typical.dat` reads 3.49 fA and 13.49 fA at 27 °C and 2.528 pA and
 2.428 pA at 125 °C: the DR-0002 §2.3 analysis D signature.
 
-## Not recorded
+## Other corners
 
-The `ff` and `ss` columns of DR-0002 §2.2 are **not** committed here. They are
-transcriptions from earlier runs with no raw output behind them. A corner grid goes
-to the batch fleet as a `klt sim` request, not a local loop; issue #5 lands those
-two runs under this directory. Until then the `ff` and `ss` figures carry that
-caveat.
+The `ff` and `ss` columns of DR-0002 §2.2 are recorded in
+[`ffss/`](ffss/README.md): a `klt sim` request on the batch fleet, operating points
+at three corners and three temperatures. The sweeps (analyses B, C, D) are committed
+for `typical` only.
 
 ## SHA-256
 

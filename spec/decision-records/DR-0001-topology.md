@@ -53,13 +53,16 @@ equal to the ramp rate divided by 2π times the amplifier's gain-bandwidth
 product, and against a DC difference with a residual equal to the swing divided
 by the amplifier's DC gain. On the setting of [DR-0002](DR-0002-range-and-floor.md)
 §5 that is 2.7 mV at the top of a range, where it is largest, and 100x less at
-the bottom. It meets the 50 mV row with 18x to spare and the 20 mV stretch with
-7x.
+the bottom. Row 7 also counts the amplifier's own input offset, allowed 15 mV in
+[DR-0003](DR-0003-reuse.md) §4 and not computed, so the deviation is 17.7 mV in
+all: 35 % of the 50 mV row, and 88 % of the 20 mV stretch, which is not shown
+reachable.
 
-The amplifier's own offset and the `vbias` source's error move the node as a
-constant. They are the same for the reference reading and the unknown reading
-and cancel in the ratio; they still set the device under test's operating
-point, which is why row 7 is written against the `vbias` pin.
+The `vbias` source's error is outside row 7 and moves the node as a constant.
+It is the same for the reference reading and the unknown reading and cancels in
+the ratio; it still sets the device under test's operating point, which is why
+row 7 is written against the `vbias` pin. The amplifier's offset is likewise a
+constant for the ratio, but it is inside row 7's 50 mV.
 
 A fixed-gate alternative cannot do this. A transistor whose gate is held at a
 fixed voltage moves its source by one subthreshold swing per decade of current.

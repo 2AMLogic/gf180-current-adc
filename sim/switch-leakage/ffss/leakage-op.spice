@@ -1,0 +1,35 @@
+* Switch leakage at fixed biases: operating points for DR-0002 section 2.2.
+* Same devices and biases as spec/decision-records/DR-0002-switch-leakage.spice
+* (bias 1 and bias 2, 1 um wide). Corner (process, temperature) comes from the
+* klt sim request; the model library is added by the runner.
+.param vdd=3.3
+.include "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice"
+.options gmin=1e-25
+vgn gn 0 0
+vgp gp 0 'vdd'
+vdd1 s33 0 0
+vdd2 sp3 0 'vdd'
+vdd3 sp6 0 'vdd'
+v1 n1 0 1
+v2 n2 0 1
+v3 n3 0 1
+v4 n4 0 1
+v5 n5 0 'vdd-1'
+v6 n6 0 'vdd-1'
+x1 n1 gn s33 0  nfet_03v3 w=1u l=2u
+x2 n2 gn s33 0  nfet_03v3 w=1u l=5u
+x3 n3 gn 0   0  nfet_06v0 w=1u l=2u
+x4 n4 gn 0   0  nfet_06v0 w=1u l=5u
+x5 n5 gp sp3 sp3 pfet_03v3 w=1u l=5u
+x6 n6 gp sp6 sp6 pfet_06v0 w=1u l=5u
+vsrc src 0 1.0
+vd drn 0 1.65
+v7 drn r7 0
+v8 drn r8 0
+v9 drn r9 0
+v10 drn r10 0
+x7 r7 gn src 0 nfet_03v3 w=1u l=2u
+x8 r8 gn src 0 nfet_03v3 w=1u l=5u
+x9 r9 gn src 0 nfet_06v0 w=1u l=2u
+x10 r10 gn src 0 nfet_06v0 w=1u l=5u
+.end
