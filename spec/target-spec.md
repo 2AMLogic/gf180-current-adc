@@ -2,8 +2,10 @@
 
 - **Status**: PARTIAL RATIFICATION — Rows 1 (R1, R2), 2 (R1, R2), 8, 9, 10, 11
   and 12 **RATIFIED**; Rows 1 (R3), 2 (R3), 3, 4, 4a, 4b, 5, 6, 7 and 13 remain
-  **DRAFT**
-- **Date**: 2026-12-06 (issue #2; partial-ratification split updated 2026-12-07)
+  **DRAFT**; the §4 `f_out` port is **PROPOSED** only, not ratified
+  ([DR-0004](decision-records/DR-0004-die-interface.md) is `Status: proposed`)
+- **Date**: 2026-12-06 (issue #2; partial-ratification split updated 2026-12-07;
+  `f_out` port row added 2026-12-07, issue #15)
 - **PDK**: gf180mcu, open_pdks `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7` (variant
   `gf180mcuD`) for every device figure quoted here
 - **Replaces**: the draft table that stood in `README.md` from the repository's
@@ -188,14 +190,16 @@ pins are the current input and the bias reference that sets its potential.
 | `done` | out | digital | High when `count` and `ovf` are valid; they hold until the next `start` |
 | `ovf` | out | digital | With `done`: the counter saturated before a trip, which happens when the input is below `K_r / 2^15`: 30.5 pA on R1, 3.05 nA on R2 (305 nA on DRAFT R3) at nominal `K_r` (19.1 pA on R1 at the low-`K` corner, 14.8 pA at `vbias` = 1.1 V; DR-0002 §2.6). At the high-`K` corner the level rises, to 33.6 pA with `mimcap_ss` alone and to 44 pA to 49 pA over the supply range, so there a 32 pA input also overflows (`ovf` high). `count` must not be read as a current. `ovf` low does **not** mean the input is a value: an input under the bottom of the range but above that level (30.5 pA to 100 pA on R1 at nominal `K_r`; the lower edge moves with `K_r` as above) reports a count above 10,000 with `ovf` low, is out of range, and carries no accuracy claim. At 125 °C the floor can exceed the overflow level (DR-0002 §2.5), so a zero input may also read `ovf` low; the user's zero-input count decides (DR-0002 §2.6) |
 | `count[14:0]` | out | digital | 15-bit unsigned count (Row 10) |
+| `f_out` | out | digital | Proposed, not ratified ([DR-0004](decision-records/DR-0004-die-interface.md) §2.2, `Status: proposed`): the frequency output the die's shared counter reads. One pulse per count clock of a conversion, the clock the counter counts, passed to the pin for the length of the conversion and no longer. The pulses in a conversion are `count`, `N = K_r / I`; their rate is the count clock (Row 9), `2 MHz ± 1 %` on R1 and `20 MHz ± 1 %` on R2, not a function of `I`. 32,768 pulses is the counter saturating before a trip (Row 10): below floor, never a value. More than 10,000 pulses with no overflow is out of range and carries no accuracy claim (the `ovf` row gives the levels and how they move with `K_r`). Not a free-running rate: the pin does not oscillate at a rate set by `I`, and a count taken over a gate that does not span whole conversions is not a reading |
 
 An input above the top of the selected range gives fewer than 100 counts at
 nominal `K_r` (fewer than 62 at the low-`K` corner at `vbias` = 1.0 V, fewer than
 48 at `vbias` = 1.1 V; DR-0002 §6.3). The count is still reported; its accuracy
 after calibration is not specified.
 
-That is 23 signal-level pads, two of them analog. A chip that integrates the
-block needs those pads; the pad table is the integrator's.
+That is 24 signal-level pads, two of them analog, counting the proposed `f_out`.
+A chip that integrates the block needs those pads; the pad table is the
+integrator's.
 
 ## 5. Consumers
 
@@ -209,7 +213,7 @@ The requirement rows the first consumer imposes, read from
 | Smallest current to resolve | Programmed read current at least 1.25 nA at every one of 45 corners (the chosen read-bias arrangement) | Row 1 (RATIFIED R1/R2); Rows 4, 5, 6 (DRAFT) | In ratified R1 range (100 pA to 10 nA). At 27 °C, meets DRAFT Row 4's ±5 % hand budget at nominal supply and nominal `K_r` (4.7 % on R1); supply extremes, kickback, Monte Carlo and low-`K` (5.6 % to 6.3 %) stay open until #3/#5. At 125 °C it needs a floor under 12.5 pA: with the tightened `≤ 1 pA` amp allowance (DR-0003 §4), DR-0002 §2.5 predicts 2.5 pA to 3.5 pA at 1 µs lifetime (inside 12.5 pA), rising to 32 pA–33 pA at a pessimistic 10 ns lifetime (past 12.5 pA), so 125 °C remains open until #5 + silicon |
 | Largest current | The consumer's decision table states minima only (up to 3.99 µA for a fallback arrangement). Its read current is access-device limited and does not depend on the filament resistance, and no maximum is stated there | Row 1: RATIFIED to 1 µA (R1/R2); DRAFT R3 to 100 µA | Chosen `s3_vb_track` minimum (1.25 nA) sits on ratified R1; no maximum is stated by the consumer. Currents above 1 µA (such as the rejected fallback minima 2.33 µA / 3.99 µA) wait on DRAFT R3 |
 | Sneak path | Unprogrammed-cell current `I_zero,f` at most 32 pA (3.2e-11 A) under the chosen read-bias arrangement `s3_vb_track`: `spec/candidate3-read-bias-decision.md`. That figure is the consumer's solver resolution floor, so leakage below it is unresolved there. (14 pA, `1.4e-11` in the same file, is the rejected `s0_placeholder` bias; `spec/architecture.md` states no sneak-current value.) | Rows 1 (RATIFIED R1) and 5 (DRAFT) | Not met, and not attempted: 32 pA is below the 100 pA range bottom and 3.2x the 10 pA DRAFT floor candidate. At nominal `K_r` on R1 it reports a count above 10,000 with `ovf` low (32 pA is above the 30.5 pA overflow level, so it can be told from a zero-input reading, which overflows at 27 °C): out of range, carrying no accuracy claim, and not "below floor" in §2's sense. At the high-`K` corner (overflow level 33.6 pA to 49 pA, DR-0002 §2.6) it overflows: `ovf` goes high, so by §2 the reading is below floor, and it cannot be told from a zero input by `ovf` alone. Neither case reports a value. It still separates a programmed cell (at least 1.25 nA) from an unprogrammed one at every temperature |
-| Pads | A site and pad assignments are reserved by the consumer's issue #779 (in progress); its standalone frame has 48 signal slots, all assigned | §4: 23 pads | Open on the consumer's side. This table fixes the count so the pad table can be planned |
+| Pads | A site and pad assignments are reserved by the consumer's issue #779 (in progress); its standalone frame has 48 signal slots, all assigned | §4: 24 pads, counting the proposed `f_out` | Open on the consumer's side. This table fixes the count so the pad table can be planned |
 
 No other consumer is named here as of 2026-12-06. The fleet's dependency map
 (`repos.yml` in `2AMLogic/2am`, which `REUSE.md` cites) could not be read when
@@ -282,6 +286,7 @@ trade-off is stated explicitly below.
 | [DR-0001 Topology](decision-records/DR-0001-topology.md) | Virtual-ground integrating ADC against a capacitor at the input node and against a current-controlled oscillator |
 | [DR-0002 Range and floor](decision-records/DR-0002-range-and-floor.md) | Switch leakage data, floor candidates, ranges, counter, quantization coupling, error budgets (numeric checks in [`DR-0002-calc.py`](decision-records/DR-0002-calc.py)) |
 | [DR-0003 Reuse](decision-records/DR-0003-reuse.md) | Comparator by pinned reference, integrating amplifier designed here, area budget, what #3 must pin |
+| [DR-0004 Die interface](decision-records/DR-0004-die-interface.md) | The block's interface to the die: the current-input and frequency-output pins, and each Run 3 user's current against the block's range and floor (proposed; the basis of §4's `f_out` row) |
 
 ## Ratification
 
