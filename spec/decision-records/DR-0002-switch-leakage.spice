@@ -1,0 +1,88 @@
+* Off-state leakage of the candidate switches at the current-input node.
+* Evidence for spec/decision-records/DR-0002-range-and-floor.md (issue #2).
+*
+* This is a device-model calculation, not a block testbench: one device per
+* flavour, DC sweeps only, no schematic. It exists so every leakage figure in
+* DR-0002 section 2 can be regenerated from the PDK model it cites.
+*
+* Model: gf180mcuD, open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7,
+* libs.tech/ngspice/sm141064.ngspice. Simulator: ngspice-47.
+*
+* Run once per process and once per corner (three runs). Running several
+* corners in one ngspice invocation re-reads the model library and reports
+* parameter errors. From spec/decision-records, once per corner:
+*
+*   sed -e 's|PDKROOT|/path/to/gf180mcuD|g' -e 's/CORNER/typical/g' \
+*       -e 's|OUTDIR|/tmp/probe-out|g' DR-0002-switch-leakage.spice \
+*       > /tmp/probe_typical.spice
+*   ngspice -b /tmp/probe_typical.spice
+*
+* then the same with ff and ss. Each run writes core_, ramp_, swing_ and
+* temp_<corner>.dat into OUTDIR (create it first).
+* gmin is lowered from its 1e-12 S default, which would otherwise swamp
+* every current measured here.
+.param vdd=3.3
+.include "PDKROOT/libs.tech/ngspice/design.ngspice"
+.lib "PDKROOT/libs.tech/ngspice/sm141064.ngspice" CORNER
+.options gmin=1e-25
+vgn gn 0 0
+vgp gp 0 'vdd'
+vdd1 s33 0 0
+vdd2 sp3 0 'vdd'
+vdd3 sp6 0 'vdd'
+* ---- bias 1: gate at the same rail as the source (Vgs = 0), |Vds| = 1 V ----
+*      NMOS: gate 0 V, source 0 V, drain 1 V.  PMOS: gate = source = VDD.
+v1 n1 0 1
+v2 n2 0 1
+v3 n3 0 1
+v4 n4 0 1
+v5 n5 0 'vdd-1'
+v6 n6 0 'vdd-1'
+x1 n1 gn s33 0  nfet_03v3 w=1u l=2u
+x2 n2 gn s33 0  nfet_03v3 w=1u l=5u
+x3 n3 gn 0   0  nfet_06v0 w=1u l=2u
+x4 n4 gn 0   0  nfet_06v0 w=1u l=5u
+x5 n5 gp sp3 sp3 pfet_03v3 w=1u l=5u
+x6 n6 gp sp6 sp6 pfet_06v0 w=1u l=5u
+* ---- bias 2: the switch arrangement DR-0001 chooses.  NMOS gate at 0 V,
+*      source at the input-node voltage V_IN = 1.0 V, drain at the trip point
+*      1.65 V, so both terminals sit above the gate: Vgs is -1.0 V, Vgd is -1.65 V ----
+vsrc src 0 1.0
+vd drn 0 1.65
+v7 drn r7 0
+v8 drn r8 0
+v9 drn r9 0
+v10 drn r10 0
+x7 r7 gn src 0 nfet_03v3 w=1u l=2u
+x8 r8 gn src 0 nfet_03v3 w=1u l=5u
+x9 r9 gn src 0 nfet_06v0 w=1u l=2u
+x10 r10 gn src 0 nfet_06v0 w=1u l=5u
+* ---- analysis A: temperature sweep at both fixed biases ----
+.dc temp -40 125 1
+* ---- analysis B: subthreshold swing at Vds = 1 V, 27 C and 125 C ----
+.dc vgn -0.6 0.8 0.02 temp 27 125 98
+* ---- analysis C: bias 2 against ramp voltage, Vds 0 to 0.65 V ----
+.dc vd 1.0 1.65 0.05 temp 27 125 98
+* ---- analysis D: where the 10 fA term comes from.  The BSIM4 core of the
+*      3.3 V NMOS at Vgs = 0, Vds = 1 V, called without junction areas (mc1)
+*      and with explicit zero areas as the wrapper passes them (mc2) ----
+vc1 c1 0 1
+vc2 c2 0 1
+vgc gc 0 0
+mc1 c1 gc 0 0 nfet_03v3 w=1u l=2u
+mc2 c2 gc 0 0 nfet_03v3 w=1u l=2u ad=0 as=0 pd=0 ps=0
+.dc vgc 0 0 1 temp 27 125 98
+.control
+run
+* ngspice runs the .dc lines last-written first: dc1 = D, dc2 = C, dc3 = B, dc4 = A
+setplot dc1
+wrdata OUTDIR/core_CORNER.dat abs(i(vc1)) abs(i(vc2))
+setplot dc2
+wrdata OUTDIR/ramp_CORNER.dat i(v7) i(v8) i(v9) i(v10)
+setplot dc3
+wrdata OUTDIR/swing_CORNER.dat i(v1) i(v3)
+setplot dc4
+wrdata OUTDIR/temp_CORNER.dat abs(i(v1)) abs(i(v2)) abs(i(v3)) abs(i(v4)) abs(i(v5)) abs(i(v6)) abs(i(v7)) abs(i(v8)) abs(i(v9)) abs(i(v10))
+quit
+.endc
+.end
