@@ -136,10 +136,11 @@ fitted between 1 pA and 1 nA: **typical (committed in `sim/switch-leakage/typica
   them to the BSIM4 core. Analysis D of the same file calls that core both ways
   at a 0 V gate and 1 V drain: without the areas it reads 3.5 fA at 27 °C, where
   the wrapper with explicit zero areas reads 13.5 fA. With zero areas the term
-  follows bias and temperature, not device width: +10 fA at 27 °C and
-  −0.1 pA at 125 °C at bias 1, at the typical corner (analysis D is committed for
-  that corner only); a flat 10 fA from −40 °C to 125 °C at bias 2, at every
-  corner (operating points at −40 °C, 27 °C and 125 °C). It is a zero-area
+  at bias 1 follows bias and temperature, not device width: +10 fA at 27 °C and
+  −0.1 pA at 125 °C, at the typical corner (analysis D is committed for
+  that corner only). The flat 1.0000e-14 A at bias 2, the same from −40 °C to 125 °C at every
+  corner (operating points at −40 °C, 27 °C and 125 °C), does not follow bias or temperature at all: it is ngspice's default saturation current for a
+  zero-area junction, constant in bias, temperature, length, width and corner. It is a simulator default, not a model term. Both are a zero-area
   artifact and not the model's junction leakage; the figures in §2.2 are what
   the model gives with no diffusion, and no more.
 - **The core model does carry a junction term, and it scales with the areas
@@ -171,7 +172,7 @@ fitted between 1 pA and 1 nA: **typical (committed in `sim/switch-leakage/typica
 
 | Term | Value | Source |
 |---|---|---|
-| Four off switches (reset, range, divider output, divider series) | 40 fA | Model, §2.2: bias 2 for the three NMOS, bias 1 for the PMOS; all corners. These are the zero-area figures; with areas passed (§2.3) the same four read under 1 fA at 27 °C, so 40 fA is an overestimate and the total below stays an upper bound for the model |
+| Four off switches (reset, range, divider output, divider series) | 40 fA | Model, §2.2: bias 2 for the three NMOS (the 10 fA each is ngspice's zero-area saturation-current default, §2.3, not a model term), bias 1 for the PMOS; all corners. These are the zero-area figures; with areas passed (§2.3) the same four read under 1 fA at 27 °C, so 40 fA is an overestimate and the total below stays an upper bound for the model |
 | Integration capacitor leakage (`r_leak` of `cap_mim_2f0ff`, 8.5 pF at 0.65 V) | 5 fA | Model |
 | Junction leakage | 0.0006 pA (1 µs lifetime) to 0.06 pA (10 ns) | Physics estimate, §2.3 |
 | Amplifier input current | none in the model; [DR-0003](DR-0003-reuse.md) §4 allows up to 1 pA at 27 °C | Allowance, not computed |
@@ -438,11 +439,20 @@ Terms listed as "not computed" are allowances, not evidence. Rows 4 and 4a use
 this definition. Conditions: reference
 and unknown on the same range, supply, `vbias` and temperature; `N_ref` between
 200 and 1,000; **nominal `K_r`** (the corner spread of `K_r` is in the note after
-the table).
+the table); `I_ref` at least 100x the floor, as the unknown is.
+
+**The floor is in `N_ref` as well as `N`.** With `N = K_r / (I + I_f)`, the plain
+ratio gives `I_ref x N_ref / N = I_ref (I_u + I_f) / (I_ref + I_f)`, and its
+relative error is `I_f (I_ref − I_u) / (I_u (I_ref + I_f))`, of magnitude under
+`I_f` / min(`I_u`, `I_ref`). At 27 °C with the 10 pA bound and both currents at 1 nA or
+more that is under 1 %, inside the term below. At 125 °C with a 40 pA floor, `I_ref` at 1/10 of the
+top of R1 (1 nA) and the unknown at the top (10 nA) it is −3.5 %, taking the R1 budget to about 7 %
+at nominal supply and `K_r`; the condition on `I_ref` above excludes it, and the
+125 °C claim stays open until issue #5 measures the floor.
 
 | Term | R1, R2 | R3 | Basis |
 |---|---|---|---|
-| Floor added to the reading | 1.0 % | 1.0 % | For an input at least 100x the floor bound: 1 nA at 27 °C. At 125 °C the predicted floor, 11 pA to 40 pA (§2.5), is 1.1 % to 4.0 % of 1 nA; there the claim starts at 100x the measured floor |
+| Floor added to the reading | 1.0 % | 1.0 % | For an input and a reference at least 100x the floor bound: 1 nA at 27 °C. At 125 °C the predicted floor, 11 pA to 40 pA (§2.5), is 1.1 % to 4.0 % of 1 nA; there the claim starts at 100x the measured floor |
 | Quantization: 1 LSB of `N` at 100 counts, 1 LSB of `N_ref` at 200 counts (1 % + 0.5 %) | 1.5 % | 1.5 % | Nominal `K_r`; see the note after the table |
 | Drift between the two readings: supply within 0.1 % (0.25 %), comparator offset (0.58 %), amplifier offset drift of 3 mV (0.46 %) | 1.3 % | 1.3 % | §6.2 |
 | Divider ratio change across the range | none | 0.7 % | §3 |
@@ -455,7 +465,8 @@ bound, 10 pA, is under the counter's overflow level on every range (§2.6), so
 the zero-input conversion overflows and has no count `N_0`. The floor stays in
 the reading as the ± term of row 4a. Where the floor is above the overflow
 level (125 °C, §2.5) a finite `N_0` exists and the subtraction of
-`target-spec.md` §3 removes the floor's mean.
+`target-spec.md` §3, `I = I_ref (1/N − 1/N_0) / (1/N_ref − 1/N_0)`, removes the floor's mean
+from both readings.
 
 **Corner `K_r` quantization.** The table is at nominal `K_r`, where `N_top` is
 100. By §6.3's factors `K_actual / K_nom` falls to 0.6455 (R1, R2) and 0.6261
