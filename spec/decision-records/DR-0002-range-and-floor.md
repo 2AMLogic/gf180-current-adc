@@ -548,9 +548,9 @@ offsets and a −1 % trip ratio reducing the swing to 0.4514 V) and low when it 
 | Bound on `I / I_true − 1` | R1, R2 | R3 | Table |
 |---|---|---|---|
 | Full supply range, high | +61.6 % | +66.6 % | `1 / (0.90 x 0.4514 / 0.65 x 0.99 [x 0.97]) − 1` |
-| Full supply range, low | −31.3 % | −33.4 % | `1 / (1.10 x 0.8520 / 0.65 x 1.01 [x 1.03]) − 1` |
+| Full supply range, low | −31.3 % | −33.3 % | `1 / (1.10 x 0.8520 / 0.65 x 1.01 [x 1.03]) − 1` |
 | Fixed nominal 3.3 V, high | +18.7 % | +22.3 % | swing 0.6147 V |
-| Fixed nominal 3.3 V, low | −14.6 % | −17.2 % | swing 0.6853 V |
+| Fixed nominal 3.3 V, low | −14.6 % | −17.1 % | swing 0.6853 V |
 
 Row 4b is these figures rounded outward: +62 % / −32 % and +67 % / −34 % over
 the supply range; +19 % / −15 % and +23 % / −18 % at nominal supply. (The previous
