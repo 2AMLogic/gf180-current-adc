@@ -35,11 +35,13 @@ justifies. Never edit a ratified record after the fact.
 ## Ratification
 
 Ratification is a merged PR, and the status line merges with it. A record's PR
-opens with `Status: proposed`; the status line is set to `Status: RATIFIED` in
-that PR before any review is requested. A change to a spec row or bound needs an
-EE review and a market review; a process record needs only the EE review. The
-reviewers must be distinct, and neither may have authored the PR or the design.
-They follow centrally pinned instructions and record their reviews against the
+opens with `Status: proposed`; before any review is requested, the status line
+is set to `Status: RATIFIED` or, for a partial ratification, explicitly marks
+which rows are `RATIFIED` and which remain `DRAFT` (matching `CLAUDE.md` and the
+`sky130-sar-adc` precedent). A change to a spec row or bound needs an EE review
+and a market review; a process record needs only the EE review. The reviewers
+must be distinct, and neither may have authored the PR or the design. They
+follow centrally pinned instructions and record their reviews against the
 current head; a new push starts the reviews again. Reviewer files are kept out
 of this repository.
 

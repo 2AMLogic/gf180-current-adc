@@ -1,6 +1,8 @@
 # DR-0001: Topology
 
-- **Status**: RATIFIED (with the target table, by the same PR)
+- **Status**: RATIFIED (partial — direct-integrator virtual-ground topology for
+  R1 and R2 RATIFIED; R3 100:1 divider and Rows 5 and 7 remain DRAFT, with
+  [`spec/target-spec.md`](../target-spec.md))
 - **Date**: 2026-12-06
 - **Decided by**: Builder agent, issue #2. Ratified with the target table by the
   PR that carries both.
@@ -42,7 +44,7 @@ Blocks:
 | Integrating amplifier | Designed in this block; the sibling op-amp is not adopted ([DR-0003](DR-0003-reuse.md) §2) |
 | Comparator | [`gf180-comparator`](https://github.com/2AMLogic/gf180-comparator) by pinned reference ([DR-0003](DR-0003-reuse.md) §3) |
 | Integration capacitor, reset and range switches | PDK devices (`cap_mim_2f0ff`, `nfet_03v3`); the switch off-state bias is set in [DR-0002](DR-0002-range-and-floor.md) §2.1 |
-| Current divider for the top range | Designed in this block (§4) |
+| Current divider for the top range (R3, DRAFT) | Designed in this block (§4; held DRAFT until issue #3 resolves area and Row 7) |
 | Counter and control | The digital sibling is chosen in issue #3, not here |
 
 ## 2. Input node voltage
@@ -61,8 +63,7 @@ disturbances are not covered by this derivation:** on R3, 99 % of the input
 current enters the 100:1 divider of §4, whose input circuit is not fixed here,
 and comparator kickback (§3) and reset-switch charge injection
 ([DR-0002](DR-0002-range-and-floor.md) §5) into the input node are not computed,
-so row 7 stays open on R3 and on those transient terms until issue #3/#5 derives
-and simulates them.
+so Row 7 is held **DRAFT** until issue #3/#5 derives and simulates them.
 
 The `vbias` source's error is outside row 7 and moves the node as a constant.
 It is the same for the reference reading and the unknown reading and cancels in
@@ -89,10 +90,13 @@ ramps to the comparator's trip point. Three things follow:
   turns that into a condition on the calibration procedure.
 - **The trip point is half the supply: 1.65 V at 3.3 V**, where the sibling
   comparator is characterized (its benches run at a 1.65 V input common mode,
-  with a 1.55 V to 1.75 V window record). Over the supply range of row 11 it
-  spans 1.485 V to 1.815 V, outside that window; the comparator's rows at those
-  input common modes are open ([DR-0003](DR-0003-reuse.md) §3). The comparator sees the amplifier's output, a driven node,
-  not the high-impedance integration capacitor.
+  with a 1.55 V to 1.75 V window record). Over the supply range of Row 11 it
+  spans 1.485 V to 1.815 V, 65 mV outside that window at each extreme; all
+  comparator-dependent rows (Rows 4, 4a, 4b, 5, 6 and 7) are therefore held
+  **DRAFT** until issue #3/#5 either characterizes the comparator at 1.485 V and
+  1.815 V across PVT or records a follow-on DR clamping `V_trip` inside 1.55 V
+  to 1.75 V ([DR-0003](DR-0003-reuse.md) §3). The comparator sees the amplifier's
+  output, a driven node, not the high-impedance integration capacitor.
 - **The current direction is out of `i_in`.** The measured current leaves the
   block's input pin, through the device under test to ground, so the ramp
   rises. A device that sources current into the pin gives a falling ramp and is
@@ -109,10 +113,13 @@ A count is one clock period of ramp, so at the top of a range the capacitor
 takes `I_top x N_top / f` per count: 500 pC for 100 µA at 100 counts and 20 MHz.
 In a 0.65 V swing that is 770 pF, 0.385 mm² of the PDK's capacitor metal. The
 top range therefore takes its current through a 100:1 divider and shares the
-1 µA range's capacitor and clock. [DR-0002](DR-0002-range-and-floor.md) §3 gives
-the area arithmetic and the mismatch budget the divider has to meet; the
-divider's input circuit is not fixed here, so row 7 on R3 stays open until issue
-#3 derives and simulates it (§2; [DR-0002](DR-0002-range-and-floor.md) §5).
+1 µA range's capacitor and clock. Because [DR-0002](DR-0002-range-and-floor.md)
+§3's effective-area mismatch rule puts a naive 100:1 pair near 0.4 mm² (8x the
+0.05 mm² area candidate) and the divider's input circuit is not fixed here, **R3
+(1 µA to 100 µA) is held DRAFT** alongside Row 7 and Row 13 until issue #3
+either demonstrates a divider that fits or records a decision dropping R3 /
+re-opening Row 13 (§2; [DR-0002](DR-0002-range-and-floor.md) §3, §5). Only the
+direct-integrator core (R1 and R2, 100 pA to 1 µA) is ratified by this PR.
 
 ## 5. Alternatives considered
 
@@ -133,7 +140,7 @@ the low ranges, the smallest possible block. Rejected on three rows:
 - **Floor.** The reset switch goes to ground and is off at 0 V with the node
   near ground. That is the 0 V bias of [DR-0002](DR-0002-range-and-floor.md)
   §2.2: 71 fA at the fast corner and 27 °C, 21.7 pA at 125 °C, for one
-  1 µm-wide device. It is twice the 10 pA bound at 125 °C by itself.
+  1 µm-wide device. It is twice the 10 pA floor candidate at 125 °C by itself.
 - **Kickback.** The comparator's input is the integration node. The sibling
   comparator disturbs its input by 8.49 mV to 14.58 mV post-layout, into a 1 kΩ
   source, in a bench whose input node holds about 1.1 pF: about 10 fC per
@@ -172,8 +179,9 @@ current. Rejected on two rows and on an unremoved gain term:
 - The block needs an integrating amplifier, which is designed here because the
   sibling op-amp's input common-mode range does not reach the first consumer's
   read bias ([DR-0003](DR-0003-reuse.md) §2).
-- The block needs a 100:1 divider on its top range, with the mismatch burden of
-  [DR-0002](DR-0002-range-and-floor.md) §3.
+- The block needs a 100:1 divider on its top range (R3, held **DRAFT**), with
+  the mismatch burden of [DR-0002](DR-0002-range-and-floor.md) §3; the ratified
+  R1/R2 core needs no divider.
 - The charge the reset switch injects at the start of each conversion is common
   to the reference and the unknown reading. Its variation between readings is
   allowed 0.5 % ([DR-0002](DR-0002-range-and-floor.md) §6.1) and is to be shown
@@ -184,5 +192,6 @@ current. Rejected on two rows and on an unremoved gain term:
 
 ## Spec lines affected
 
-Rows 1, 5 and 7 of [`spec/target-spec.md`](../target-spec.md); the current
-direction and the `vbias` pin in its §4.
+Rows 1 (R1/R2 RATIFIED; R3 DRAFT), 5 (DRAFT) and 7 (DRAFT) of
+[`spec/target-spec.md`](../target-spec.md); the current direction and the
+`vbias` pin in its §4.

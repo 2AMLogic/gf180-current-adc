@@ -1,6 +1,8 @@
 # DR-0003: Reuse
 
-- **Status**: RATIFIED (with the target table, by the same PR)
+- **Status**: RATIFIED (partial — comparator pin at `cc289f9` and integrating
+  amplifier in-tree decision RATIFIED; Row 13 area budget remains DRAFT, with
+  [`spec/target-spec.md`](../target-spec.md))
 - **Date**: 2026-12-06
 - **Decided by**: Builder agent, issue #2. Ratified with the target table by the
   PR that carries both.
@@ -86,7 +88,7 @@ Its ratified rows, read at the pin, against what this block needs:
 | Input-referred noise | Target 1 mV rms; measured worst 128.8 µV rms | Trip jitter: noise divided by ramp slope is 1 µs at the bottom of R1 (5 ms, 2 MHz clock) and 0.1 µs at the bottom of R2 and R3 (0.5 ms, 20 MHz clock); both are 2 counts rms of 10,000: 0.02 % | Meets |
 | Decision time vs overdrive | Target 1.5 ns at 50 mV; post-layout worst 2.034 ns, 3.190 ns at a 0.1 mV overdrive | 0.06 of the 50 ns clock period: a fixed offset, removed by the ratio | Meets |
 | Kickback | Target 5 mV into 1 kΩ. **Recorded miss:** 8.49 mV to 14.58 mV post-layout, 4.53 mV to 10.01 mV schematic | The current-input node must not be charged by the comparator. **What the floor row needs is this:** about 10 fC a decision (the recorded disturbance in a bench node of about 1.1 pF), which is 2 % of the lowest range's full-scale charge per decision and 20 nA at its count rate, on the integration capacitor. Off it, not computed | Open until issue #5 measures the floor with the strobe running. The recorded miss is accepted at the comparator's own ratification. Here the kickback lands on the amplifier output, the node the integration capacitor shares with the comparator input; how much of it reaches the current-input node through the feedback loop is not computed ([DR-0001](DR-0001-topology.md) §3) |
-| Input common mode | Benches at 1.65 V at every supply point (the sibling's `dut_vcm` is fixed), with a 1.55 V to 1.75 V window record | The trip point is half the supply: 1.65 V at 3.3 V, 1.485 V to 1.815 V over row 11's 3.3 V ± 10 % (165 mV from the 1.65 V bench point, and 65 mV outside the separate 1.55 V to 1.75 V window record at each supply extreme) | Meets at nominal supply only. **Open for the supply extremes** until issue #3 or #5 measures the comparator's rows at those input common modes; the offset, noise and decision-time figures above are recorded at 1.65 V only |
+| Input common mode | Benches at 1.65 V at every supply point (the sibling's `dut_vcm` is fixed), with a 1.55 V to 1.75 V window record | The trip point is half the supply: 1.65 V at 3.3 V, 1.485 V to 1.815 V over Row 11's 3.3 V ± 10 % (165 mV from the 1.65 V bench point, and 65 mV outside the separate 1.55 V to 1.75 V window record at each supply extreme) | Meets at nominal supply only. **Gate on supply extremes:** every row relying on comparator performance at the supply extremes (Rows 4, 4a, 4b, 5, 6 and 7) is held **DRAFT** until issue #3 or #5 either characterizes the comparator's offset, noise and decision time at 1.485 V and 1.815 V across PVT, or records a follow-on DR clamping `V_trip` inside 1.55 V to 1.75 V (which also narrows Row 4b's supply-driven error) |
 | Supply and power | 3.3 V ± 10 %; 1 mW or less at a clock rate its record leaves open | Strobe at 2 MHz or 20 MHz | Power at those rates is not stated by the sibling: not computed |
 | Area | 20,596 µm² (0.0206 mm²), placed (`gf180mcuC` layout) | Counts in row 13 | Used (§6) |
 | Maturity | No rung awarded | Recorded here as it stands | Not inferred |
@@ -103,7 +105,7 @@ The block designed here is measured by issues #3 and #5 against these rows.
 | Input offset voltage, absolute | 15 mV or less over every corner | The allowance [DR-0002](DR-0002-range-and-floor.md) §5 and §6.3 already use. It moves the input node off `vbias` and enters row 7; not computed |
 | Slew rate | 1 V/µs or more | Ramp rate 0.13 V/µs |
 | Output voltage range | 0.9 V to 1.815 V | The ramp from `vbias` to the trip point, over the `vbias` range and the supply range: the trip point is half the supply, 1.485 V to 1.815 V over row 11's 3.3 V ± 10 %. An output that stops at 1.8 V never reaches the trip point at 3.63 V, and every conversion would read as below floor |
-| Input bias current | 1 pA or less at 27 °C, 10 pA or less at 125 °C, with every clock running | A tenth of the floor bound at 27 °C; a tenth of the range bottom at 125 °C |
+| Input bias current | `≤ 1 pA` at 27 °C, `≤ 1 pA` at 125 °C, with every clock running | A tenth of the 27 °C floor candidate; matches the 1.2 pA modelled 125 °C switch leakage instead of inflating it 8x. The integrating amplifier input is a pure MOS gate (no input ESD diodes inside the block; 3.3 V ~7 nm gate oxide DC leakage is negligible), so the earlier 10 pA 125 °C allowance was unnecessarily loose and alone broke the first consumer's 12.5 pA 125 °C need ([DR-0002](DR-0002-range-and-floor.md) §2.5). Issue #3/#5 verifies both DC gate leakage and dynamic kickback with clocks running |
 | Offset drift between readings | 3 mV or less | [DR-0002](DR-0002-range-and-floor.md) §6.2 |
 | Input-referred noise | 200 µV rms or less over the conversion band | 0.09 % rms of the swing at a noise gain of 3 |
 | Stability | Settled from the release of the reset before the first count, loaded by the integration capacitor and the comparator's input | The count is a time; an unsettled start is an offset |
@@ -119,31 +121,34 @@ chooses what is taken from it. This record fixes only what the counter must do:
 [DR-0002](DR-0002-range-and-floor.md) §4, and the interface of
 [`spec/target-spec.md`](../target-spec.md) §4.
 
-## 6. Area budget
+## 6. Area budget (Row 13 — DRAFT)
+
+Row 13 is held **DRAFT** pending issue #3/#6 layout estimates and R3 resolution.
+Because Row 3 keeps nominal capacitor sizing (`0.77 pF / 7.7 pF`, `0.0043 mm²`,
+[DR-0002](DR-0002-range-and-floor.md) §4) rather than upsizing `C`, the
+capacitor line does not grow into Row 13.
 
 | Part | Area | Basis |
 |---|---|---|
 | Comparator | 0.0206 mm² | Measured, placed (`gf180mcuC` layout), at `cc289f9` |
-| Integration capacitors | 0.0043 mm² | 8.5 pF at the PDK's 2 fF/µm² ([DR-0002](DR-0002-range-and-floor.md) §4, nominal `K_r` setting). Sizing `C` for 100 counts at the low-`K` corner (DR-0002 §6.1) grows this line by 1.6x to 2.1x (0.0069 mm² to 0.0088 mm²), pushing the Total row below past 0.05 mm² |
-| Current divider pair | 0.0083 mm² | Allowance, **not shown to fit**: a 100:1 pair with 4,000 µm² of effective area on its smaller device needs about 0.4 mm² on its larger ([DR-0002](DR-0002-range-and-floor.md) §3); open until issue #3 |
-| Amplifier, switches, bias | 0.0077 mm² | Allowance; not computed. Trimmed from 0.008 mm² by the 0.0003 mm² the divider's effective-area rule adds, so the total is unchanged |
-| Counter and control | 0.009 mm² | Allowance; not computed |
-| **Total** | **0.0499 mm²** | Row 13 target, 0.05 mm² (nominal `K_r` capacitors; 0.0525 mm² to 0.0544 mm² if `C` is upsized for low-`K` counts) |
+| Integration capacitors (R1, R2) | 0.0043 mm² | 8.5 pF at the PDK's 2 fF/µm² ([DR-0002](DR-0002-range-and-floor.md) §4; kept fixed by Row 3's coupling decision) |
+| Amplifier, switches, bias | 0.0077 mm² | Allowance; not computed |
+| Counter and control | 0.0090 mm² | Allowance; not computed |
+| **Subtotal: ratified R1/R2 core (no divider)** | **0.0416 mm²** | **40 % (`0.0167 mm²`) is uncomputed allowances; Row 13 held DRAFT until #3/#6 replaces them** |
+| Current divider pair (DRAFT R3 only) | 0.0083 mm² | Placeholder allowance, **not shown to fit**: a 100:1 pair meeting [DR-0002](DR-0002-range-and-floor.md) §3's 4,000 µm² effective-area rule needs about 0.4 mm² (48x this line); removed from ratified scope with R3 |
+| **3-range placeholder total** | **0.0499 mm²** | Row 13 DRAFT candidate, 0.05 mm² (carries both the 0.0167 mm² uncomputed allowances and the unsubstantiated 0.0083 mm² divider placeholder) |
 
 The draft target of 0.03 mm² left 0.009 mm² for everything but the comparator.
 The draft stretch, 0.015 mm², is below the comparator alone. The stretch of
-0.035 mm² needs everything but the comparator within 0.014 mm², and is **not
-shown reachable**: after the capacitors and the divider allowance, 0.0018 mm² is
-left for the amplifier, switches, bias and counter, against the 0.0167 mm²
-budgeted for them above. The 0.05 mm² target itself is **open on two paths**:
-(1) issue #3 must show a divider that fits the 0.0083 mm² allowance; and (2)
-taking [DR-0002](DR-0002-range-and-floor.md) §6.1's first branch for rows 3 and
-4 (sizing `C` so `N_top` is at least 100 at the low-`K` corner) grows the
-capacitor line to 0.0069 mm²–0.0088 mm² and pushes the total to
-0.0525 mm²–0.0544 mm², past 0.05 mm² even before the divider is considered. Row
-13 and rows 3/4 cannot both close on that branch; issue #3 must resolve that
-coupling by recording a decision on rows 3 and 4, re-opening row 13, or
-recovering the area inside the uncomputed allowances.
+0.035 mm² is **not shown reachable**: even on the R1/R2 core alone, after the
+comparator (`0.0206 mm²`) and capacitors (`0.0043 mm²`) only `0.0101 mm²`
+remains against `0.0167 mm²` of allowances (and only `0.0018 mm²` with the R3
+placeholder). Row 13 stays **DRAFT** at `0.05 mm²` until issue #3/#6 replaces
+the uncomputed `0.0167 mm²` allowances with placed/estimated layout areas and
+resolves whether DRAFT R3 fits or is dropped. No public commercial die-area comp
+was found: commercial current-input ADC datasheets (such as TI DDC112) state
+package footprint rather than die area ([`spec/target-spec.md`](../target-spec.md)
+§7).
 
 ## 7. What issue #3 must add
 
@@ -157,6 +162,7 @@ This record decides; it does not import. When the first netlist is taken:
 
 ## Spec lines affected
 
-Rows 11 and 13 of [`spec/target-spec.md`](../target-spec.md). The comparator
-and amplifier rows of [DR-0001](DR-0001-topology.md) §1 and the amplifier figures
-of [DR-0002](DR-0002-range-and-floor.md) §5.
+Rows 11 (**RATIFIED**) and 13 (**DRAFT**) of
+[`spec/target-spec.md`](../target-spec.md). The comparator and amplifier rows of
+[DR-0001](DR-0001-topology.md) §1 and the amplifier figures of
+[DR-0002](DR-0002-range-and-floor.md) §2.5 and §5.

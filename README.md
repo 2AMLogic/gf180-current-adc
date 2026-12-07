@@ -62,14 +62,19 @@ using gf180mcu, not just this repo.
 ## Target specification
 
 The target table is [`spec/target-spec.md`](spec/target-spec.md): a
-current-input integrating ADC targeting 100 pA to 100 µA in three ranges
-(R1 and R2, 100 pA to 1 µA, rest on the direct integrator; the top range R3,
-1 µA to 100 µA, is open and not yet shown to fit the area budget) and
-reporting a 15-bit count, with a zero-input floor bound of 10 pA at 27 °C. Each
-row states what it was tested against and how it departed from the draft that
-stood here until issue #2; the reasoning is in the decision records under
-[`spec/`](spec/README.md). No row is measured yet: the rows are design-to
-bounds, and issue #3 and its split issues measure the design against them.
+current-input integrating ADC partially ratified on its direct-integrator core
+— **100 pA to 1 µA across two 100:1 ranges (R1, R2)**, `≤ 2.2 %` worst-case
+quantization (`1.0 %` nominal), a 15-bit count with `ovf`, `≤ 20 ms` conversion
+time on a 20 MHz clock, `3.3 V ± 10 %` supply and `−40 °C to 125 °C` functional
+range. The top range extension R3 (`1 µA to 100 µA`), accuracy after and before
+calibration (Rows 4/4a/4b), 27 °C and 125 °C zero-input floor
+candidates (`≤ 10 pA` and `≤ 50 pA`, Rows 5/6), input-node voltage (Row 7) and
+area (`0.05 mm²`, Row 13) remain **DRAFT** pending issue #3/#5/#6 simulation and
+layout verification. Each row states its status, commercial comparable, what it
+was tested against and how it departed from the draft that stood here until
+issue #2; the reasoning is in the decision records under [`spec/`](spec/README.md).
+No row is measured yet: the rows are design-to bounds, and issue #3 and its
+split issues measure the design against them.
 
 The table's status line says whether it is ratified. Ratification is a merged
 PR. A separate EE reviewer and a separate market reviewer, neither the author
