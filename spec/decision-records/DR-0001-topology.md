@@ -89,13 +89,18 @@ ramps to the comparator's trip point. Three things follow:
   the swing follows the supply; [DR-0002](DR-0002-range-and-floor.md) §6.2
   turns that into a condition on the calibration procedure.
 - **The trip point is half the supply: 1.65 V at 3.3 V**, where the sibling
-  comparator is characterized (its benches run at a 1.65 V input common mode,
-  with a 1.55 V to 1.75 V window record). Over the supply range of Row 11 it
-  spans 1.485 V to 1.815 V, 65 mV outside that window at each extreme; all
-  comparator-dependent rows (Rows 3, 4, 4a, 4b, 5, 6 and 7) are therefore held
-  **DRAFT** until issue #3/#5 either characterizes the comparator at 1.485 V and
-  1.815 V across PVT or records a follow-on DR clamping `V_trip` inside 1.55 V
-  to 1.75 V ([DR-0003](DR-0003-reuse.md) §3). The comparator sees the amplifier's
+  comparator's whole-comparator offset, noise and decision-time benches are
+  characterized (`gf180-comparator` has no ratified input-common-mode row at
+  `cc289f9`; its `comparator-offset-cm-index/` study at 1.55 / 1.65 / 1.75 V is
+  unscored schematic-preamp DC only, verdict `Unknown`). Over the supply range
+  of Row 11 `V_trip` spans 1.485 V to 1.815 V, 165 mV from the fixed 1.65 V
+  bench point at each extreme; all comparator-dependent rows (Rows 3, 4, 4a,
+  4b, 5, 6 and 7) are therefore held **DRAFT** until issue #3/#5 either
+  characterizes the whole comparator across PVT over the `V_trip` common-mode
+  band used (1.485 V to 1.815 V for `vdd / 2`), or records a follow-on DR
+  clamping `V_trip` at 1.65 V within [DR-0003](DR-0003-reuse.md) §4's `±1 %`
+  tolerance (with whole-comparator characterization required across any wider
+  band; [DR-0003](DR-0003-reuse.md) §3). The comparator sees the amplifier's
   output, a driven node, not the high-impedance integration capacitor.
 - **The current direction is out of `i_in`.** The measured current leaves the
   block's input pin, through the device under test to ground, so the ramp

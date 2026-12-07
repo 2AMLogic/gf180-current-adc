@@ -12,6 +12,8 @@
   [`DR-0002-switch-leakage.spice`](DR-0002-switch-leakage.spice) (the device-model
   calculation the zero-area figures below come from; the junction-area figures
   come from [`sim/switch-leakage/junction/`](../../sim/switch-leakage/junction/README.md)),
+  [`DR-0002-calc.py`](DR-0002-calc.py) (the committed Python verification script
+  reproducing every count, time, overflow, area and error-budget figure below),
   [`spec/target-spec.md`](../target-spec.md) rows 1 to 10 and the two accuracy
   rows.
 
@@ -60,8 +62,9 @@ says why.
    nominal `K_r` and 27 °C only), near range bottom (± floor), before
    calibration (+62 % / −32 % on R1/R2 over supply, +67 % / −34 % on DRAFT R3),
    and input node voltage (`vbias ± 50 mV`) are all held **DRAFT** until issue
-   #3/#5 closes comparator `V_cm` characterization at 1.485 V / 1.815 V,
-   trip-divider `±1 %` verification ([DR-0003](DR-0003-reuse.md) §4), Monte
+   #3/#5 closes whole-comparator `V_cm` characterization over `1.485 V` to
+   `1.815 V` (or clamps `V_trip` at `1.65 V ± 1 %` per [DR-0003](DR-0003-reuse.md)
+   §3), trip-divider `±1 %` verification ([DR-0003](DR-0003-reuse.md) §4), Monte
    Carlo, transient kickback/reset-injection, and low-`K` / R2 / R3 budgets.
 
 ## 2. Floor
@@ -243,7 +246,7 @@ ESD and routing leakage are outside it.
 | Amplifier input bias current, as allowed by [DR-0003](DR-0003-reuse.md) §4 (tightened from 10 pA for a gate-only MOS input) | `≤ 1 pA` (allowance, not computed) |
 | Comparator kickback reaching the input node | **none computed**; issue #5 measures with clocks and strobe running (§2.4.1) |
 | **Predicted floor (leakage + amp allowance)** | **about 1.5 pA to 31 pA from switches + generation (2.5 pA to 32 pA at larger NMOS areas); 2.5 pA to 32 pA with the tightened `≤ 1 pA` amplifier allowance (3.5 pA to 33 pA at the larger areas)** |
-| **DRAFT bound candidate (Row 6)** | **`≤ 50 pA` total at 125 °C** (`≤ 10 pA` extracted-simulation gate with clocks running, reserving 40 pA for unmodelled depletion-region generation; measured and reported). Matches TI DDC112's `50 pA max at +75 °C` (design-ensured, SBAS085B p.3) at a 50 °C higher temperature while 10x looser than TI LMP7721's `±5 pA` over `−40/+125 °C` (`target-spec.md` §7) |
+| **DRAFT bound candidate (Row 6)** | **`≤ 50 pA` total at 125 °C** (`≤ 10 pA` extracted-simulation gate with clocks running, reserving 40 pA for unmodelled depletion-region generation; measured and reported). Sits ~25x above TI DDC112's `2 pA typ` while within its `50 pA max at +75 °C` design-ensured ceiling (SBAS085B p.3; specified to `+85 °C` only) at a 50 °C higher temperature, and 10x looser than TI LMP7721's `±5 pA max` over `−40/+125 °C` — noting both comp figures are static DC input-bias currents without dynamic comparator kickback (`target-spec.md` §7) |
 
 The model-only terms rise from under 0.01 pA at 27 °C (junction areas passed) to
 1.2 pA to 2.2 pA at 125 °C (0.39 pA to 1.07 pA on R1/R2 alone), more than 100x,
@@ -317,9 +320,32 @@ An input under the floor is never reported as a current, with either rule.
 
 ## 3. Range
 
-**Bottom: 100 pA.** The first consumer needs 1.25 nA and cannot use a reading
-of its 32 pA sneak path ([target-spec](../target-spec.md) §5). A 10 pA bottom,
-the draft's stretch, equals the floor bound and is dropped.
+**Bottom: 100 pA (count-scaling bottom ratified; resolvability governed by the
+operating-temperature floor of DRAFT Rows 5 and 6).** The first consumer needs
+1.25 nA and cannot use a reading of its 32 pA sneak path ([target-spec](../target-spec.md)
+§5). A 10 pA bottom, the draft's stretch, equals the 27 °C floor candidate and is
+dropped. Ratifying the `100 pA` bottom fixes R1's in-range count scaling
+(`N_bot = 10,000` nominal, `6,190` to `16,271` across PVT and Row 9's clock
+tolerance — always inside Row 10's 15-bit counter, because even the `44 pA` to
+`49 pA` worst-case high-`K` counter-overflow threshold of §2.6 sits `> 2x` below
+`100 pA`). Resolvability and accuracy near `100 pA` depend on the
+operating-temperature floor (DRAFT Rows 5 and 6) and §2.6's below-floor rule:
+across `−40 °C to 27 °C` (against Row 5's `≤ 10 pA` candidate), `100 pA` is
+`≥ 10x` the floor (`± floor` additive accuracy after calibration from `100 pA`
+to `100x floor = 1 nA` per DRAFT Row 4a, and relative accuracy after calibration
+above `1 nA` per DRAFT Row 4); at `125 °C` (against Row 6's `≤ 50 pA` candidate,
+predicted `2.5 pA` to `32 pA`), `100 pA` is `≥ 2x` the candidate (`± floor`
+additive accuracy after calibration with zero-input subtraction `N_0` per
+`target-spec.md` §3 wherever `I_f > K_r / 2^15`, while relative accuracy after
+calibration starts at `100x floor`, up to `5 nA`). **If issue #5 or silicon
+measures Rows 5 or 6 higher than their DRAFT candidates:** by §2.6 and
+`CLAUDE.md`, any input at or below the measured operating-temperature floor (or
+at or above the zero-input count `N_0`) is reported `"below floor"`, never as a
+value; DRAFT Rows 4, 4a, 5 and 6 move with the measured floor; and if the
+measured floor reaches `≥ 100 pA` at `125 °C` (leaving the bottom of R1
+unresolvable at `125 °C`), qualifying or narrowing Row 1's ratified `100 pA`
+bottom by temperature cannot be done silently — per `CLAUDE.md`, it requires a
+superseding decision record and fresh EE and market ratification.
 
 **Top: 1 µA RATIFIED (R1, R2); 100 µA DRAFT (R3, through a divider).** A count
 is one clock period of ramp. At the top of a range the integration capacitor
@@ -388,7 +414,9 @@ until issue #3 sizes it.
 
 ## 4. Ranges, counter and timing
 
-One setting that satisfies every row at once at nominal `K_r`. It is an existence proof that the
+One setting that satisfies every row at once at nominal `K_r` (every count, time,
+overflow threshold, area and corner figure in §3–§6 is reproduced and checked by
+[`DR-0002-calc.py`](DR-0002-calc.py)). It is an existence proof that the
 rows agree, not a design: issue #3 may choose other capacitors and divisors.
 
 `N = f x C x V_sw / I`, with `V_sw` = 0.65 V and the 20 MHz clock divided where
@@ -426,8 +454,9 @@ offset) and Row 9's `19.8 MHz` (−1 %) minimum clock, `N_top` on R1/R2 falls to
 comparator reached its full 15 mV target-spec offset at `1.485 V`, `N_top` =
 46.6 (floor 46, `2.17 %`), inside **`≤ 2.2 %`** (comparator offset > 23 mV
 breaks `2.2 %`, with ~7.9 mV combined swing margin shared with trip-divider
-error). **Row 3 is held DRAFT** because comparator offset at `1.485 V` (65 mV
-outside its 1.55 V–1.75 V window, DR-0003 §3) and the `±1 %` trip-divider ratio
+error). **Row 3 is held DRAFT** because comparator offset at `1.485 V` (165 mV
+below its single characterized whole-comparator point `dut_vcm = 1.65 V`, with
+no ratified `V_cm` row at `cc289f9`; DR-0003 §3) and the `±1 %` trip-divider ratio
 requirement (DR-0003 §4) are unverified until #3/#5. **Coupling decision:** Row
 3 keeps the nominal capacitor sizing (`0.77 pF / 7.7 pF`, `0.0043 mm²`), rather
 than upsizing `C` to hold 100 counts at the low-`K` corner. Upsizing `C` by
@@ -555,8 +584,10 @@ would both exceed Row 13 and overflow the 15-bit counter at `vbias` = 0.9 V
 high-`K`), the ±5 % accuracy-after-calibration candidate is **not supported at the
 low-`K` corner, on R2 (linear noise), or on R3**, and has no Monte Carlo. Rows 4
 and 4a are therefore held **DRAFT** until issue #3/#5 runs Monte Carlo and
-either tightens the error budget (e.g. by clamping `V_trip` inside 1.55 V to
-1.75 V, which also resolves the comparator `V_cm` window of DR-0003 §3) or
+either tightens the error budget (e.g. by clamping `V_trip` at `1.65 V` within
+DR-0003 §4's `±1 %` tolerance — or characterizing the whole comparator across a
+regulated `V_trip` band — which also discharges the comparator `V_cm` gate of
+DR-0003 §3) or
 records a decision setting the ratified accuracy-after-calibration bound and conditions.
 
 **The ±2 % stretch is not shown reachable by this budget.** Drift (1.3 %) and
@@ -614,15 +645,16 @@ previous revision, without the trip-divider factor, read +57 % / −30 %, +62 % 
 −32 %, +16 % / −13 % and +20 % / −16 %.) **Row 4b is held DRAFT:** the swing
 factor relies on the uncomputed 15 mV amplifier offset allowance
 ([DR-0003](DR-0003-reuse.md) §4), the comparator's 3.8 mV (3σ) offset recorded
-at 1.65 V only (65 mV inside its 1.55 V–1.75 V window from the 1.485 V / 1.815 V
-supply extremes, [DR-0003](DR-0003-reuse.md) §3), the uncomputed ±1 %
+at fixed `dut_vcm = 1.65 V` only (165 mV inside the 1.485 V / 1.815 V supply
+extremes, with no ratified `V_cm` row at `cc289f9`, [DR-0003](DR-0003-reuse.md) §3), the uncomputed ±1 %
 trip-divider ratio, and an uncomputed ±3 % divider-ratio allowance on DRAFT R3;
 issue #3/#5 measures those terms. Compared with a trimmed standalone commercial
 IC such as TI DDC112 (±5 % FSR untrimmed, `target-spec.md` §7), this block
 deliberately omits an on-chip voltage reference and trim network (`CLAUDE.md`),
 making external-reference calibration its intended operating mode; clamping
-`V_trip` inside 1.55 V to 1.75 V in issue #3 would both satisfy the comparator
-`V_cm` window and narrow the supply-driven part of Row 4b. An earlier draft of
+`V_trip` at `1.65 V` (`±1 %`) in issue #3 (or characterizing the whole comparator
+across a regulated `V_trip` band) would both discharge DR-0003 §3's comparator
+`V_cm` gate and narrow the supply-driven part of Row 4b. An earlier draft of
 this record summed the terms linearly and stated ±40 % and ±45 % (±15 % and
 ±20 % at nominal supply); that sum understates the high side, and at `mimcap_ff`
 with 2.97 V it is exceeded even with every offset at zero
@@ -648,7 +680,11 @@ capacitor, quantization and divider factors and the trip divider's ratio error.
   overflow guarantee of §2.6 on R1.
 - If the 125 °C floor turns out near 30 pA to 50 pA, the ±5 % accuracy after
   calibration candidate on R1 at 125 °C starts at 3 nA to 5 nA, not 100 pA,
-  while R2 (10 nA to 1 µA) retains full range.
+  while R2 (10 nA to 1 µA) retains full range. If a measured floor reaches
+  `≥ 100 pA` at 125 °C (or 27 °C), inputs at or below that floor report
+  `"below floor"` (§2.6), and qualifying or narrowing Row 1's ratified `100 pA`
+  bottom by temperature requires a superseding decision record and fresh EE and
+  market ratification (§3).
 
 ## Spec lines affected
 

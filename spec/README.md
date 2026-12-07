@@ -25,6 +25,7 @@ is set, changed or scoped. Each one decides a single subject and carries a
 | [`DR-0001-topology.md`](decision-records/DR-0001-topology.md) | Virtual-ground integrating ADC, against a capacitor at the input node and against a current-controlled oscillator with a gated counter |
 | [`DR-0002-range-and-floor.md`](decision-records/DR-0002-range-and-floor.md) | Switch leakage data, floor bounds, ranges, counter and timing, error budgets |
 | [`DR-0002-switch-leakage.spice`](decision-records/DR-0002-switch-leakage.spice) | The device-model calculation behind every leakage figure in DR-0002 |
+| [`DR-0002-calc.py`](decision-records/DR-0002-calc.py) | Deterministic Python verification script reproducing every derived count, time, overflow threshold, area and error-budget figure in `target-spec.md` and DR-0001..DR-0004 |
 | [`DR-0003-reuse.md`](decision-records/DR-0003-reuse.md) | Comparator by pinned reference, integrating amplifier designed here, area budget, what issue #3 must pin |
 | [`DR-0004-die-interface.md`](decision-records/DR-0004-die-interface.md) | The block's interface to the die: the current-input and frequency-output pins, and each Run 3 user's current against the block's range and floor (proposed, ratified by its own procedure) |
 
