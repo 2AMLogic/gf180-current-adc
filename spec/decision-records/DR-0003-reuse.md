@@ -124,11 +124,11 @@ chooses what is taken from it. This record fixes only what the counter must do:
 | Part | Area | Basis |
 |---|---|---|
 | Comparator | 0.0206 mm² | Measured, placed (`gf180mcuC` layout), at `cc289f9` |
-| Integration capacitors | 0.0043 mm² | 8.5 pF at the PDK's 2 fF/µm² ([DR-0002](DR-0002-range-and-floor.md) §4, nominal `K_r` setting). Sizing `C` for 100 counts at the low-`K` corner (DR-0002 §6.1) grows this line by 1.55x to 2x (0.0067 mm² to 0.0086 mm²), pushing the total below past 0.05 mm² |
+| Integration capacitors | 0.0043 mm² | 8.5 pF at the PDK's 2 fF/µm² ([DR-0002](DR-0002-range-and-floor.md) §4, nominal `K_r` setting). Sizing `C` for 100 counts at the low-`K` corner (DR-0002 §6.1) grows this line by 1.6x to 2.1x (0.0069 mm² to 0.0088 mm²), pushing the Total row below past 0.05 mm² |
 | Current divider pair | 0.0083 mm² | Allowance, **not shown to fit**: a 100:1 pair with 4,000 µm² of effective area on its smaller device needs about 0.4 mm² on its larger ([DR-0002](DR-0002-range-and-floor.md) §3); open until issue #3 |
 | Amplifier, switches, bias | 0.0077 mm² | Allowance; not computed. Trimmed from 0.008 mm² by the 0.0003 mm² the divider's effective-area rule adds, so the total is unchanged |
 | Counter and control | 0.009 mm² | Allowance; not computed |
-| **Total** | **0.0499 mm²** | Row 13 target, 0.05 mm² (nominal `K_r` capacitors; 0.0523 mm² to 0.0542 mm² if `C` is upsized for low-`K` counts) |
+| **Total** | **0.0499 mm²** | Row 13 target, 0.05 mm² (nominal `K_r` capacitors; 0.0525 mm² to 0.0544 mm² if `C` is upsized for low-`K` counts) |
 
 The draft target of 0.03 mm² left 0.009 mm² for everything but the comparator.
 The draft stretch, 0.015 mm², is below the comparator alone. The stretch of
