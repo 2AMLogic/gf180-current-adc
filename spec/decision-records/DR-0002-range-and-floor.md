@@ -1,7 +1,7 @@
 # DR-0002: Range and floor
 
-- **Status**: RATIFIED (partial — Rows 1, 2 and 3 for R1/R2 and Rows 8, 9 and
-  10 RATIFIED; R3 and Rows 4, 4a, 4b, 5, 6 and 7 remain DRAFT, with
+- **Status**: RATIFIED (partial — Rows 1 and 2 for R1/R2 and Rows 8, 9 and 10
+  RATIFIED; R3 and Rows 3, 4, 4a, 4b, 5, 6 and 7 remain DRAFT, with
   [`spec/target-spec.md`](../target-spec.md))
 - **Date**: 2026-12-06
 - **Decided by**: Builder agent, issue #2. Ratified with the target table by the
@@ -47,21 +47,22 @@ says why.
    1 µA) is **RATIFIED**. The top range R3 (**1 µA to 100 µA**, through a 100:1
    divider) is held **DRAFT** until issue #3 resolves the divider's ~0.4 mm²
    effective-area conflict against Row 13 and derives its Row 7 input circuit.
-4. **Rows 3, 8, 9 and 10 (RATIFIED for R1/R2):** the counter is 15 bits with
-   `ovf`; any conversion, overflow included, finishes in `≤ 20 ms` on a 20 MHz
-   clock. Row 3 quantization is stated at the worst-case low-`K` corner
-   (**`≤ 2.2 %`** across all PVT and `vbias = 0.9 V` to `1.1 V`, `≤ 1.7 %` at
-   `vbias = 1.0 V`, `1.0 %` at nominal `K_r`), explicitly keeping nominal
-   capacitor sizing (`0.77 pF / 7.7 pF`, `0.0043 mm²`) rather than upsizing `C`
-   into Row 13 and overflowing the 15-bit counter at `vbias = 0.9 V` high-`K`.
-5. **Rows 4, 4a, 4b and 7 (DRAFT):** accuracy after calibration (candidate ±5 %
-   of reading for inputs at least 100x the operating-temperature floor, hand
-   budget supporting R1 at nominal supply, nominal `K_r` and 27 °C only), near
-   range bottom (± floor), before calibration (+62 % / −32 % on R1/R2 over
-   supply, +67 % / −34 % on DRAFT R3), and input node voltage (`vbias ± 50 mV`)
-   are all held **DRAFT** until issue #3/#5 closes Monte Carlo, transient
-   kickback/reset-injection, supply-extreme comparator characterization
-   (1.485 V / 1.815 V), and low-`K` / R2 / R3 budgets.
+4. **Rows 8, 9 and 10 (RATIFIED):** the counter is 15 bits with `ovf`; the
+   user-supplied clock is `20 MHz ± 1 %` (`19.8 MHz` to `20.2 MHz`); any
+   conversion, overflow included, finishes in `≤ 20 ms` (`16.55 ms` max overflow
+   at `19.8 MHz`, `1.21x` margin; `≤ 20 ms` holds for any `f_clk ≥ 16.384 MHz`).
+5. **Rows 3, 4, 4a, 4b and 7 (DRAFT):** Row 3 quantization (candidate `≤ 2.2 %`
+   at worst-case low-`K` across PVT, `vbias = 0.9 V` to `1.1 V` and Row 9's
+   clock tolerance, keeping nominal `0.77 pF / 7.7 pF` capacitors so the 15-bit
+   counter does not overflow at `vbias = 0.9 V` high-`K`), accuracy after
+   calibration (candidate ±5 % of reading for inputs at least 100x the
+   operating-temperature floor, hand budget supporting R1 at nominal supply,
+   nominal `K_r` and 27 °C only), near range bottom (± floor), before
+   calibration (+62 % / −32 % on R1/R2 over supply, +67 % / −34 % on DRAFT R3),
+   and input node voltage (`vbias ± 50 mV`) are all held **DRAFT** until issue
+   #3/#5 closes comparator `V_cm` characterization at 1.485 V / 1.815 V,
+   trip-divider `±1 %` verification ([DR-0003](DR-0003-reuse.md) §4), Monte
+   Carlo, transient kickback/reset-injection, and low-`K` / R2 / R3 budgets.
 
 ## 2. Floor
 
@@ -242,7 +243,7 @@ ESD and routing leakage are outside it.
 | Amplifier input bias current, as allowed by [DR-0003](DR-0003-reuse.md) §4 (tightened from 10 pA for a gate-only MOS input) | `≤ 1 pA` (allowance, not computed) |
 | Comparator kickback reaching the input node | **none computed**; issue #5 measures with clocks and strobe running (§2.4.1) |
 | **Predicted floor (leakage + amp allowance)** | **about 1.5 pA to 31 pA from switches + generation (2.5 pA to 32 pA at larger NMOS areas); 2.5 pA to 32 pA with the tightened `≤ 1 pA` amplifier allowance (3.5 pA to 33 pA at the larger areas)** |
-| **DRAFT bound candidate (Row 6)** | **`≤ 50 pA` total at 125 °C** (`≤ 10 pA` extracted-simulation gate with clocks running, reserving 40 pA for unmodelled depletion-region generation; measured and reported). 5x tighter than TI DDC112's `250 pA max at 75 °C` (`target-spec.md` §7) |
+| **DRAFT bound candidate (Row 6)** | **`≤ 50 pA` total at 125 °C** (`≤ 10 pA` extracted-simulation gate with clocks running, reserving 40 pA for unmodelled depletion-region generation; measured and reported). Matches TI DDC112's `50 pA max at +75 °C` (design-ensured, SBAS085B p.3) at a 50 °C higher temperature while 10x looser than TI LMP7721's `±5 pA` over `−40/+125 °C` (`target-spec.md` §7) |
 
 The model-only terms rise from under 0.01 pA at 27 °C (junction areas passed) to
 1.2 pA to 2.2 pA at 125 °C (0.39 pA to 1.07 pA on R1/R2 alone), more than 100x,
@@ -402,32 +403,41 @@ shown.
 **Counter width against clock against conversion time against range.** The
 largest in-range count is 10,000, which needs 14 bits. A 15-bit counter gives
 3.3x of headroom over it at nominal `K_r` (2.3x at the high-`K` corner of §2.6 with
-`vbias` = 1.0 V, where the count at 100 pA is 14,420; 2.0x at `vbias` = 0.9 V, 16,110)
-and saturates at 32,767 (2¹⁵ − 1) on the 32,768th count clock, where the overflow flag asserts: after 16.4 ms on the
-2 MHz clock, 1.6 ms on the 20 MHz clock. Both are inside the 20 ms row, so the
-row covers overflow as well as readings. The draft's 24 bits at 20 MHz saturate
-after 0.84 s, 42x the row; no conversion can last that long, so 9 bits of the
-draft counter could never be used. The stretch, 2 ms, is met on paper by R2 and
-R3 and not by R1 (5 ms); R1 would need a 77 fF capacitor on the undivided clock.
+`vbias` = 1.0 V, where the count at 100 pA is 14,420; 2.03x at `vbias` = 0.9 V
+and 20 MHz, 16,110; `2.01x` at `20.2 MHz`, +1 % Row 9 tolerance, `16,271`)
+and saturates at 32,767 (2¹⁵ − 1) on the 32,768th count clock, where the
+overflow flag asserts: after 16.38 ms on the nominal 2 MHz clock (`16.55 ms` at
+Row 9's `19.8 MHz` −1 % minimum, `1.21x` inside Row 8; Row 8 holds for any
+`f_clk ≥ 16.384 MHz`), and 1.64 ms (1.65 ms at `19.8 MHz`) on the 20 MHz clock.
+Both are inside the 20 ms row, so the row covers overflow as well as readings.
+The draft's 24 bits at 20 MHz saturate after 0.84 s, 42x the row; no conversion
+can last that long, so 9 bits of the draft counter could never be used. The
+stretch, 2 ms, is met on paper by R2 and DRAFT R3 and not by R1 (5 ms); R1 would
+need a 77 fF capacitor on the undivided clock.
 
-**Quantization against counter width and area (Row 3 vs Row 13 & Row 10).** One
-count is 1.00 % of the reading at 100 counts (top of a range at nominal `K_r`)
-and 0.01 % at 10,000 counts (bottom). At the worst-case low-`K` corner of §6.3
-(`mimcap_ff` 0.90, `vdd` = 2.97 V, −1 % trip divider, 15 mV amplifier offset +
-3.8 mV comparator offset), `N_top` on R1/R2 falls to 62.5 (floor 62, `1.61 %`)
-at `vbias` = 1.0 V and 48.6 (floor 48, `2.08 %`) at `vbias` = 1.1 V — and even
-if the comparator reached its full 15 mV target-spec offset at `1.485 V` (4x its
-1.65 V measured 3σ), `N_top` = 47.1 (floor 47, `2.13 %`), inside **`≤ 2.2 %`**.
-**Coupling decision:** Row 3 states that worst-case low-`K` corner bound
-(`≤ 2.2 %` across all PVT and `vbias = 0.9 V–1.1 V`; `≤ 1.7 %` at `vbias = 1.0 V`;
-`1.0 %` nominal) and keeps the nominal capacitor sizing (`0.77 pF / 7.7 pF`,
-`0.0043 mm²`), rather than upsizing `C` to hold 100 counts at the low-`K`
-corner. Upsizing `C` by 2.06x to hold 100 counts at `vbias = 1.1 V` low-`K` not
-only pushes the capacitor line from 0.0043 mm² to 0.0088 mm² (driving
+**Quantization against counter width and area (Row 3 DRAFT vs Row 13 & Row 10).**
+One count is 1.00 % of the reading at 100 counts (top of a range at nominal
+`K_r`, 20 MHz) and 0.01 % at 10,000 counts (bottom). At the worst-case low-`K`
+corner of §6.3 (`mimcap_ff` 0.90, `vdd` = 2.97 V, −1 % trip divider per
+[DR-0003](DR-0003-reuse.md) §4, 15 mV amplifier offset + 3.8 mV comparator
+offset) and Row 9's `19.8 MHz` (−1 %) minimum clock, `N_top` on R1/R2 falls to
+61.9 (floor 61, `1.64 %`; 62.5 / `1.61 %` at 20 MHz) at `vbias` = 1.0 V and
+48.2 (floor 48, `2.08 %`; 48.6 at 20 MHz) at `vbias` = 1.1 V — and even if the
+comparator reached its full 15 mV target-spec offset at `1.485 V`, `N_top` =
+46.6 (floor 46, `2.17 %`), inside **`≤ 2.2 %`** (comparator offset > 23 mV
+breaks `2.2 %`, with ~7.9 mV combined swing margin shared with trip-divider
+error). **Row 3 is held DRAFT** because comparator offset at `1.485 V` (65 mV
+outside its 1.55 V–1.75 V window, DR-0003 §3) and the `±1 %` trip-divider ratio
+requirement (DR-0003 §4) are unverified until #3/#5. **Coupling decision:** Row
+3 keeps the nominal capacitor sizing (`0.77 pF / 7.7 pF`, `0.0043 mm²`), rather
+than upsizing `C` to hold 100 counts at the low-`K` corner. Upsizing `C` by
+2.06x to hold 100 counts at `vbias = 1.1 V` low-`K` not only pushes the
+capacitor line from 0.0043 mm² to 0.0088 mm² (driving
 [DR-0003](DR-0003-reuse.md) §6's 3-range total to 0.0544 mm², past Row 13's
 0.05 mm² candidate), it also **overflows the ratified 15-bit counter** at the
 opposite corner (`vbias = 0.9 V` high-`K`: `K_max / K_min = 3.3115`, so
-`N_bot = 33,115 > 32,767`). Keeping nominal `C` keeps all three rows consistent.
+`N_bot = 33,115 > 32,767`, making Row 3's `≤ 1 %` stretch unreachable with
+Row 10). Keeping nominal `C` keeps all three rows consistent.
 
 **Selectable ranges against span.** Two ratified ranges of 100:1 make four
 decades: 100 pA x 100² = 1 µA. Adding DRAFT R3 extends the span to six decades:
@@ -584,7 +594,7 @@ swing is `vdd / 2 − vbias`, so 1.1 V alone changes it by −15.4 % (a reading
 | Factor of `K_actual / K_nom` | R1, R2 | R3 | Basis |
 |---|---|---|---|
 | Integration capacitor | 0.90 to 1.10 | 0.90 to 1.10 | PDK `mimcap_ff` 0.90, `mimcap_ss` 1.10 for `cap_mim_2f0ff` |
-| Swing: `(vdd / 2 x (1 ± 0.01) − 1.0 V ∓ 18.8 mV) / 0.65 V`, over 3.3 V ± 10 % | 0.694 to 1.311 | same | Trip point is half the supply, through the divider of [DR-0003](DR-0003-reuse.md) §1; 18.8 mV is the 15 mV amplifier offset allowance (not computed) plus the 3.8 mV (3σ) comparator offset, each taken in the worst direction. **±1 % is the trip divider's ratio error, an allowance:** no requirement row bounds that divider, which this block designs. 1 % of ratio is 16.5 mV at 3.3 V, 2.5 % of the swing, the size of the offset allowances above. Issue #3 either adds a row for it or records the value it achieves |
+| Swing: `(vdd / 2 x (1 ± 0.01) − 1.0 V ∓ 18.8 mV) / 0.65 V`, over 3.3 V ± 10 % | 0.694 to 1.311 | same | Trip point is half the supply, through the divider of [DR-0003](DR-0003-reuse.md) §1; 18.8 mV is the 15 mV amplifier offset allowance (not computed) plus the 3.8 mV (3σ) comparator offset, each taken in the worst direction. **±1 % is the trip divider's ratio requirement** ([DR-0003](DR-0003-reuse.md) §4, unverified until #3/#5): 1 % of ratio is 16.5 mV at 3.3 V, 2.5 % of the swing, the size of the offset allowances above |
 | Quantization | 0.99 to 1.01 | 0.99 to 1.01 | 1 count at 100 |
 | Divider ratio | 1 | 0.97 to 1.03 | §3: mismatch and lithography; not computed |
 
@@ -642,7 +652,7 @@ capacitor, quantization and divider factors and the trip divider's ratio error.
 
 ## Spec lines affected
 
-Rows 1 to 3 (**RATIFIED** for R1/R2; **DRAFT** for R3), Rows 8 to 10
-(**RATIFIED**), and Rows 4, 4a, 4b, 5, 6 and 7 (**DRAFT**) of
+Rows 1 and 2 (**RATIFIED** for R1/R2; **DRAFT** for R3), Rows 8 to 10
+(**RATIFIED**), and Rows 3, 4, 4a, 4b, 5, 6 and 7 (**DRAFT**) of
 [`spec/target-spec.md`](../target-spec.md). The calibration procedure in its §3
 comes from §6 here.

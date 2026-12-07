@@ -63,14 +63,14 @@ using gf180mcu, not just this repo.
 
 The target table is [`spec/target-spec.md`](spec/target-spec.md): a
 current-input integrating ADC partially ratified on its direct-integrator core
-— **100 pA to 1 µA across two 100:1 ranges (R1, R2)**, `≤ 2.2 %` worst-case
-quantization (`1.0 %` nominal), a 15-bit count with `ovf`, `≤ 20 ms` conversion
-time on a 20 MHz clock, `3.3 V ± 10 %` supply and `−40 °C to 125 °C` functional
-range. The top range extension R3 (`1 µA to 100 µA`), accuracy after and before
-calibration (Rows 4/4a/4b), 27 °C and 125 °C zero-input floor
-candidates (`≤ 10 pA` and `≤ 50 pA`, Rows 5/6), input-node voltage (Row 7) and
-area (`0.05 mm²`, Row 13) remain **DRAFT** pending issue #3/#5/#6 simulation and
-layout verification. Each row states its status, commercial comparable, what it
+— **100 pA to 1 µA across two 100:1 ranges (R1, R2)**, a 15-bit count with
+`ovf`, `≤ 20 ms` conversion time on a `20 MHz ± 1 %` clock, `3.3 V ± 10 %`
+supply and `−40 °C to 125 °C` functional operating range and PVT-verification
+scope. The top range extension R3 (`1 µA to 100 µA`), worst-case low-`K`
+quantization (`≤ 2.2 %`, Row 3), accuracy after and before calibration (Rows
+4/4a/4b), 27 °C and 125 °C zero-input floor candidates (`≤ 10 pA` and `≤ 50 pA`,
+Rows 5/6), input-node voltage (Row 7) and area (`0.05 mm²`, Row 13) remain
+**DRAFT** pending issue #3/#5/#6 simulation and layout verification. Each row states its status, commercial comparable, what it
 was tested against and how it departed from the draft that stood here until
 issue #2; the reasoning is in the decision records under [`spec/`](spec/README.md).
 No row is measured yet: the rows are design-to bounds, and issue #3 and its

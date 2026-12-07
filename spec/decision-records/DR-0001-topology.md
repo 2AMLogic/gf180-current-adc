@@ -1,7 +1,7 @@
 # DR-0001: Topology
 
 - **Status**: RATIFIED (partial — direct-integrator virtual-ground topology for
-  R1 and R2 RATIFIED; R3 100:1 divider and Rows 5 and 7 remain DRAFT, with
+  R1 and R2 RATIFIED; R3 100:1 divider and Rows 3, 5 and 7 remain DRAFT, with
   [`spec/target-spec.md`](../target-spec.md))
 - **Date**: 2026-12-06
 - **Decided by**: Builder agent, issue #2. Ratified with the target table by the
@@ -92,7 +92,7 @@ ramps to the comparator's trip point. Three things follow:
   comparator is characterized (its benches run at a 1.65 V input common mode,
   with a 1.55 V to 1.75 V window record). Over the supply range of Row 11 it
   spans 1.485 V to 1.815 V, 65 mV outside that window at each extreme; all
-  comparator-dependent rows (Rows 4, 4a, 4b, 5, 6 and 7) are therefore held
+  comparator-dependent rows (Rows 3, 4, 4a, 4b, 5, 6 and 7) are therefore held
   **DRAFT** until issue #3/#5 either characterizes the comparator at 1.485 V and
   1.815 V across PVT or records a follow-on DR clamping `V_trip` inside 1.55 V
   to 1.75 V ([DR-0003](DR-0003-reuse.md) §3). The comparator sees the amplifier's

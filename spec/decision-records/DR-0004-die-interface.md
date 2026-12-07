@@ -13,10 +13,12 @@
   floor, below floor), §3 (calibration), §4 (port list), §5 (the first
   consumer's rows). Die level: `2AMLogic/gf180-ws-run3` #17 (the shared
   instruments) and #7 (the frame format), both open, read on 2026-12-07.
-- **Read at**: this block's records at PR #10 head `2f9d50e` (open, not on
-  `main` when this was written). Each user's record at the head named in §3.
-  If PR #10's range, floor or counter rows change, §2 and §3 are re-issued
-  against its new head before this record is ratified.
+- **Read at**: this block's records in PR #10 (partial ratification: Rows 1 and
+  2 for R1/R2 and Rows 8–12 RATIFIED; R3 and Rows 3, 4, 4a, 4b, 5, 6, 7 and 13
+  DRAFT; §2 and §3 re-issued from the earlier `2f9d50e` read per the re-issue
+  clause below). Each user's record at the head named in §3. If PR #10's range,
+  floor or counter rows change again, §2 and §3 are re-issued before this record
+  is ratified.
 
 ## Context
 
@@ -31,8 +33,8 @@ The mux, the counter and the serial readout belong to the die
 shared counter), so what this repo owes the die is a statement of the two
 pins and of which user's currents the block can carry.
 
-Nothing here is measured. Every figure for the block is a design-to bound
-from the records at `2f9d50e`; issues #3 and #5 to #7 measure the design
+Nothing here is measured. Every figure for the block is a design-to bound or
+DRAFT candidate from PR #10's records; issues #3 and #5 to #7 measure the design
 against them.
 
 ## 1. Decision
@@ -65,12 +67,12 @@ row numbers):
 
 | Property | Guarantee | Row |
 |---|---|---|
-| Potential | Within 50 mV of `vbias`, which is 0.9 V to 1.1 V, nominal 1.0 V. Derived for R1 and R2 only (17.7 mV at the top of a range); on R3, and against comparator kickback and reset-switch injection, not shown | 7 |
-| Current range | 100 pA to 100 µA in three 100:1 ranges: R1 100 pA to 10 nA, R2 10 nA to 1 µA, R3 1 µA to 100 µA. R3 needs the 100:1 divider, not shown to fit the area: every guarantee above 1 µA is not shown | 1, 2, 13 |
-| Zero-input floor | 10 pA bound at 27 °C, with comparator kickback an open term outside its margin; at 125 °C no bound, a prediction of 11 pA to 40 pA with the amplifier's allowance | 5, 6 |
-| Below floor | An input under `K_r / 2^15` overflows: below floor, never a value. A reading at or above the zero-input count for the same range and temperature is below floor too | 5, [DR-0002](DR-0002-range-and-floor.md) §2.6 |
-| Accuracy | After calibration against the external reference current, ±5 % of reading, worst case, for an input at least 100x the floor at the operating temperature (1 nA at 27 °C), shown at nominal supply and nominal `K_r` only (4.3 % on R1, 4.6 % on R2). Between the range bottom and 100x the floor, after calibration against the external reference current the reading is valid to ± the floor. Before calibration, at `vbias` = 1.0 V and the nominal clock, +57 % / −30 % of reading over the supply range on R1 and R2 | 4, 4a, 4b |
-| Time | A conversion takes 0.5 ms to 5 ms in range and never more than 20 ms, overflow included | 8 |
+| Potential | Candidate (DRAFT): within 50 mV of `vbias`, which is 0.9 V to 1.1 V, nominal 1.0 V. Derived for R1 and R2 steady-state only (17.7 mV at the top of a range); transient comparator kickback, reset-switch injection and DRAFT R3 are uncomputed | 7 (DRAFT) |
+| Current range | **RATIFIED:** 100 pA to 1 µA in two 100:1 direct-integrator ranges: R1 100 pA to 10 nA, R2 10 nA to 1 µA. **DRAFT:** R3 1 µA to 100 µA (needs a 100:1 divider not shown to fit the area; every guarantee above 1 µA is DRAFT) | 1, 2 (R1/R2 RATIFIED; R3 DRAFT), 13 (DRAFT) |
+| Zero-input floor | Candidate (DRAFT): `≤ 10 pA` at 27 °C, with comparator kickback an open term outside its leakage margin; at 125 °C `≤ 50 pA` total (`≤ 10 pA` extracted-sim gate), predicted `2.5 pA to 32 pA` (`3.5–33 pA` at larger NMOS areas) with the tightened `≤ 1 pA` amplifier allowance | 5, 6 (DRAFT) |
+| Below floor | An input under `K_r / 2^15` overflows: below floor, never a value. A reading at or above the zero-input count for the same range and temperature is below floor too | 5 (DRAFT), 10 (RATIFIED), [DR-0002](DR-0002-range-and-floor.md) §2.6 |
+| Accuracy | Candidate (DRAFT): after calibration against the external reference current, ±5 % of reading, worst case, for an input and reference each at least 100x the floor at the operating temperature (1 nA at 27 °C; up to 5 nA at the 50 pA 125 °C candidate), supported by the hand budget on R1 at nominal supply, nominal `K_r` and 27 °C only (`4.7 %` on R1, `5.0 %` on R2, `5.1 %` linear noise). Between the range bottom and 100x the floor, after calibration against the external reference current the reading is valid to ± the floor. Before calibration, at `vbias` = 1.0 V and the nominal clock, `+62 % / −32 %` of reading over the supply range on R1 and R2 | 4, 4a, 4b (DRAFT) |
+| Time | **RATIFIED:** a conversion takes 5 µs to 5 ms in range (50 µs–5 ms on R1, 5 µs–0.5 ms on R2) and never more than 20 ms, overflow included (`16.55 ms` max overflow at Row 9's `19.8 MHz` minimum clock) | 8, 9 (RATIFIED) |
 
 Not guaranteed at the pin:
 
@@ -100,10 +102,10 @@ row numbers):
 
 | Property | Guarantee | Row |
 |---|---|---|
-| Pulses per conversion | `N = K_r / I`, with `I` the current at `i_in`: 100 to 10,000 in range at nominal `K_r` (about 65 at the low-`K` corner, about 51 at `vbias` = 1.1 V). The count is inverse in the current | 2, 3, 4 (c) |
-| Pulse rate | The count clock, 20 MHz nominal supplied by the user and divided by 10 on R1: 2 MHz on R1, 20 MHz on R2 and R3. Not a function of `I` | 9 |
-| Duration | `N` over the count clock: 50 µs to 5 ms on R1, 5 µs to 0.5 ms on R2 and R3 in range; a conversion that overflows stops at 32,768 pulses (16.4 ms on R1, 1.6 ms on R2 and R3); no conversion is longer than 20 ms | 8, 10 |
-| Below floor | An input under `K_r / 2^15` gives 32,768 pulses and no reading: 30.5 pA on R1, 3.05 nA on R2, 305 nA on R3 at nominal `K_r`; 19.7 pA on R1 at the low-`K` corner, 15.5 pA at `vbias` = 1.1 V. Between that level and the range bottom (30.5 pA to 100 pA on R1) the pin gives more than 10,000 pulses with no overflow: out of range, no claim | 5, [DR-0002](DR-0002-range-and-floor.md) §2.6 |
+| Pulses per conversion | `N = K_r / I`, with `I` the current at `i_in`: 100 to 10,000 in range at nominal `K_r` (floor `61`–`62` at the low-`K` corner at `vbias` = 1.0 V, floor `48` at `vbias` = 1.1 V, `19.8–20 MHz`). The count is inverse in the current | 2 (RATIFIED R1/R2), 3, 4 (DRAFT) |
+| Pulse rate | **RATIFIED:** the count clock, `20 MHz ± 1 %` (`19.8 MHz` to `20.2 MHz`) supplied by the user and divided by 10 on R1: `2 MHz ± 1 %` on R1, `20 MHz ± 1 %` on R2 (and DRAFT R3). Not a function of `I` | 9 (RATIFIED) |
+| Duration | **RATIFIED:** `N` over the count clock: 50 µs to 5 ms on R1, 5 µs to 0.5 ms on R2 in range at 20 MHz; a conversion that overflows stops at 32,768 pulses (`16.38 ms` nominal / `16.55 ms` at `19.8 MHz` on R1, `1.64 ms` / `1.65 ms` on R2); no conversion is longer than 20 ms under Row 9's clock tolerance | 8, 9, 10 (RATIFIED) |
+| Below floor | An input under `K_r / 2^15` gives 32,768 pulses and no reading: `30.5 pA` on R1, `3.05 nA` on R2 (`305 nA` on DRAFT R3) at nominal `K_r`; **`19.1 pA`** on R1 at the low-`K` corner (`vbias` = 1.0 V), **`14.8 pA`** at `vbias` = 1.1 V (high-`K`: `33.6 pA` to `49 pA`). Between that level and the range bottom (`30.5 pA` to `100 pA` on R1 at nominal `K_r`) the pin gives more than 10,000 pulses with no overflow: out of range, no claim | 5 (DRAFT), 10 (RATIFIED), [DR-0002](DR-0002-range-and-floor.md) §2.6 |
 
 The current from a pulse count is stated after calibration against the
 external reference current: `I = I_ref x N_ref / N`, both counts taken on
@@ -115,28 +117,29 @@ conditions stated there.
 Not guaranteed at the pin:
 
 - **A free-running rate.** A conversion begins at the block's `start` and
-  the records at `2f9d50e` fix nothing about the interval between
+  PR #10's records fix nothing about the interval between
   conversions. The pin does not oscillate at a rate set by `I`. A pulse
   count taken over a gate that does not span whole conversions is not a
   reading; how the die's counter is gated is die wiring
   (`gf180-ws-run3#17`), not this record.
-- **Alignment to the die's `CLK`.** The pulses are on the block's 20 MHz
+- **Alignment to the die's `CLK`.** The pulses are on the block's `20 MHz ± 1 %`
   count clock, not on the 25 MHz `CLK` of `gf180-ws-run3#7`; the die's
   counter treats its input as asynchronous to `CLK` (`gf180-ws-run3#17`).
 - **`K_r`.** It moves with process, supply and `vbias`. Before calibration a
-  count converted with nominal `K_r` reads +57 % / −30 % of the true
-  current over the supply range on R1 and R2 (row 4b, itself open).
-- **Anything on R3.** Every figure above 1 µA is not shown (rows 1, 4, 7).
+  count converted with nominal `K_r` reads `+62 % / −32 %` of the true
+  current over the supply range on R1 and R2 (Row 4b, DRAFT).
+- **Anything on R3.** Every figure above 1 µA is DRAFT / not shown (Rows 1, 4, 7).
 
 ## 3. Each Run 3 user's current against this block
 
-Read against this block at `2f9d50e`. "Covered" means the block's design-to
-bounds admit the current; it does not mean a reading has been taken.
+Read against this block's PR #10 partial-ratification records. "Covered" means
+the block's design-to bounds admit the current; it does not mean a reading has
+been taken.
 
 | User, measurement | Source record (head) | Expected current | Against this block | Verdict |
 |---|---|---|---|---|
-| Antifuse: breakdown | `gf180-antifuse` `spec/run3-bench-plan.md` §2, §3 and the V2, V3 rows of §12 (`d65515c`) | Forced by the bench's ramp source with current readback at the PL pads, 8 V to 16 V tier (OPEN-B1). Detection current `I_det` has no number (OPEN-B5). Post-breakdown filament current: 0.81 mA in the hold (1 Ω filament), 2.06 mA inrush peak, passive ceiling 1.8 mA at 9.85 V over 5,476 Ω | 0.81 mA to 2.06 mA is 8x to 21x the 100 µA top of R3, itself not shown. The pad bias, 9.5 V to 10 V, is outside `vbias` (0.9 V to 1.1 V) and the 3.3 V ± 10 % supply (row 11) | **Not covered.** The antifuse plan measures breakdown with its own source; it asks no on-die converter to carry it |
-| Antifuse: resistance (programmed and unprogrammed read at the 1.0 V read bias) | `gf180-antifuse` `spec/candidate3-read-bias-decision.md` (`s3_vb_track`, the chosen arrangement) and `spec/run3-bench-plan.md` §13 (`d65515c`) | Programmed read current at least 1.25 nA at every corner; unprogrammed sneak path at most 32 pA (the solver's floor); calibration rungs 4.43, 10.57 and 102.4 kΩ above the short at 1.0 V; the rejected arrangements' minima 181 nA (`s5`), 496 nA (`s1`), 2.33 µA (`s6`), 3.99 µA (`s2`) | 1.25 nA is on R1 and 125x the 10 pA floor bound, so at 27 °C row 4 applies: ±5 % of reading after calibration against the external reference current, at nominal supply and nominal `K_r` (its conditions (a) and (c) open). At 125 °C it needs a floor under 12.5 pA and row 6 predicts 11 pA to 40 pA. 32 pA is below the 100 pA range bottom and 3.2x the floor bound. Across 1.0 V the rungs draw at most about 226 µA, 95 µA and 9.8 µA. The rejected arrangements' minima lie on R2 (181 nA, 496 nA) and R3 (2.33 µA, 3.99 µA) | Programmed read **covered** on R1 at 27 °C (design-to, conditions open); at 125 °C **not shown**. Unprogrammed cell **below floor**: never a value, and the 39x worst-corner programmed-to-unprogrammed separation stands at every temperature. The three rungs **not covered** (one above the top of range, two on the open R3); above 1 µA **not covered** (R3 open) |
+| Antifuse: breakdown | `gf180-antifuse` `spec/run3-bench-plan.md` §2, §3 and the V2, V3 rows of §12 (`d65515c`) | Forced by the bench's ramp source with current readback at the PL pads, 8 V to 16 V tier (OPEN-B1). Detection current `I_det` has no number (OPEN-B5). Post-breakdown filament current: 0.81 mA in the hold (1 Ω filament), 2.06 mA inrush peak, passive ceiling 1.8 mA at 9.85 V over 5,476 Ω | 0.81 mA to 2.06 mA is 8x to 21x the 100 µA top of DRAFT R3 (and 810x to 2,060x the ratified 1 µA top of R2). The pad bias, 9.5 V to 10 V, is outside `vbias` (0.9 V to 1.1 V) and the 3.3 V ± 10 % supply (Row 11) | **Not covered.** The antifuse plan measures breakdown with its own source; it asks no on-die converter to carry it |
+| Antifuse: resistance (programmed and unprogrammed read at the 1.0 V read bias) | `gf180-antifuse` `spec/candidate3-read-bias-decision.md` (`s3_vb_track`, the chosen arrangement) and `spec/run3-bench-plan.md` §13 (`d65515c`) | Programmed read current at least 1.25 nA at every corner; unprogrammed sneak path at most 32 pA (the solver's floor); calibration rungs 4.43, 10.57 and 102.4 kΩ above the short at 1.0 V; the rejected arrangements' minima 181 nA (`s5`), 496 nA (`s1`), 2.33 µA (`s6`), 3.99 µA (`s2`) | 1.25 nA is on ratified R1 and 125x the 10 pA DRAFT floor candidate, so at 27 °C DRAFT Row 4 applies: ±5 % of reading after calibration against the external reference current, supported by the hand budget at nominal supply and nominal `K_r` only (4.7 % on R1). At 125 °C it needs a floor under 12.5 pA: DR-0002 §2.5 predicts `2.5 pA to 32 pA` (`3.5–33 pA` larger NMOS areas; inside 12.5 pA at 1 µs lifetime, past it at the 10 ns tail; Row 6 DRAFT bound `≤ 50 pA`). 32 pA is below the 100 pA range bottom and 3.2x the 10 pA candidate. Across 1.0 V the rungs draw at most about 226 µA, 95 µA and 9.8 µA. The rejected arrangements' minima lie on ratified R2 (181 nA, 496 nA) and DRAFT R3 (2.33 µA, 3.99 µA) | Programmed read **covered** on ratified R1 at 27 °C (design-to, accuracy/floor DRAFT); at 125 °C **open** (meets at 1 µs lifetime, past 12.5 pA at 10 ns tail). Unprogrammed cell **not reported as a value** (out of range at nominal `K_r`, below floor at high-`K`), and the 39x worst-corner programmed-to-unprogrammed separation stands at every temperature. The three rungs **not covered** (one above DRAFT R3, two on DRAFT R3); above 1 µA **not covered** (R3 DRAFT) |
 | Cryo-char: leakage (FET drain, gate and body; isolated FET; area-diode I–V) | `gf180-cryo-char` `spec/selection-readout.md`, `spec/0001-characterization-targets.md` T4, `spec/reference-minima.txt` (`eee9993`) | The smallest nonzero FET and diode DC reading in the reference archive is 10 fA, and 5 fA is the design target for the aggregate switch loading. The path's own floor: 42.28 pA worst raw switch loading at FF/125 °C with a 3.3 V far terminal; 107.45 pA pad clamp current at FF/125 °C, 3.6 V | 10 fA is 1000x under the 10 pA floor bound and 10,000x under the range bottom. The path's own floor, 42 pA to 107 pA, sits at or below the 100 pA range bottom, and in the 30.5 pA to 100 pA band the pin gives a count with no overflow and no claim | **Below floor** at every temperature: never a value. **Not covered** |
 | rf-char: CBCM | `gf180-rf-char` PR #5 `spec/structure-map.md` (`822999b`; open, proposed) | `ΔI = I_DUT − I_REF = ΔC · V_DD · f_CBCM` at `V_DD` = 3.3 V and `f_CBCM` from the 25 MHz `CLK` over `/1` to `/16`; 100 fF draws 3.30 µA at 10 MHz. Per family at 10 MHz: `RF-T-3V` 1.25 µA to 72 µA, `RF-T-6V` 1.17 µA to 76 µA, `RF-T-10V` 0.64 µA to 52 µA, `RF-T-NVT` 2.70 µA to 96 µA, `RF-V` 1.5 µA to 26 µA, `RF-M` 6.6 µA and 41.3 µA, `RF-S` 7.2 µA to 82 µA, `RF-R` 3.3 µA to 14.1 µA | At 10 MHz, 0.64 µA to 96 µA: 1 µA to 96 µA is on R3, not shown. The figure is a difference of two branch currents, so two conversions and a subtraction, each after calibration against the external reference current. It is quoted at a 3.3 V cell supply, and this block holds `i_in` at 0.9 V to 1.1 V: a cell read through it is not the cell the record describes. At `/16` (1.5625 MHz) the record's own formula scales the range to 100 nA to 15 µA, of which 100 nA to 1 µA is on R2 | **Not covered** as recorded (R3 open; a 3.3 V supply; a difference). The 100 nA to 1 µA part at `/16` is **covered** on R2 at 27 °C with row 4's conditions only if the cell is re-characterised at `vbias`, which the record does not show |
 | rf-char: detector (`RF-SUB` victim) | Same record, `RF-SUB` row (`822999b`) | The victim power detector delivers "a DC voltage/current on the guarded bus". Its transfer curve and sensitivity are that repo's issue #3, marked proposed. No current range is stated | No range to compare | **Not covered:** no expected range in the user's record, so no claim. The same record's plan to screen its gate-oxide and MIM arrays through this block "where the guarded pad bus leaks above the signal" has no stated range either (its selector leakage floor is a #3 item) |
@@ -144,8 +147,9 @@ bounds admit the current; it does not mean a reading has been taken.
 Notes on §3:
 
 - The rf-char record cites this block at `5c56cd0`, the draft table (50 pA
-  floor, 0.03 mm² area). That is superseded by PR #10's rows (10 pA floor,
-  0.05 mm² area); the CBCM row here uses `2f9d50e`.
+  floor, 0.03 mm² area). That is superseded by PR #10's rows (10 pA DRAFT floor
+  candidate, 0.05 mm² DRAFT area candidate); the CBCM row here uses PR #10's
+  partial-ratification records.
 - The one cryo-char current inside the block's range is the ring-oscillator
   supply current, 1 µA assumed (a design assumption in
   `spec/selection-readout.md`). It is a supply reading on the ring rail, not
@@ -173,7 +177,7 @@ a figure here.
   [DR-0002](DR-0002-range-and-floor.md) §6.1 budget to cover it: a change to
   rows 4, 8 and 10, to be made by its own record if the die needs it.
 - **The port table.** `f_out` is not in [`target-spec.md`](../target-spec.md)
-  §4 at `2f9d50e`, which lists a parallel count with `done` and `ovf`. This
+  §4 in PR #10, which lists a parallel count with `done` and `ovf`. This
   record is the pin's definition; the row is added to §4 once PR #10 is on
   `main`. With it the port list is 24 signals, two of them analog, and the
   pad table stays the integrator's.

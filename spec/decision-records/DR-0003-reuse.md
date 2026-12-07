@@ -88,27 +88,29 @@ Its ratified rows, read at the pin, against what this block needs:
 | Input-referred noise | Target 1 mV rms; measured worst 128.8 µV rms | Trip jitter: noise divided by ramp slope is 1 µs at the bottom of R1 (5 ms, 2 MHz clock) and 0.1 µs at the bottom of R2 and R3 (0.5 ms, 20 MHz clock); both are 2 counts rms of 10,000: 0.02 % | Meets |
 | Decision time vs overdrive | Target 1.5 ns at 50 mV; post-layout worst 2.034 ns, 3.190 ns at a 0.1 mV overdrive | 0.06 of the 50 ns clock period: a fixed offset, removed by the ratio | Meets |
 | Kickback | Target 5 mV into 1 kΩ. **Recorded miss:** 8.49 mV to 14.58 mV post-layout, 4.53 mV to 10.01 mV schematic | The current-input node must not be charged by the comparator. **What the floor row needs is this:** about 10 fC a decision (the recorded disturbance in a bench node of about 1.1 pF), which is 2 % of the lowest range's full-scale charge per decision and 20 nA at its count rate, on the integration capacitor. Off it, not computed | Open until issue #5 measures the floor with the strobe running. The recorded miss is accepted at the comparator's own ratification. Here the kickback lands on the amplifier output, the node the integration capacitor shares with the comparator input; how much of it reaches the current-input node through the feedback loop is not computed ([DR-0001](DR-0001-topology.md) §3) |
-| Input common mode | Benches at 1.65 V at every supply point (the sibling's `dut_vcm` is fixed), with a 1.55 V to 1.75 V window record | The trip point is half the supply: 1.65 V at 3.3 V, 1.485 V to 1.815 V over Row 11's 3.3 V ± 10 % (165 mV from the 1.65 V bench point, and 65 mV outside the separate 1.55 V to 1.75 V window record at each supply extreme) | Meets at nominal supply only. **Gate on supply extremes:** every row relying on comparator performance at the supply extremes (Rows 4, 4a, 4b, 5, 6 and 7) is held **DRAFT** until issue #3 or #5 either characterizes the comparator's offset, noise and decision time at 1.485 V and 1.815 V across PVT, or records a follow-on DR clamping `V_trip` inside 1.55 V to 1.75 V (which also narrows Row 4b's supply-driven error) |
+| Input common mode | Benches at 1.65 V at every supply point (the sibling's `dut_vcm` is fixed), with a 1.55 V to 1.75 V window record | The trip point is half the supply: 1.65 V at 3.3 V, 1.485 V to 1.815 V over Row 11's 3.3 V ± 10 % (165 mV from the 1.65 V bench point, and 65 mV outside the separate 1.55 V to 1.75 V window record at each supply extreme) | Meets at nominal supply only. **Gate on supply extremes:** every row relying on comparator performance at the supply extremes (Rows 3, 4, 4a, 4b, 5, 6 and 7) is held **DRAFT** until issue #3 or #5 either characterizes the comparator's offset, noise and decision time at 1.485 V and 1.815 V across PVT, or records a follow-on DR clamping `V_trip` inside 1.55 V to 1.75 V (which also narrows Row 4b's supply-driven error) |
 | Supply and power | 3.3 V ± 10 %; 1 mW or less at a clock rate its record leaves open | Strobe at 2 MHz or 20 MHz | Power at those rates is not stated by the sibling: not computed |
 | Area | 20,596 µm² (0.0206 mm²), placed (`gf180mcuC` layout) | Counts in row 13 | Used (§6) |
 | Maturity | No rung awarded | Recorded here as it stands | Not inferred |
 
-## 4. Requirement rows on the integrating amplifier
+## 4. Requirement rows on the integrating amplifier and trip-voltage divider
 
-The block designed here is measured by issues #3 and #5 against these rows.
+The analog sub-blocks designed here are measured by issues #3 and #5 against
+these rows.
 
 | Row | Requirement | Why |
 |---|---|---|
 | Input common-mode range | 0.9 V to 1.1 V at every corner | Row 7; the first consumer's read rail |
-| DC gain | 60 dB or more | 0.65 mV of row 7 |
-| Gain-bandwidth product | 10 MHz or more, with its output loaded by the integration capacitor, up to 7.7 pF, in parallel with the comparator's input, over the conditions of row 7 | 2.1 mV of row 7 at 0.13 V/µs ([DR-0002](DR-0002-range-and-floor.md) §5). The sibling's 11.91 MHz is into 2 pF, so this row is open until issue #3 measures it at this load |
-| Input offset voltage, absolute | 15 mV or less over every corner | The allowance [DR-0002](DR-0002-range-and-floor.md) §5 and §6.3 already use. It moves the input node off `vbias` and enters row 7; not computed |
+| DC gain | 60 dB or more | 0.65 mV of Row 7 |
+| Gain-bandwidth product | 10 MHz or more, with its output loaded by the integration capacitor, up to 7.7 pF, in parallel with the comparator's input, over the conditions of Row 7 | 2.1 mV of Row 7 at 0.13 V/µs ([DR-0002](DR-0002-range-and-floor.md) §5). The sibling's 11.91 MHz is into 2 pF, so this row is open until issue #3 measures it at this load |
+| Input offset voltage, absolute | 15 mV or less over every corner | The allowance [DR-0002](DR-0002-range-and-floor.md) §5 and §6.3 already use. It moves the input node off `vbias` and enters Row 7; not computed |
 | Slew rate | 1 V/µs or more | Ramp rate 0.13 V/µs |
-| Output voltage range | 0.9 V to 1.815 V | The ramp from `vbias` to the trip point, over the `vbias` range and the supply range: the trip point is half the supply, 1.485 V to 1.815 V over row 11's 3.3 V ± 10 %. An output that stops at 1.8 V never reaches the trip point at 3.63 V, and every conversion would read as below floor |
+| Output voltage range | 0.9 V to 1.815 V | The ramp from `vbias` to the trip point, over the `vbias` range and the supply range: the trip point is half the supply, 1.485 V to 1.815 V over Row 11's 3.3 V ± 10 %. An output that stops at 1.8 V never reaches the trip point at 3.63 V, and every conversion would read as below floor |
 | Input bias current | `≤ 1 pA` at 27 °C, `≤ 1 pA` at 125 °C, with every clock running | A tenth of the 27 °C floor candidate; matches the 1.2 pA modelled 125 °C switch leakage instead of inflating it 8x. The integrating amplifier input is a pure MOS gate (no input ESD diodes inside the block; 3.3 V ~7 nm gate oxide DC leakage is negligible), so the earlier 10 pA 125 °C allowance was unnecessarily loose and alone broke the first consumer's 12.5 pA 125 °C need ([DR-0002](DR-0002-range-and-floor.md) §2.5). Issue #3/#5 verifies both DC gate leakage and dynamic kickback with clocks running |
 | Offset drift between readings | 3 mV or less | [DR-0002](DR-0002-range-and-floor.md) §6.2 |
 | Input-referred noise | 200 µV rms or less over the conversion band | 0.09 % rms of the swing at a noise gain of 3 |
 | Stability | Settled from the release of the reset before the first count, loaded by the integration capacitor and the comparator's input | The count is a time; an unsettled start is an offset |
+| Trip-voltage divider ratio | `V_trip = vdd / 2` within `±1 %` (3σ + PVT), unless a follow-on DR clamps `V_trip` inside 1.55 V to 1.75 V | Bounds the `±1 %` trip-divider ratio allowance used by [DR-0002](DR-0002-range-and-floor.md) §4 (DRAFT Row 3) and §6.3 (DRAFT Row 4b): 1 % is 16.5 mV at 3.3 V (2.5 % of nominal swing). Verified by issue #3/#5 PVT + mismatch Monte Carlo before Rows 3 and 4b can be ratified |
 
 ## 5. Counter and control
 
