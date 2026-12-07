@@ -1,0 +1,86 @@
+{
+  "schema": "current_adc.analog_verification/1",
+  "pdk_variant": "gf180mcuD",
+  "open_pdks_commit": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "comparator_commit": "cc289f9b5237be377ef2224008f7a524d99616d4",
+  "amplifier_open_loop_7p7pf_corners": [
+    {
+      "corner": "typical_27C_3.30V_vb1.0V",
+      "vos_mv": 0.000104,
+      "dc_gain_db": 95.8,
+      "gbw_mhz": 19.63,
+      "phase_margin_deg": 76.03
+    },
+    {
+      "corner": "ss_125C_2.97V_vb1.1V",
+      "vos_mv": 0.004065,
+      "dc_gain_db": 95.25,
+      "gbw_mhz": 11.34,
+      "phase_margin_deg": 71.83
+    },
+    {
+      "corner": "ss_-40C_2.97V_vb0.9V",
+      "vos_mv": 0.001608,
+      "dc_gain_db": 97.0,
+      "gbw_mhz": 15.53,
+      "phase_margin_deg": 79.66
+    },
+    {
+      "corner": "ff_125C_3.63V_vb0.9V",
+      "vos_mv": 0.001894,
+      "dc_gain_db": 92.06,
+      "gbw_mhz": 23.94,
+      "phase_margin_deg": 70.71
+    },
+    {
+      "corner": "ff_-40C_3.63V_vb1.1V",
+      "vos_mv": -0.004574,
+      "dc_gain_db": 96.44,
+      "gbw_mhz": 33.94,
+      "phase_margin_deg": 81.06
+    },
+    {
+      "corner": "fs_125C_2.97V_vb1.1V",
+      "vos_mv": 0.001582,
+      "dc_gain_db": 94.42,
+      "gbw_mhz": 14.22,
+      "phase_margin_deg": 71.3
+    },
+    {
+      "corner": "sf_-40C_2.97V_vb0.9V",
+      "vos_mv": 0.00058,
+      "dc_gain_db": 96.68,
+      "gbw_mhz": 21.72,
+      "phase_margin_deg": 78.75
+    }
+  ],
+  "closed_loop_calibrated_conversions": {
+    "R1_2MHz_0p7706pF": {
+      "ref_3nA_counts": 331,
+      "top_10nA": {
+        "counts": 100,
+        "cal_error_pct": -0.7,
+        "vin_dev_mv": 0.9002
+      },
+      "antifuse_1p25nA": {
+        "counts": 792,
+        "cal_error_pct": 0.303,
+        "vin_dev_mv": 0.7413
+      }
+    },
+    "R2_20MHz_7p7058pF": {
+      "ref_300nA_counts": 331,
+      "top_1uA": {
+        "counts": 98,
+        "cal_error_pct": 1.327,
+        "vin_dev_mv": -0.1767
+      },
+      "mid_50nA": {
+        "counts": 1999,
+        "cal_error_pct": -0.65,
+        "vin_dev_mv": 0.9539
+      }
+    }
+  },
+  "status": "pass"
+}

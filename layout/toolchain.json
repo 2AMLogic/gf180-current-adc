@@ -88,10 +88,17 @@
     "Correction, by new paragraph: the field reference's \"(no PyPI release",
     "yet)\" is stale. klayout-tools 0.10.0 is on PyPI. This stays a commit",
     "URL because the issue asked for one; a move to a release spec",
-    "(`klayout-tools==X.Y.Z`) is a later bump with its own paragraph."
+    "(`klayout-tools==X.Y.Z`) is a later bump with its own paragraph.",
+    "",
+    "PIN BUMP, Run 3 P1b current_adc_macro bring-up (2026-12-07): added",
+    "extract, lvs and socket-check to klt_required_commands alongside drc",
+    "for layout/verify_current_adc.py, and updated klt_install /",
+    "klt_last_verified_commit to 7ccd868794371c038f08a74a40a7c06de809e774",
+    "(the build against which current_adc_macro.gds verified 0 DRC",
+    "violations, socket-check pass, and 80/80-device LVS match)."
   ],
-  "klt_install": "git+https://github.com/2AMLogic/klayout-tools@ae519b7923a1cc057b5c33f9d14245788527a7a7",
-  "klt_required_commands": ["drc"],
-  "klt_last_verified_commit": "ae519b7923a1cc057b5c33f9d14245788527a7a7",
+  "klt_install": "git+https://github.com/2AMLogic/klayout-tools@7ccd868794371c038f08a74a40a7c06de809e774",
+  "klt_required_commands": ["drc", "extract", "lvs", "socket-check"],
+  "klt_last_verified_commit": "7ccd868794371c038f08a74a40a7c06de809e774",
   "klayout_package_min": "0.30"
 }

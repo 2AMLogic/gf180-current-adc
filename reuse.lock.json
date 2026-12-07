@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "record": "spec/decision-records/DR-0003-reuse.md",
+  "imports": [
+    {
+      "from": "2AMLogic/gf180-comparator",
+      "commit": "cc289f9b5237be377ef2224008f7a524d99616d4",
+      "mode": "vendored",
+      "note": "Adopted per DR-0003 section 3. Schematic netlist design/comparator.spice (.subckt comparator_dut, 29 devices: 27 MOS + 2 ppolyf_u_1k 1u x 120u load resistors) is vendored byte-for-byte. Upstream layout/comparator.gds (sha256 d668ccb543c4ec6482ee78fb00805a7472955944fce07022c505e78eeec6b8ed, generated under klt 0.5.0 at 326.10 x 88.20 um on dbu=0.0005) reports 28 DRC violations on current klt gf180mcu deck (contact.width.1 x8, poly2.enclosing.sab.1 x4, sab.separation.contact.1 x4, comp.tap_distance.psub.lv.1 x12) and exceeds 300 um width; layout/gen_current_adc.py therefore draws the exact 29-device comparator_dut subcell on the 5 nm GF180MCU grid (dbu=0.001) inside 224 x 196 um and verifies 0 DRC violations and 100% LVS match against this unmodified vendored netlist.",
+      "files": [
+        {
+          "upstream": "design/comparator.spice",
+          "local": "design/vendor/comparator.spice",
+          "sha256": "0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a"
+        }
+      ]
+    },
+    {
+      "from": "2AMLogic/gf180-sar-adc",
+      "commit": "c7f03db721c45cc8a6f89f9cd6e0922dd361be89",
+      "mode": "pattern",
+      "note": "Digital pattern reference per CLAUDE.md and DR-0003 section 5: synchronous FSM + output register in rtl/ verified by cocotb/Icarus testbench with mutation control.",
+      "files": []
+    }
+  ],
+  "in_tree": [
+    {
+      "block": "current_adc_amp",
+      "sibling": "2AMLogic/gf180-opamp",
+      "sibling_commit": "87676896cc25dbcd3a727985a0dadba9c03ac1e2",
+      "decision": "spec/decision-records/DR-0003-reuse.md",
+      "status": "kept",
+      "reason": "gf180-opamp NMOS input common-mode floor (1.185 V measured) does not reach Row 7 / antifuse bit-line read bias vbias = 0.9 V to 1.1 V; PMOS-input two-stage Miller-compensated integrating amplifier designed in-tree per DR-0003 sections 2 and 4."
+    }
+  ]
+}
