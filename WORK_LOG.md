@@ -12,6 +12,9 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ### 2026-12-07
 
+- **PR #10**: docs: ratify the target specification with topology, range/floor and reuse records
+- **Issue #2** (closed): Ratify the target spec
+- **Issue #12** (closed): Shared-instrument interface: input mux, ranges for every block, readout through the shared counter
 - **PR #14**: docs: propose DR-0004 die interface with per-user current coverage
 
 ### 2026-12-05
