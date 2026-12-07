@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// Mixed-signal verification harness for `current_adc_ctrl`, `current_adc_aux_regs`,
+// Mixed-signal verification harness for `current_adc_ctrl`
 // and a SPICE-calibrated real-number behavioral model of `current_adc_macro`
 // (C_R1 = 0.7706 pF, C_R2 = 7.7058 pF, V_trip = VDD/2, I_floor = 0.4 pA, plus
 // `comparator_dut`'s true StrongARM + NOR SR latch memory).
@@ -95,19 +95,6 @@ module tb_current_adc (
     output wire        f_out,
     output wire        busy,
 
-    // Run-3 `CS_N_AUX` peripheral wrapper stimulus/outputs
-    input  wire  [6:0] reg_addr,
-    input  wire  [7:0] reg_wdata,
-    input  wire        reg_we,
-    output wire  [7:0] reg_rdata,
-    output wire        aux_f_out,
-    output wire        aux_done,
-    output wire        aux_ovf,
-    output wire [14:0] aux_count,
-
-    // Select which controller drives the shared analog macro (`0` = direct, `1` = aux_regs)
-    input  wire        use_aux_bus,
-
     // Scaled integer analog stimulus from cocotb:
     //   `i_in_fa`  : input current in femtoamperes (e.g., 1_250_000 = 1.25 nA)
     //   `vbias_mv` : vbias in millivolts (default 1000 = 1.000 V)
@@ -124,7 +111,6 @@ module tb_current_adc (
 );
 
     wire direct_rst_sw, direct_range_r2, direct_comp_clk;
-    wire aux_rst_sw, aux_range_r2, aux_comp_clk;
     wire comp_out, comp_outb;
 
     current_adc_ctrl #(
@@ -146,30 +132,10 @@ module tb_current_adc (
         .comp_outb (comp_outb)
     );
 
-    current_adc_aux_regs #(
-        .RESET_CYCLES (16)
-    ) i_aux_regs (
-        .clk       (clk),
-        .rst_n     (rst_n),
-        .addr      (reg_addr),
-        .wdata     (reg_wdata),
-        .we        (reg_we),
-        .rdata     (reg_rdata),
-        .f_out     (aux_f_out),
-        .done      (aux_done),
-        .ovf       (aux_ovf),
-        .count     (aux_count),
-        .rst_sw    (aux_rst_sw),
-        .range_r2  (aux_range_r2),
-        .comp_clk  (aux_comp_clk),
-        .comp_out  (comp_out),
-        .comp_outb (comp_outb)
-    );
-
-    wire macro_rst_sw   = use_aux_bus ? aux_rst_sw   : direct_rst_sw;
-    wire macro_range_r2 = use_aux_bus ? aux_range_r2 : direct_range_r2;
-    wire macro_comp_clk = use_aux_bus ? aux_comp_clk : direct_comp_clk;
-    wire active_f_out   = use_aux_bus ? aux_f_out    : f_out;
+    wire macro_rst_sw   = direct_rst_sw;
+    wire macro_range_r2 = direct_range_r2;
+    wire macro_comp_clk = direct_comp_clk;
+    wire active_f_out   = f_out;
 
     real i_in_amps, vbias_v, vdd_v, i_leak_amps, v_amp_out;
     always @(*) begin

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Cocotb + Icarus Verilog verification suite for `current_adc_ctrl` & `current_adc_aux_regs`.
+"""Cocotb + Icarus Verilog verification suite for `current_adc_ctrl`.
 
 Verifies:
   1. Reset & idle invariants (`rst_sw == 1`, `done == 0`, `ovf == 0`, `f_out == 0`).
   2. R1 (`range = 2'b00`, 0.7706 pF, 2 MHz `/10` strobe) calibrated conversions across
      top-of-range (10 nA), reference (3 nA), antifuse programmed read (1.25 nA), and
-     range bottom (100 pA), asserting calibrated error < 1.5% (spec Row 4 <= 5%) and
+     range bottom (100 pA), asserting calibrated error < 1.5% (spec Row 4 is DRAFT; <= 5% candidate) and
      exact `f_out` pulse count == `count` (DR-0004 s.2.2).
   3. R2 (`range = 2'b01`, 7.7058 pF, 20 MHz `/1` strobe) calibrated conversions across
      top-of-range (1 uA), reference (300 nA), and mid-low (50 nA), asserting calibrated
@@ -18,10 +18,9 @@ Verifies:
   6. Output-hold & rising-edge `start` semantics (`done/ovf/count` hold across idle clocks;
      holding `start == 1` never re-triggers; comparator SR latch from prior trip is cleared
      during `RESET`).
-  7. Run-3 `CS_N_AUX` (`current_adc_aux_regs.sv`) register map (`0x00..0x04`): ID signature
-     `0xC1`, `CTRL` trigger + `RANGE`, `STATUS` live/done flags, `COUNT_LO/HI` readback,
-     and simultaneous `aux_f_out` pulse-count agreement.
-  8. Mutation negative control (`--verify-mutation`): confirms the bench fails loudly when
+  6a. Floor-leakage sensitivity (informational): the 100 pA reading is NOT a verified value; the
+     zero-input floor is unmeasured at every corner (issue #5).
+  7. Mutation negative control (`--verify-mutation`): confirms the bench fails loudly when
      the 15-bit saturation / pulse count contract is broken.
 """
 
@@ -47,10 +46,6 @@ async def reset_dut(dut, clk_period_ns: int = 50) -> None:
     dut.rst_n.value = 0
     dut.start.value = 0
     dut.range.value = 0
-    dut.reg_addr.value = 0
-    dut.reg_wdata.value = 0
-    dut.reg_we.value = 0
-    dut.use_aux_bus.value = 0
     dut.i_in_fa.value = 0
     dut.vbias_mv.value = 1000
     dut.vdd_mv.value = 3300
@@ -64,7 +59,6 @@ async def reset_dut(dut, clk_period_ns: int = 50) -> None:
 
 async def run_direct_conversion(dut, range_sel: int, i_in_fa: int, max_cycles: int = 400_000) -> tuple[int, int, int]:
     """Trigger one direct conversion and return `(count, ovf, fout_pulses)`."""
-    dut.use_aux_bus.value = 0
     dut.i_in_fa.value = i_in_fa
     dut.range.value = range_sel
     dut.clr_pulse_cnt.value = 1
@@ -130,11 +124,31 @@ async def test_r1_calibrated_conversions_and_fout_pulses(dut) -> None:
     err_af_pct = abs(i_af_cal / 1.25 - 1.0) * 100.0
     assert err_af_pct < 1.0, f"R1 1.25nA calibrated error {err_af_pct:.2f}% >= 1.0%"
 
-    # Bottom of R1: 100 pA (100_000 fA) -> ~10,000 counts (<= 105,000 clk cycles = 5.25 ms << 20 ms!)
+    # Range bottom (100 pA): DIGITAL CONTRACT ONLY. The zero-input floor is not measured at
+    # any corner yet (issue #5), so no accuracy or value claim is made at 100 pA here: only
+    # that the conversion completes without overflow and f_out pulses == count. The count is
+    # logged for information; it depends on the assumed leakage and is NOT evidence.
     n_bot, ovf_bot, p_bot = await run_direct_conversion(dut, 0b00, 100_000, max_cycles=130_000)
     assert ovf_bot == 0
     assert p_bot == n_bot
-    assert 9_800 <= n_bot <= 10_200, f"Unexpected R1 100pA count {n_bot}"
+    dut._log.info(f"R1 100pA count={n_bot} at assumed ileak=0.4pA: UNVERIFIED pending #5 (floor)")
+
+
+@cocotb.test()
+async def test_floor_leakage_sensitivity_is_not_hidden(dut) -> None:
+    """Informational: a 100 pA input reads off-nominal once leakage reaches the spec's floor
+    candidates (DRAFT Rows 5/6), so no 100 pA value may be reported before #5 measures the floor."""
+    nominal = 10_000  # 100 pA ideal counts on R1
+    results = {}
+    for ileak_fa in (400, 1_110, 10_000, 50_000):
+        await reset_dut(dut)
+        dut.ileak_fa.value = ileak_fa
+        n, ovf, p = await run_direct_conversion(dut, 0b00, 100_000, max_cycles=400_000)
+        assert p == n
+        results[ileak_fa] = (n, ovf)
+        dut._log.info(f"ileak={ileak_fa/1000:.2f}pA -> 100pA count={n} ovf={ovf}")
+    # Reading shifts monotonically with leakage; at 50 pA it is far from nominal.
+    assert results[50_000][0] < 0.8 * nominal, "expected leakage-dominated shift at 50 pA"
 
 
 @cocotb.test()
@@ -147,13 +161,15 @@ async def test_r2_and_reserved_r3_encodings(dut) -> None:
     assert ovf_ref == 0
     assert p_ref == n_ref, f"R2 300nA f_out pulses {p_ref} != count {n_ref}"
 
-    # Top of R2: 1.0 uA (1_000_000_000 fA) -> ~104 counts (includes deterministic 2-FF comp_out sync;
-    # spec Row 4 requires <= 5.0% worst-case calibrated error across 100:1 range)
+    # Top of R2: 1.0 uA (1_000_000_000 fA) -> ~101 counts. The 2-FF comp_out sync latency is
+    # cancelled by R2_HEADSTART in the RTL (additive error, not removable by calibration).
     n_top, ovf_top, p_top = await run_direct_conversion(dut, 0b01, 1_000_000_000)
     assert ovf_top == 0
     assert p_top == n_top, f"R2 1uA f_out pulses {p_top} != count {n_top}"
     i_top_cal = 0.300 * n_ref / n_top
-    assert abs(i_top_cal / 1.0 - 1.0) * 100.0 < 3.0
+    err_r2_top = abs(i_top_cal / 1.0 - 1.0) * 100.0
+    dut._log.info(f"R2 counts ref300nA={n_ref} top1uA={n_top} cal_err={err_r2_top:.2f}%")
+    assert err_r2_top < 1.5, f"R2 1uA calibrated error {err_r2_top:.2f}% >= 1.5%"
 
     # 50 nA on R2 -> ~2003 counts
     n_50n, ovf_50n, p_50n = await run_direct_conversion(dut, 0b01, 50_000_000)
@@ -179,71 +195,10 @@ async def test_below_floor_saturation_and_32768_pulse_ceiling(dut) -> None:
     assert pulses == 32_768, f"DR-0004 s.2.2 requires 32768 pulses on overflow, got {pulses}"
 
 
-@cocotb.test()
-async def test_run3_cs_n_aux_register_interface(dut) -> None:
-    """Verify `current_adc_aux_regs.sv` (`CS_N_AUX` 0x30..0x34 byte-register bus) end-to-end."""
-    await reset_dut(dut)
-    dut.use_aux_bus.value = 1
-    dut.i_in_fa.value = 250_000_000  # 250 nA on R2 -> ~401 counts
-
-    async def aux_read(offset: int) -> int:
-        dut.reg_addr.value = 0x30 | (offset & 0x0F)
-        dut.reg_we.value = 0
-        await RisingEdge(dut.clk)
-        return int(dut.reg_rdata.value)
-
-    async def aux_write(offset: int, val: int) -> None:
-        dut.reg_addr.value = 0x30 | (offset & 0x0F)
-        dut.reg_wdata.value = val & 0xFF
-        dut.reg_we.value = 1
-        await RisingEdge(dut.clk)
-        dut.reg_we.value = 0
-
-    # Check peripheral ID = 0xC1
-    assert await aux_read(0x04) == 0xC1
-
-    # Clear pulse probe and kick R2 (`RANGE=2'b01`, `START=1` -> `8'b0000_0011` = `0x03`)
-    dut.clr_pulse_cnt.value = 1
-    await RisingEdge(dut.clk)
-    dut.clr_pulse_cnt.value = 0
-    await aux_write(0x00, 0x03)
-
-    # CTRL[0] self-clears while RANGE[1:0] reads back `2'b01` (`0x02`)
-    await RisingEdge(dut.clk)
-    assert await aux_read(0x00) == 0x02
-
-    # Mid-conversion CTRL write while `busy == 1` must be ignored so CTRL readback never diverges
-    st_live = await aux_read(0x01)
-    assert (st_live & 0x04) != 0, f"Expected busy==1 during conversion, got STATUS=0x{st_live:02x}"
-    await aux_write(0x00, 0x00)  # attempt to overwrite RANGE=00 while busy
-    assert await aux_read(0x00) == 0x02, "CTRL range_q mutated while busy == 1!"
-
-    # Poll STATUS[0] (`done`)
-    for _ in range(2_000):
-        st = await aux_read(0x01)
-        if st & 0x01:
-            break
-    else:
-        raise AssertionError("AUX conversion did not complete within 2000 cycles")
-
-    lo = await aux_read(0x02)
-    hi = await aux_read(0x03)
-    reg_ovf = (hi >> 7) & 0x01
-    reg_cnt = ((hi & 0x7F) << 8) | lo
-    await ClockCycles(dut.clk, 3)
-    pulses = int(dut.fout_pulse_cnt.value)
-
-    assert reg_ovf == 0
-    assert reg_cnt == int(dut.aux_count.value)
-    assert pulses == reg_cnt, f"AUX f_out pulses {pulses} != register count {reg_cnt}"
-    assert 385 <= reg_cnt <= 415, f"Unexpected 250 nA R2 count {reg_cnt}"
-
-
 def run_regression(*, mutate: bool = False) -> None:
     from cocotb_tools.runner import get_runner
 
     rtl_ctrl = REPO_ROOT / "rtl" / "current_adc_ctrl.sv"
-    rtl_aux = REPO_ROOT / "rtl" / "current_adc_aux_regs.sv"
     tb_sv = HERE / "tb_current_adc.sv"
 
     with tempfile.TemporaryDirectory() as td:
@@ -262,7 +217,7 @@ def run_regression(*, mutate: bool = False) -> None:
 
         runner = get_runner("icarus")
         runner.build(
-            sources=[ctrl_src, rtl_aux, tb_sv],
+            sources=[ctrl_src, tb_sv],
             hdl_toplevel="tb_current_adc",
             build_dir=build_dir,
             build_args=["-g2012"],

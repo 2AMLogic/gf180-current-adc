@@ -11,8 +11,8 @@ Checks:
   6. `klt lvs --deck gf180mcu` == `match` (`0` errors, `80/80` devices, `9/9` anchored pins, `L/W/R/A/P` verified)
      -> writes repo-relative `layout/reports/current_adc_macro.lvs.json`.
   7. Two LVS fault-injection negative controls (open on `v_trip`, short between `i_in` and `VSS`) == `mismatch`.
-  8. `iverilog -g2012 -DUSE_POWER_PINS` structural integration compile of `rtl/current_adc_ctrl.sv`,
-     `rtl/current_adc_aux_regs.sv`, and `layout/build/current_adc_macro.v`.
+  8. `iverilog -g2012 -DUSE_POWER_PINS` structural integration compile of `rtl/current_adc_ctrl.sv`
+     and `layout/build/current_adc_macro.v`.
 """
 
 from __future__ import annotations
@@ -240,13 +240,13 @@ def check_views_and_rtl(klt_bin: str) -> None:
 module top_chk (
     inout wire VDD, inout wire VSS,
     input wire clk, input wire rst_n,
-    input wire [6:0] addr, input wire [7:0] wdata, input wire we, output wire [7:0] rdata,
+    input wire start, input wire [1:0] range, output wire busy,
     output wire f_out, inout wire i_in, input wire vbias
 );
     wire rst_sw, range_r2, comp_clk, comp_out, comp_outb, done, ovf;
     wire [14:0] count;
-    current_adc_aux_regs u_regs (
-        .clk(clk), .rst_n(rst_n), .addr(addr), .wdata(wdata), .we(we), .rdata(rdata),
+    current_adc_ctrl u_ctrl (
+        .clk(clk), .rst_n(rst_n), .start(start), .range(range), .busy(busy),
         .f_out(f_out), .done(done), .ovf(ovf), .count(count),
         .rst_sw(rst_sw), .range_r2(range_r2), .comp_clk(comp_clk),
         .comp_out(comp_out), .comp_outb(comp_outb)
@@ -269,7 +269,6 @@ endmodule
                     "-o",
                     str(out_vvp),
                     str(REPO_ROOT / "rtl" / "current_adc_ctrl.sv"),
-                    str(REPO_ROOT / "rtl" / "current_adc_aux_regs.sv"),
                     str(BUILD_DIR / f"{gen.MACRO}.v"),
                     str(wrapper),
                 ],

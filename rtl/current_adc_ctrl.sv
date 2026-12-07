@@ -31,7 +31,16 @@
 `default_nettype none
 
 module current_adc_ctrl #(
-    parameter int unsigned RESET_CYCLES = 16  // >= 8 cycles recommended (>= 0.8 us @ 20 MHz)
+    parameter int unsigned RESET_CYCLES = 16,  // >= 8 cycles recommended (>= 0.8 us @ 20 MHz)
+    // R2 only (count clock == `clk`): the integrator is released this many `clk` cycles
+    // BEFORE the first count pulse. The trip decision reaches the FSM through the comparator
+    // clocking edge plus the 2-FF synchronizer (`comp_meta_q`, `comp_sync_q`), a fixed
+    // 3-pulse latency during which `f_out`/`count` keep running. Starting the integrator
+    // early cancels that latency in `count` while keeping `f_out` pulses == `count`
+    // (DR-0004 s.2.2). An additive error is not removed by single-point calibration, so it
+    // must be removed here, not widened in the bench. Must be >= 1. R1 is unaffected
+    // (decision is sampled at the end of its /10 period).
+    parameter int unsigned R2_HEADSTART = 3
 ) (
     input  wire        clk,
     input  wire        rst_n,
@@ -154,7 +163,7 @@ module current_adc_ctrl #(
                         rst_sw         <= 1'b0;
                         div_cnt        <= 4'd0;
                         r1_pulse_q     <= 1'b0;
-                        r2_active_q    <= range_r2;
+                        r2_active_q    <= 1'b0;  // R2 pulses start after R2_HEADSTART cycles
                         state          <= ST_INTEGRATE;
                     end else begin
                         rst_cnt <= rst_cnt - 8'd1;
@@ -164,7 +173,11 @@ module current_adc_ctrl #(
                 ST_INTEGRATE: begin
                     rst_comp_clr_q <= 1'b0;
 
-                    if (range_r2) begin
+                    if (range_r2 && !r2_active_q) begin
+                        // R2 head start: integrator is running, count clock not yet started
+                        div_cnt <= div_cnt + 4'd1;
+                        if (div_cnt == 4'(R2_HEADSTART - 1)) r2_active_q <= 1'b1;
+                    end else if (range_r2) begin
                         // /1 count clock: one `r2_pulse` just completed during `clk == 0`
                         if (count == 15'd32767) begin
                             // 32,768-th count clock reached without an earlier trip:
