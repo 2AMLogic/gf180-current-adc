@@ -39,7 +39,7 @@ says why.
 5. Accuracy after calibration is ±5 % of reading for inputs at least 100x the
    floor at the operating temperature (the bound at 27 °C), subject to the open
    items of §6.1; below that to the range bottom a reading is valid to ± the floor
-   bound. Accuracy before calibration, at `vbias` = 1.0 V and the nominal clock, is +62 % / −32 % of reading over the supply range on R3 (open on the uncomputed offset and divider allowances of §6.3).
+   bound. Accuracy before calibration, at `vbias` = 1.0 V and the nominal clock, is +67 % / −34 % of reading over the supply range on R3 (open on the uncomputed offset, trip-divider and divider allowances of §6.3).
 
 ## 2. Floor
 
@@ -153,8 +153,12 @@ fitted between 1 pA and 1 nA: **typical (committed in `sim/switch-leakage/typica
   1 aA to 3 aA, and at 125 °C **0.190 pA** for 0.75 µm² and 3.5 µm perimeter (this
   record's own share of the input node, below) and **0.531 pA** for 3 µm² and
   7 µm. The ratio, 2.8x for 4x the area and 2x the perimeter, is the two terms
-  acting together. The 0.190 pA is 2.5e-13 A/µm², the same order as the
-  physics estimate below. It supersedes the earlier reading of this section,
+  acting together. The 0.190 pA is 2.5e-13 A/µm². It is **not** the physics estimate
+  below under another name, and the two add (§2.5): `jss` and `jsws` under `njs`
+  and `xtis` are a diffusion saturation current, which scales with n_i² (the
+  committed values rise 2.0e5 from 27 °C to 125 °C), and the estimate below is
+  generation in the depletion region, which scales with n_i (about 500x over the
+  same span). It supersedes the earlier reading of this section,
   which said the model carried no usable junction leakage: that was true of the
   zero-area deck, not of the model.
 - **Junction leakage, physics estimate, not device data.** The reverse current of
@@ -209,14 +213,14 @@ ESD and routing leakage are outside it.
 | Term | Prediction |
 |---|---|
 | Model with junction areas passed (§2.3): three NMOS off switches at 0.19 pA each (0.75 µm², 3.5 µm; 0.53 pA each at 3 µm², 7 µm), the PMOS divider output at 0.62 pA (ff, 1 µm wide, areas as the first set; about 0.6 pA per µm of width, open until issue #3 sizes it, §3), the capacitor at 5 fA | **1.2 pA** (2.2 pA at the larger NMOS areas) |
-| Junction leakage, physics estimate (the same mechanism as the model's junction term above, so not added to it) | 0.3 pA to 30 pA (lifetime 1 µs to 10 ns) |
+| Junction leakage, physics estimate (depletion-region generation: a different mechanism from the model's diffusion term above, so it **adds** to it, §2.3) | 0.3 pA to 30 pA (lifetime 1 µs to 10 ns) |
 | Amplifier input bias current, as allowed by [DR-0003](DR-0003-reuse.md) §4 | up to 10 pA (allowance, not computed) |
-| **Predicted floor** | **about 1 pA to 30 pA from the terms above; 11 pA to 40 pA with the amplifier allowance** |
+| **Predicted floor** | **about 1.5 pA to 31 pA from the terms above (model 1.2 pA plus generation 0.3 pA to 30 pA; 2.5 pA to 32 pA at the larger NMOS areas); 12 pA to 41 pA with the amplifier allowance (42 pA at the larger areas)** |
 
 The model-only terms rise from under 0.01 pA at 27 °C (junction areas passed) to
-1.2 pA to 2.2 pA at 125 °C, more than 100x, and the junction estimate (0.3 pA to
+1.2 pA to 2.2 pA at 125 °C, more than 100x, and the generation estimate (0.3 pA to
 30 pA) is about 500x its 27 °C value at the same lifetime (0.0006 pA to 0.06 pA). Including the amplifier allowance, the floor goes from 1.05 pA to
-11 pA to 40 pA, 10x to 38x. What that means for the range:
+12 pA to 41 pA, 11x to 39x. What that means for the range:
 
 - **The whole range stays in its ±5 % claim if the floor is under 1 pA**, which
   is 100x below the 100 pA range bottom.
@@ -226,14 +230,16 @@ The model-only terms rise from under 0.01 pA at 27 °C (junction areas passed) t
   programmed read current, at least 1.25 nA at every corner, is then reported to
   ±30 pA (2.4 %). Its unprogrammed cells read "below floor" only if their
 current, up to 32 pA through the sneak path, is under the zero-input reading:
-a 32 pA input is above both 30 pA and the 30.5 pA overflow guard on R1, so it
+a 32 pA input is above both 30 pA and the nominal-`K_r` 30.5 pA overflow guard on R1
+(not the high-`K` guard, 33.6 pA to 49 pA, §2.6), so at nominal `K_r` it
 reports a count above 10,000 with `ovf` low, out of range and carrying no claim
-(`target-spec.md` §5). With the predicted floor up to 40 pA that case is not
+(`target-spec.md` §5). With the predicted floor up to 41 pA that case is not
 shown.
 - **Above about 30 pA the block no longer reports zero input as below floor by
   itself** (§2.6). The user's zero-input reading then decides. With the amplifier
-  allowance the predicted floor is 11 pA to 40 pA, so its upper end is past the
-  30.5 pA overflow guard and past the 12.5 pA the first consumer needs at 125 °C:
+  allowance the predicted floor is 12 pA to 41 pA, so its upper end is past the
+  nominal-`K_r` 30.5 pA overflow guard (at the high-`K` corner the guard is 44 pA to
+  49 pA, §2.6, and a zero input may then overflow) and past the 12.5 pA the first consumer needs at 125 °C:
   that consumer's 125 °C case is **not shown**, and the amplifier's 125 °C input
   current row is the term to tighten in issue #3.
 
@@ -258,10 +264,20 @@ make that mechanical:
    floor. The bound and the counter width are tied: widening the counter past 15
    bits would need the floor bound to fall below `K_1 / 2^N` as well. **At
    worst-case `K`:** 30.5 pA is the nominal-`K_r` figure. At the low-`K` corner
-   of §6.3 (`K_actual / K_nom` of 0.6455 at `vbias` = 1.0 V, 0.507 at 1.1 V) the
-   overflow level falls to 19.7 pA and 15.5 pA, so the margin of the 10 pA bound
-   over it is 2.0x and 1.5x at those corners, not the 3x of nominal `K_r`. The
+   of §6.3 (`K_actual / K_nom` of 0.6249 at `vbias` = 1.0 V, 0.4865 at 1.1 V) the
+   overflow level falls to 19.1 pA and 14.8 pA, so the margin of the 10 pA bound
+   over it is 1.9x and 1.5x at those corners, not the 3x of nominal `K_r`. The
    guarantee still holds there; it holds by 1.5x at worst.
+   **At high `K`:** the overflow level is `K_actual / 2^15`, so it rises where
+   `K_actual` does. `mimcap_ss` alone (1.10) puts R1's level at 33.6 pA; at a fixed 3.3 V
+   with the offsets and a +1 % trip ratio adding swing (§6.3) it is 35 pA; over the supply
+   range, at 3.63 V, `K_actual / K_nom` is 1.442 and the level 44 pA at `vbias` = 1.0 V,
+   and 1.611 and 49 pA at 0.9 V (the low end of the consumer's read rail). On R2 and R3
+   the levels scale by 100x and 10,000x. An input of 32 pA, the first consumer's sneak
+   path, is **under** the level at those corners, so there it reports `ovf` high (a
+   below-floor result, no value), not a count above 10,000 with `ovf` low; it is a
+   count above 10,000 with `ovf` low only at corners where the level is under 32 pA.
+   The 10 pA bound's guarantee only improves at high `K`.
    This holds at 27 °C only: at 125 °C the floor can exceed 30.5 pA (§2.5), and
    a zero input then trips the comparator with `ovf` low.
 2. **The user treats any count at or above the zero-input count for the same
@@ -357,7 +373,9 @@ shown.
 
 **Counter width against clock against conversion time against range.** The
 largest in-range count is 10,000, which needs 14 bits. A 15-bit counter gives
-3.3x of headroom over it and saturates at 32,767 (2¹⁵ − 1) on the 32,768th count clock, where the overflow flag asserts: after 16.4 ms on the
+3.3x of headroom over it at nominal `K_r` (2.3x at the high-`K` corner of §2.6 with
+`vbias` = 1.0 V, where the count at 100 pA is 14,420; 2.0x at `vbias` = 0.9 V, 16,110)
+and saturates at 32,767 (2¹⁵ − 1) on the 32,768th count clock, where the overflow flag asserts: after 16.4 ms on the
 2 MHz clock, 1.6 ms on the 20 MHz clock. Both are inside the 20 ms row, so the
 row covers overflow as well as readings. The draft's 24 bits at 20 MHz saturate
 after 0.84 s, 42x the row; no conversion can last that long, so 9 bits of the
@@ -445,20 +463,21 @@ the table); `I_ref` at least 100x the floor, as the unknown is.
 ratio gives `I_ref x N_ref / N = I_ref (I_u + I_f) / (I_ref + I_f)`, and its
 relative error is `I_f (I_ref − I_u) / (I_u (I_ref + I_f))`, of magnitude under
 `I_f` / min(`I_u`, `I_ref`). At 27 °C with the 10 pA bound and both currents at 1 nA or
-more that is under 1 %, inside the term below. At 125 °C with a 40 pA floor, `I_ref` at 1/10 of the
+more that is under 1 %, inside the term below. At 125 °C with a 41 pA floor, `I_ref` at 1/10 of the
 top of R1 (1 nA) and the unknown at the top (10 nA) it is −3.5 %, taking the R1 budget to about 7 %
 at nominal supply and `K_r`; the condition on `I_ref` above excludes it, and the
 125 °C claim stays open until issue #5 measures the floor.
 
 | Term | R1, R2 | R3 | Basis |
 |---|---|---|---|
-| Floor added to the reading | 1.0 % | 1.0 % | For an input and a reference at least 100x the floor bound: 1 nA at 27 °C. At 125 °C the predicted floor, 11 pA to 40 pA (§2.5), is 1.1 % to 4.0 % of 1 nA; there the claim starts at 100x the measured floor |
+| Floor added to the reading | 1.0 % | 1.0 % | For an input and a reference at least 100x the floor bound: 1 nA at 27 °C. At 125 °C the predicted floor, 12 pA to 41 pA (§2.5), is 1.2 % to 4.1 % of 1 nA; there the claim starts at 100x the measured floor |
 | Quantization: 1 LSB of `N` at 100 counts, 1 LSB of `N_ref` at 200 counts (1 % + 0.5 %) | 1.5 % | 1.5 % | Nominal `K_r`; see the note after the table |
 | Drift between the two readings: supply within 0.1 % (0.25 %), comparator offset (0.58 %), amplifier offset drift of 3 mV (0.46 %) | 1.3 % | 1.3 % | §6.2 |
 | Divider ratio change across the range | none | 0.7 % | §3 |
 | Charge injected by the reset switch, variation between readings | 0.5 % | 0.5 % | Not computed; issue #3 |
 | Loop velocity error, not cancelled: it is proportional to the current (2.1 mV at the top of R2 and R3, 0.21 mV on R1, §5), so it differs between the reference and the unknown and shifts the effective swing by up to 2.1 mV / 0.65 V | 0.03 % (R1), 0.32 % (R2) | 0.32 % | §5. Bound: unknown at the top of the range |
-| **Total** | **4.3 % (R1), 4.6 % (R2)** | **5.3 %** | R3 is over ±5 %: not shown |
+| Noise, not cancelled between the two readings: amplifier 0.09 % rms of the swing (noise gain 3) and comparator 0.02 % rms, combined in quadrature, two independent readings, 3σ: 3 x √2 x √(0.09² + 0.02²) | 0.4 % | 0.4 % | [DR-0003](DR-0003-reuse.md) §3, §4. 0.47 % if the two sources are added linearly. Taken at nominal swing, so a lower bound at the low-`K` corner |
+| **Total** | **4.7 % (R1), 5.0 % (R2)** | **5.7 %** | R2 reaches ±5 % (5.1 % with the linear noise sum) and R3 is over it: neither is shown inside it. An earlier revision of this table carried no noise term and read 4.3 %, 4.6 % and 5.3 % |
 
 A zero-input reading cannot be used to remove the floor at 27 °C: the floor
 bound, 10 pA, is under the counter's overflow level on every range (§2.6), so
@@ -469,17 +488,18 @@ level (125 °C, §2.5) a finite `N_0` exists and the subtraction of
 from both readings.
 
 **Corner `K_r` quantization.** The table is at nominal `K_r`, where `N_top` is
-100. By §6.3's factors `K_actual / K_nom` falls to 0.6455 (R1, R2) and 0.6261
-(R3) at `vbias` = 1.0 V, and to 0.507 at `vbias` = 1.1 V (swing 0.3662 V), so on
-the §4 setting `N_top` is about 65, 63 and 51, and 1 LSB at the top is 1.55 %,
-1.60 % and 1.97 %. The quantization term (1 LSB of `N` plus 1 LSB of `N_ref` at
-twice the count) becomes 2.3 % (R1, R2), 2.4 % (R3) and 3.0 % (`vbias` = 1.1 V),
-and the totals about 5.2 % (R1), 5.4 % (R2), 6.2 % (R3) at `vbias` = 1.0 V.
+100. By §6.3's factors `K_actual / K_nom` falls to 0.6249 (R1, R2) and 0.6062
+(R3) at `vbias` = 1.0 V, and to 0.4865 at `vbias` = 1.1 V (swing 0.3514 V), so on
+the §4 setting `N_top` is about 62, 61 and 49, and 1 LSB at the top is 1.60 %,
+1.65 % and 2.05 %. The quantization term (1 LSB of `N` plus 1 LSB of `N_ref` at
+twice the count) becomes 2.4 % (R1, R2), 2.5 % (R3) and 3.1 % (`vbias` = 1.1 V),
+and the totals about 5.6 % (R1), 5.9 % (R2), 6.7 % (R3) at `vbias` = 1.0 V
+(with the 0.4 % noise term at nominal swing, so lower bounds).
 The ±5 % claim at the low-`K` corner is therefore **not shown**. Issue #3
 either sizes the capacitor so `N_top` is at least 100 at that corner (the §4
-counts, times and capacitor area then grow by 1.55x to 2x — taking
+counts, times and capacitor area then grow by 1.6x to 2.1x — taking
 [DR-0003](DR-0003-reuse.md) §6's 0.0043 mm² capacitor line to
-0.0067 mm²–0.0086 mm² and its 0.0499 mm² total to 0.0523 mm²–0.0542 mm², past
+0.0069 mm²–0.0088 mm² and its 0.0499 mm² total to 0.0525 mm²–0.0544 mm², past
 row 13's 0.05 mm² even before the divider — and the overflow level of §2.6 rises
 with them), or records a decision on rows 3 and 4. No bound is changed here.
 
@@ -518,26 +538,28 @@ swing is `vdd / 2 − vbias`, so 1.1 V alone changes it by −15.4 % (a reading
 | Factor of `K_actual / K_nom` | R1, R2 | R3 | Basis |
 |---|---|---|---|
 | Integration capacitor | 0.90 to 1.10 | 0.90 to 1.10 | PDK `mimcap_ff` 0.90, `mimcap_ss` 1.10 for `cap_mim_2f0ff` |
-| Swing: `(vdd / 2 − 1.0 V ∓ 18.8 mV) / 0.65 V`, over 3.3 V ± 10 % | 0.717 to 1.283 | same | Trip point is half the supply; 18.8 mV is the 15 mV amplifier offset allowance (not computed) plus the 3.8 mV (3σ) comparator offset, each taken in the worst direction |
+| Swing: `(vdd / 2 x (1 ± 0.01) − 1.0 V ∓ 18.8 mV) / 0.65 V`, over 3.3 V ± 10 % | 0.694 to 1.311 | same | Trip point is half the supply, through the divider of [DR-0003](DR-0003-reuse.md) §1; 18.8 mV is the 15 mV amplifier offset allowance (not computed) plus the 3.8 mV (3σ) comparator offset, each taken in the worst direction. **±1 % is the trip divider's ratio error, an allowance:** no requirement row bounds that divider, which this block designs. 1 % of ratio is 16.5 mV at 3.3 V, 2.5 % of the swing, the size of the offset allowances above. Issue #3 either adds a row for it or records the value it achieves |
 | Quantization | 0.99 to 1.01 | 0.99 to 1.01 | 1 count at 100 |
 | Divider ratio | 1 | 0.97 to 1.03 | §3: mismatch and lithography; not computed |
 
 The reading is high when `K_actual` is smallest (`mimcap_ff`, `vdd` = 2.97 V,
-offsets reducing the swing to 0.4662 V) and low when it is largest.
+offsets and a −1 % trip ratio reducing the swing to 0.4514 V) and low when it is largest.
 
 | Bound on `I / I_true − 1` | R1, R2 | R3 | Table |
 |---|---|---|---|
-| Full supply range, high | +56.5 % | +61.3 % | `1 / (0.90 x 0.4662 / 0.65 x 0.99 [x 0.97]) − 1` |
-| Full supply range, low | −29.8 % | −31.9 % | `1 / (1.10 x 0.8338 / 0.65 x 1.01 [x 1.03]) − 1` |
-| Fixed nominal 3.3 V, high | +15.6 % | +19.2 % | swing 0.6312 V |
-| Fixed nominal 3.3 V, low | −12.5 % | −15.1 % | swing 0.6688 V |
+| Full supply range, high | +61.6 % | +66.6 % | `1 / (0.90 x 0.4514 / 0.65 x 0.99 [x 0.97]) − 1` |
+| Full supply range, low | −31.3 % | −33.4 % | `1 / (1.10 x 0.8520 / 0.65 x 1.01 [x 1.03]) − 1` |
+| Fixed nominal 3.3 V, high | +18.7 % | +22.3 % | swing 0.6147 V |
+| Fixed nominal 3.3 V, low | −14.6 % | −17.2 % | swing 0.6853 V |
 
-Row 4b is these figures rounded outward: +57 % / −30 % and +62 % / −32 % over
-the supply range; +16 % / −13 % and +20 % / −16 % at nominal supply. **Row 4b is
+Row 4b is these figures rounded outward: +62 % / −32 % and +67 % / −34 % over
+the supply range; +19 % / −15 % and +23 % / −18 % at nominal supply. (The previous
+revision, without the trip-divider factor, read +57 % / −30 %, +62 % / −32 %,
++16 % / −13 % and +20 % / −16 %.) **Row 4b is
 open, not shown:** the swing factor relies on the uncomputed 15 mV amplifier
 offset allowance ([DR-0003](DR-0003-reuse.md) §4) and the comparator's 3.8 mV
 (3σ) offset recorded at 1.65 V only (165 mV from each supply extreme,
-[DR-0003](DR-0003-reuse.md) §3), and the R3 figures rely on an uncomputed ±3 %
+[DR-0003](DR-0003-reuse.md) §3), the uncomputed ±1 % trip-divider ratio, and the R3 figures rely on an uncomputed ±3 %
 divider-ratio allowance; issue #3/#5 measures those terms. An earlier draft of
 this record summed the terms linearly and stated ±40 % and ±45 % (±15 % and
 ±20 % at nominal supply); that sum understates the high side, and at `mimcap_ff`
@@ -545,8 +567,8 @@ with 2.97 V it is exceeded even with every offset at zero
 (`1 / (0.90 x 0.485 / 0.65) − 1` = +48.9 %).
 
 Before calibration the reading is a function of the supply. A user who measures
-the supply and the `vbias` pin can remove the swing row and is left with the
-capacitor, quantization and divider factors.
+the supply and the `vbias` pin can remove the supply and `vbias` parts of the swing factor and is left with the
+capacitor, quantization and divider factors and the trip divider's ratio error.
 
 ## 7. Consequences
 

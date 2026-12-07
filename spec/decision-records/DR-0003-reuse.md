@@ -139,8 +139,8 @@ budgeted for them above. The 0.05 mm² target itself is **open on two paths**:
 (1) issue #3 must show a divider that fits the 0.0083 mm² allowance; and (2)
 taking [DR-0002](DR-0002-range-and-floor.md) §6.1's first branch for rows 3 and
 4 (sizing `C` so `N_top` is at least 100 at the low-`K` corner) grows the
-capacitor line to 0.0067 mm²–0.0086 mm² and pushes the total to
-0.0523 mm²–0.0542 mm², past 0.05 mm² even before the divider is considered. Row
+capacitor line to 0.0069 mm²–0.0088 mm² and pushes the total to
+0.0525 mm²–0.0544 mm², past 0.05 mm² even before the divider is considered. Row
 13 and rows 3/4 cannot both close on that branch; issue #3 must resolve that
 coupling by recording a decision on rows 3 and 4, re-opening row 13, or
 recovering the area inside the uncomputed allowances.
