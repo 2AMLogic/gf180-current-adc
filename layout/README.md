@@ -17,7 +17,7 @@ Deterministic `klayout.db` physical layout generator (`gen_current_adc.py`) and 
 ## Committed Signoff Evidence (`layout/reports/`)
 
 - `current_adc_macro.drc.json`: `klt drc --deck gf180mcu` report (`status: "clean"`, `violation_count: 0`); `verify_current_adc.py` also runs the native Foundry KLayout `gf180mcu.drc` runset (`variant=gf180mcuD`, `decks=all,-cup`: FEOL, BEOL, Offgrid, Antenna, Density, Dummy fill = `0` violations) and asserts `0` shapes on passivation `(37, 0)`.
-- `current_adc_macro.lvs.json`: `klt lvs --deck gf180mcu` report (`status: "match"`, `error_count: 0`, `80/80` devices matched with `combine_devices: false`, `9/9` top-level pins anchored, `L/W/R/A/P` parameters compared).
+- `current_adc_macro.lvs.json`: `klt lvs --deck gf180mcu` report (`status: "match"`, `error_count: 0`, `80/80` devices matched with `combine_devices: false`, `9/9` top-level pins anchored, MOS `L/W`, resistor `R/L/W`, and MIM capacitor plate area/perimeter `A/P` compared; for `cap_mim_2f0_m4m5_noshield`, `A` and `P` are the LVS-verified physical quantities and nominal `C` follows from the Option-B `2.0 fF/µm²` density, while the `subckt-call` `C=0` placeholder parameter is excluded).
 
 ## Reproduction
 

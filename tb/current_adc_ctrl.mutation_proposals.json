@@ -1,0 +1,71 @@
+{
+  "schema": "klt.functional_verification.mutation_proposals/1",
+  "scope": [
+    "../rtl/current_adc_ctrl.sv"
+  ],
+  "proposals": [
+    {
+      "index": 1,
+      "category": "manual",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 136,
+      "original_code": "            if (start_rise) begin",
+      "mutated_code": "            if (start_rise && (state == ST_IDLE)) begin",
+      "detectability_argument": "Mid-conversion start restart disabled: start rising edge while busy==1 is ignored; killed by test_restart_during_conversion."
+    },
+    {
+      "index": 2,
+      "category": "manual",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 141,
+      "original_code": "                range_r2       <= (range != 2'b00);",
+      "mutated_code": "                range_r2       <= (range == 2'b01);",
+      "detectability_argument": "Reserved R3 encodings (10/11) fall back to R1 /10 instead of /1 with 11==10; killed by test_range_select."
+    },
+    {
+      "index": 3,
+      "category": "manual",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 189,
+      "original_code": "                        if (div_cnt == 4'(R2_HEADSTART - 1)) r2_active_q <= 1'b1;",
+      "mutated_code": "                        if (div_cnt == 4'(R2_HEADSTART)) r2_active_q <= 1'b1;",
+      "detectability_argument": "R2 head-start off by one shifts every R2 trip count by -1; killed by test_width_exact_counts (N in {1, 100, 10000, 16271, 32767})."
+    },
+    {
+      "index": 4,
+      "category": "manual",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 192,
+      "original_code": "                        if (count == 15'd32767) begin",
+      "mutated_code": "                        if (count == 15'd32766) begin",
+      "detectability_argument": "R2 overflow saturates one count clock early (32,767th instead of 32,768th) and breaks N=32767 non-overflow trip; killed by test_overflow_and_row8_ceiling and test_width_exact_counts."
+    },
+    {
+      "index": 5,
+      "category": "manual",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 204,
+      "original_code": "                            done        <= 1'b1;",
+      "mutated_code": "                            done        <= 1'b0;",
+      "detectability_argument": "done fails to rise on R2 comparator trip; killed by test_start_and_done_hold and test_width_exact_counts."
+    },
+    {
+      "index": 6,
+      "category": "manual",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 216,
+      "original_code": "                        end else if (div_cnt == 4'd9) begin",
+      "mutated_code": "                        end else if (div_cnt == 4'd8) begin",
+      "detectability_argument": "R1 divider counts /9 instead of /10; killed by test_range_select and test_overflow_and_row8_ceiling."
+    },
+    {
+      "index": 7,
+      "category": "manual",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 219,
+      "original_code": "                            if (count == 15'd32767) begin",
+      "mutated_code": "                            if (count == 15'd32766) begin",
+      "detectability_argument": "R1 overflow saturates on the 32,767th count clock instead of 32,768th; killed by test_overflow_and_row8_ceiling."
+    }
+  ]
+}

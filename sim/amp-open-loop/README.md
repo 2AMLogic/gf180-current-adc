@@ -1,0 +1,27 @@
+# Integrating amplifier open-loop AC across 7 PVT corners: fleet run record
+
+Open-loop AC gain (`dc_gain_db >= 60 dB`), unity-gain bandwidth (`gbw_hz >= 10 MHz`),
+and phase margin (`phase_margin_deg >= 60°`) of `current_adc_amp` + `current_adc_bias`
+loaded by the 10-unit `7.7 pF` Option-B MIM integration bank and `comparator_dut`
+(from `../../layout/build/current_adc_macro.spice`), run as a single `klt sim`
+batch request on the AWS batch fleet across 7 MOS/resistor/MIM PVT corners
+(`typical`, `ss`, `ff`, `fs`, `sf`; `-40 .. 125 °C`; `VDD = 2.97 .. 3.63 V`;
+`vbias = 0.9 .. 1.1 V`). Recorded results here are append-only.
+
+| Field | Value |
+|---|---|
+| Netlist | `amp-ac.spice` (includes `$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice` and `../../layout/build/current_adc_macro.spice`; AC analysis, no `.control`) |
+| Request | `amp-ac.request.json` |
+| PDK | `gf180mcuD`, `open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7` (report `environment.remote.worker_environment.pdk`) |
+| Engine | `ngspice` 47, `batch` backend (`aws-batch-fleet`), job `klt-sim-4eaa1ff4e301`, `7` of `7` units pass |
+| Client | `klayout-tools==0.10.0` via `uvx --from "klayout-tools==0.10.*" klt sim ... --backend batch --wait-for-capacity 600 --portable-paths` (`runner_klt_version = 0.10.0`, `runner_compatibility = match`) |
+| Date | 2026-12-07 |
+| Output | `report.json` (`dc_gain_db = 92.06 .. 97.00 dB`, `gbw_hz = 11.34 .. 33.93 MHz`, `phase_margin_deg = 70.71 .. 81.06°`) |
+
+## SHA-256
+
+```
+ca36cf936becfe8b86fd23104b35e2992af6c01af8fd069232a5aff04e708ea1  amp-ac.spice
+04f0c62ef237309232b7349a853b2a28e63bb563209b7b447c6a11f26126c119  amp-ac.request.json
+66666a9838af0e685dc5f0222487dd4a3b6d4fd5ea095d6cd48ce7bf7bb3a3e2  report.json
+```

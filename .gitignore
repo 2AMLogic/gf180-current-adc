@@ -14,7 +14,8 @@ sim/*/_build/
 sim/*/_selftest/
 # synthesis / P&R scratch
 flow/build/
-# cocotb runner scratch
+# cocotb / klt runner scratch
+.klt/
 verification/sim_build/
 verification/results.xml
 # local klt install, created by the setup script

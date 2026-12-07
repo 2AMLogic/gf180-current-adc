@@ -5,7 +5,10 @@
 // DR-0004 s.2.2).
 //
 // Key ratified & die-interface invariants:
-//   - `start` is rising-edge triggered; `range[1:0]` is sampled on that edge:
+//   - `start` is rising-edge triggered in any state (idle or mid-conversion,
+//     DR-0005 / issue #6): a new rising edge while `busy == 1` abandons the
+//     in-progress conversion with no stale `count` or `ovf`, closes `rst_sw`,
+//     re-samples `range[1:0]` on that edge, and restarts `ST_RESET`:
 //       * `2'b00` (R1, RATIFIED 100 pA..10 nA): `range_r2 = 0` (0.7706 pF),
 //         count clock = `clk / 10` (2 MHz @ 20 MHz `clk`).
 //       * `2'b01` (R2, RATIFIED 10 nA..1 uA):   `range_r2 = 1` (7.7058 pF),
@@ -130,23 +133,30 @@ module current_adc_ctrl #(
             comp_meta_q <= comp_out;
             comp_sync_q <= comp_meta_q;
 
-            case (state)
-                ST_IDLE: begin
-                    rst_sw         <= 1'b1;
-                    r1_pulse_q     <= 1'b0;
-                    r2_active_q    <= 1'b0;
-                    rst_comp_clr_q <= 1'b0;
-                    if (start_rise) begin
-                        // `11` treated as `10` per target-spec.md s.4; R2 & R3 use range_r2=1
-                        range_r2 <= (range != 2'b00);
-                        done     <= 1'b0;
-                        ovf      <= 1'b0;
-                        count    <= 15'd0;
-                        rst_cnt  <= 8'(RESET_CYCLES);
-                        div_cnt  <= 4'd0;
-                        state    <= ST_RESET;
+            if (start_rise) begin
+                // Rising edge on `start` in any state (ST_IDLE, ST_RESET, or ST_INTEGRATE)
+                // abandons any active run, re-samples `range[1:0]` (`11` treated as `10` per
+                // target-spec.md s.4), clears `done/ovf/count`, closes `rst_sw`, stops pulses,
+                // and restarts a full `RESET_CYCLES` discharge phase (issue #6, DR-0005).
+                range_r2       <= (range != 2'b00);
+                done           <= 1'b0;
+                ovf            <= 1'b0;
+                count          <= 15'd0;
+                rst_sw         <= 1'b1;
+                r1_pulse_q     <= 1'b0;
+                r2_active_q    <= 1'b0;
+                rst_comp_clr_q <= 1'b0;
+                rst_cnt        <= 8'(RESET_CYCLES);
+                div_cnt        <= 4'd0;
+                state          <= ST_RESET;
+            end else begin
+                case (state)
+                    ST_IDLE: begin
+                        rst_sw         <= 1'b1;
+                        r1_pulse_q     <= 1'b0;
+                        r2_active_q    <= 1'b0;
+                        rst_comp_clr_q <= 1'b0;
                     end
-                end
 
                 ST_RESET: begin
                     rst_sw      <= 1'b1;
@@ -235,6 +245,7 @@ module current_adc_ctrl #(
                     rst_comp_clr_q <= 1'b0;
                 end
             endcase
+            end
         end
     end
 
