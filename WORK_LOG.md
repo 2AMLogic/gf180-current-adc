@@ -10,6 +10,10 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-07
+
+- **PR #14**: docs: propose DR-0004 die interface with per-user current coverage
+
 ### 2026-12-05
 
 - **PR #8**: chore: pin klt in layout/toolchain.json and name the digital sibling
