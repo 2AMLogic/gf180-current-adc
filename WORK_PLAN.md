@@ -7,28 +7,27 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-07T03:41:02Z (snapshot; compare against live labels)_
+_Generated: 2026-12-07T22:39:50Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-- **#10**: docs: ratify the target specification with topology, range/floor and reuse records *(held: champion ratification hold)*
+_None._
 
 ## Very Important
 
 `loom:very-important` (one counts per workspace); every stage takes these first.
 
-- **#2**: Ratify the target spec
+_None._
 
 ## Important
 
 `loom:important`; taken before unlabelled work.
 
 - **#3**: Harness bootstrap: integrator, comparator and counter benches *(held)*
-- **#5**: Harness bootstrap: Analog benches: floor, transfer, input voltage, comparator *(held)*
-- **#6**: Harness bootstrap: Digital cocotb benches for counter and control *(held)*
+- **#5**: Harness bootstrap: Analog benches: floor, transfer, input voltage, comparator
+- **#6**: Harness bootstrap: Digital cocotb benches for counter and control
 - **#7**: Harness bootstrap: Mixed check: trip time into counter model *(held)*
-- **#12**: Shared-instrument interface: input mux, ranges for every block, readout through the shared counter *(held)*
 
 ## Ready
 
@@ -46,7 +45,7 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-- **#2**: Ratify the target spec
+_None._
 
 ## PRs Awaiting Review
 
@@ -58,14 +57,16 @@ _None._
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-- **#10**: docs: ratify the target specification with topology, range/floor and reuse records — closes #2 *(held: champion ratification hold)*
+_None._
 
 ## Proposed
 
 Issues carrying `loom:curated`.
 
-- **#2**: Ratify the target spec *(curated)*
-- **#12**: Shared-instrument interface: input mux, ranges for every block, readout through the shared counter *(curated)* *(held)*
+- **#5**: Harness bootstrap: Analog benches: floor, transfer, input voltage, comparator *(curated)*
+- **#6**: Harness bootstrap: Digital cocotb benches for counter and control *(curated)*
+- **#15**: Add the f_out row to target-spec §4 once PR #10 is on main *(curated)*
+- **#17**: Refresh DR-0004's quoted floor, budget and overflow figures after PR #10 *(curated)*
 
 ## Proposed (Architect / Hermit)
 
@@ -79,15 +80,15 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 1 |
-| Very important | 1 |
-| Important | 5 |
+| Operator merge-risk holds | 0 |
+| Very important | 0 |
+| Important | 4 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 1 |
+| In Progress (`loom:building`) | 0 |
 | Held, no other bucket | 1 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 1 |
-| Curated | 2 |
+| Approved PRs awaiting merge | 0 |
+| Curated | 4 |
 | Architect / Hermit proposals | 0 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
