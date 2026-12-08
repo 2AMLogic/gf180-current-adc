@@ -1,8 +1,8 @@
 * Comparator offset and delay across the V_trip band: comparator_dut (vendored from
 * gf180-comparator at cc289f9) on the macro's own bias generator. vinn = v(vinn) (the
-* trip point), vinp = vinn + dv where dv ramps -20 mV .. +20 mV over 20 us under a
+* trip point), vinp = vinn + dv where dv ramps -10 mV .. +10 mV over 50 us under a
 * 10 MHz strobe (the offset is the dv at the first strobe whose decision is high),
-* then steps to -50 mV and back to +50 mV at 24 us for the delay read. Corner, supply and trip point come from
+* then steps to -50 mV and back to +50 mV at 54 us for the delay read. Corner, supply and trip point come from
 * the request; model library sections are added by klt sim.
 .include "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice"
 .include "../../design/current_adc_macro.spice"
@@ -10,7 +10,7 @@
 Vdd sup 0 3.30
 Vss gnd_n 0 0
 Vvinn vinn 0 1.65
-Vdv dv 0 PWL(0 -20m 0.2u -20m 20.2u 20m 21u 20m 21.001u -50m 24u -50m 24.001u 50m 28u 50m)
+Vdv dv 0 PWL(0 -10m 0.2u -10m 50.2u 10m 51u 10m 51.001u -50m 54u -50m 54.001u 50m 58u 50m)
 Bvinp vinp 0 V=v(vinn)+v(dv)
 Vclku clku 0 PULSE(0 1 10n 100p 100p 49.9n 100n)
 Bclk clk 0 V=v(sup)*v(clku)

@@ -73,8 +73,8 @@ CURRENTS = [(0.1, 0), (1, 0), (10, 0), (100, 1), (1000, 1)]  # (nA, r2sel)
 
 def ramp_meas(extra):
     m = [
-        {"name": "t_a", "spice": ".meas tran t_a WHEN v(xadc.amp_out)=v(thr_a) RISE=1 TD=2.1u", "unit": "s"},
-        {"name": "t_b", "spice": ".meas tran t_b WHEN v(xadc.amp_out)=v(thr_b) RISE=1 TD=2.1u", "unit": "s"},
+        {"name": "t_a", "spice": ".meas tran t_a WHEN v(xadc.amp_out)=v(thr_a) RISE=1 TD=2.0u", "unit": "s"},
+        {"name": "t_b", "spice": ".meas tran t_b WHEN v(xadc.amp_out)=v(thr_b) RISE=1 TD=2.0u", "unit": "s"},
     ]
     return m + extra
 
@@ -86,9 +86,9 @@ def transfer(typical=False):
     cur = [(100, 1)] if typical else CURRENTS
     rails = [{"vdd": v, "vbias": 1.0, "viin_na": i, "vr2sel": r} for v in vdds for i, r in cur]
     meas = ramp_meas([
-        {"name": "t_trip_sim", "spice": ".meas tran t_trip_sim WHEN v(xadc.amp_out)=v(xadc.v_trip) RISE=1 TD=2.1u",
+        {"name": "t_trip_sim", "spice": ".meas tran t_trip_sim WHEN v(xadc.amp_out)=v(xadc.v_trip) RISE=1 TD=2.0u",
          "unit": "s", "optional": True},
-        {"name": "ramp_v_per_s", "spice": ".meas tran ramp_v_per_s PARAM='0.1/(t_b-t_a)'", "unit": "V/s"},
+        {"name": "ramp_v_per_s", "spice": ".meas tran ramp_v_per_s PARAM='0.07/(t_b-t_a)'", "unit": "V/s"},
         spread("ramp_v_per_s", "V/s", ["temperature_c", "supply_v.vdd", "supply_v.viin_na", "supply_v.vr2sel", "supply_v.vbias"]),
     ])
     return req("transfer.spice", units(procs, temps, rails, typical), {"kind": "tran", "args": "10n 1.2m 0 100n"}, meas)
@@ -126,13 +126,13 @@ def comparator(typical=False):
     meas = [
         {"name": "t_tg", "spice": ".meas tran t_tg WHEN v(dout)=v(half) RISE=1", "unit": "s"},
         {"name": "t_edge", "spice": ".meas tran t_edge PARAM='10n+100n*floor((t_tg-10n)/100n)'", "unit": "s"},
-        {"name": "offset_v", "spice": ".meas tran offset_v PARAM='-0.02+2000*(t_edge-0.2u)'", "unit": "V"},
-        {"name": "t_clk", "spice": ".meas tran t_clk WHEN v(clk)=v(half) RISE=1 TD=24u", "unit": "s"},
-        {"name": "t_do", "spice": ".meas tran t_do WHEN v(dout)=v(half) RISE=1 TD=24u", "unit": "s"},
+        {"name": "offset_v", "spice": ".meas tran offset_v PARAM='-0.01+400*(t_edge-0.2u)'", "unit": "V"},
+        {"name": "t_clk", "spice": ".meas tran t_clk WHEN v(clk)=v(half) RISE=1 TD=54u", "unit": "s"},
+        {"name": "t_do", "spice": ".meas tran t_do WHEN v(dout)=v(half) RISE=1 TD=54u", "unit": "s"},
         {"name": "delay_s", "spice": ".meas tran delay_s PARAM='t_do-t_clk'", "unit": "s"},
-        spread("offset_v", "V", ["temperature_c", "supply_v.vdd", "supply_v.vvinn"], rel=False),
+        spread("delay_s", "s", ["temperature_c", "supply_v.vdd", "supply_v.vvinn"]),
     ]
-    return req("comparator.spice", units(procs, temps, rails, typical), {"kind": "tran", "args": "1n 28u"}, meas)
+    return req("comparator.spice", units(procs, temps, rails, typical), {"kind": "tran", "args": "1n 55u"}, meas)
 
 
 for bench, fn in (("floor", floor), ("transfer", transfer), ("input-node", input_node), ("comparator", comparator)):

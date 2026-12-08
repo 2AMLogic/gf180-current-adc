@@ -3841,23 +3841,23 @@
   "measurements": [
     {
       "name": "t_a",
-      "spice": ".meas tran t_a WHEN v(xadc.amp_out)=v(thr_a) RISE=1 TD=2.1u",
+      "spice": ".meas tran t_a WHEN v(xadc.amp_out)=v(thr_a) RISE=1 TD=2.0u",
       "unit": "s"
     },
     {
       "name": "t_b",
-      "spice": ".meas tran t_b WHEN v(xadc.amp_out)=v(thr_b) RISE=1 TD=2.1u",
+      "spice": ".meas tran t_b WHEN v(xadc.amp_out)=v(thr_b) RISE=1 TD=2.0u",
       "unit": "s"
     },
     {
       "name": "t_trip_sim",
-      "spice": ".meas tran t_trip_sim WHEN v(xadc.amp_out)=v(xadc.v_trip) RISE=1 TD=2.1u",
+      "spice": ".meas tran t_trip_sim WHEN v(xadc.amp_out)=v(xadc.v_trip) RISE=1 TD=2.0u",
       "unit": "s",
       "optional": true
     },
     {
       "name": "ramp_v_per_s",
-      "spice": ".meas tran ramp_v_per_s PARAM='0.1/(t_b-t_a)'",
+      "spice": ".meas tran ramp_v_per_s PARAM='0.07/(t_b-t_a)'",
       "unit": "V/s"
     },
     {

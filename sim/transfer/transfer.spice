@@ -20,7 +20,7 @@ Vclk comp_clk 0 0
 Xadc i_in vbias rst_sw range_r2 comp_clk comp_out comp_outb sup gnd_n current_adc_macro
 Cl1 comp_out gnd_n 5f
 Cl2 comp_outb gnd_n 5f
-* Reference levels for the .meas crossings: vbias + 50 mV and vbias + 150 mV.
+* Reference levels for the .meas crossings: vbias + 50 mV and vbias + 120 mV.
 Bthra thr_a 0 V=v(vbias)+0.05
-Bthrb thr_b 0 V=v(vbias)+0.15
+Bthrb thr_b 0 V=v(vbias)+0.12
 .end

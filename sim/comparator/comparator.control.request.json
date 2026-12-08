@@ -41,7 +41,7 @@
   },
   "analysis": {
     "kind": "tran",
-    "args": "1n 28u"
+    "args": "1n 55u"
   },
   "measurements": [
     {
@@ -56,17 +56,17 @@
     },
     {
       "name": "offset_v",
-      "spice": ".meas tran offset_v PARAM='-0.02+2000*(t_edge-0.2u)'",
+      "spice": ".meas tran offset_v PARAM='-0.01+400*(t_edge-0.2u)'",
       "unit": "V"
     },
     {
       "name": "t_clk",
-      "spice": ".meas tran t_clk WHEN v(clk)=v(half) RISE=1 TD=24u",
+      "spice": ".meas tran t_clk WHEN v(clk)=v(half) RISE=1 TD=54u",
       "unit": "s"
     },
     {
       "name": "t_do",
-      "spice": ".meas tran t_do WHEN v(dout)=v(half) RISE=1 TD=24u",
+      "spice": ".meas tran t_do WHEN v(dout)=v(half) RISE=1 TD=54u",
       "unit": "s"
     },
     {
@@ -75,20 +75,23 @@
       "unit": "s"
     },
     {
-      "name": "offset_v_process_spread",
+      "name": "delay_s_process_spread",
       "derive": {
-        "from": "offset_v",
+        "from": "delay_s",
         "axis": "process",
-        "reduce": "range",
+        "reduce": "range_rel",
         "group_by": [
           "temperature_c",
           "supply_v.vdd",
           "supply_v.vvinn"
-        ]
+        ],
+        "reference": {
+          "process": "typical"
+        }
       },
-      "unit": "V",
+      "unit": "ratio",
       "limits": {
-        "min": 1e-06
+        "min": 0.001
       },
       "spec_row": "process-axis control"
     }
