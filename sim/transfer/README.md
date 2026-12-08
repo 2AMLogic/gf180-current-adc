@@ -32,7 +32,7 @@ Ratio of the nominal-capacitance ramp rate to the programmed current, and the tr
 | 100 nA (R2) | 0.907 .. 1.115 | 35.4 .. 70.9 us | 35.4 .. 70.9 us |
 | 1 uA (R2) | 0.906 .. 1.113 | 5.13 .. 8.78 us | 5.12 .. 8.76 us |
 
-The ramp is linear to the trip point wherever the trip was simulated (extrapolated and simulated trip times agree to <= 0.3 %), which is what supports the 100 pA extrapolation. The ratio's +/- 10 % spread is the integration capacitor's corner spread and the amplifier at each corner, read against a nominal C; it is not an accuracy figure, and no accuracy claim is made before calibration against the external reference current.
+The ramp is linear to the trip point wherever the trip was simulated: extrapolated and simulated trip times agree to <= 0.4 % on R1 (<= 0.08 % at 1 nA, <= 0.38 % at 10 nA) and to <= 0.41 % at 100 nA on R2, rising to 4.4 % at 1 uA on R2, where the 5 .. 9 us trip is timed against a 100 ns maximum timestep. The 100 pA extrapolation sits on R1, so the R1 figure (<= 0.4 %) is the one that supports it. The ratio's +/- 10 % spread is the integration capacitor's corner spread and the amplifier at each corner, read against a nominal C; it is not an accuracy figure, and no accuracy claim is made before calibration against the external reference current.
 
 ## Negative control
 
