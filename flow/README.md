@@ -36,9 +36,19 @@ The three gates, and where each is read:
 `request-par.json` in this directory is a starter request carrying this
 PDK's default PDN strap geometry in its `power` block (`power_net`/
 `ground_net` plus `straps[]`, layers listed bottom-to-top) — gate 1
-above. Fill in the `<!-- FILL: ... -->` markers (netlist path, top-level
-module, floorplan utilization, IO layers, clock constraints) once synthesis
-is wired up; the `power` block itself needs no per-block edits. Gates 2
+above. The two requests that make gate 1 runnable are `request-synth.json`
+(`klt synthesize`, writes `build/synth/current_adc_ctrl_synth.v`) and
+`request-par.json` (`klt place-and-route`, reads that netlist). Run them in
+that order, from a cleared `flow/build/synth/` (the synthesis output
+directory must not exist or be empty), through a pinned throwaway klt, never
+the host tool:
+
+    PDK=gf180mcuD uvx --from "klayout-tools==X.Y.Z" klt synthesize flow/request-synth.json
+    PDK=gf180mcuD uvx --from "klayout-tools==X.Y.Z" klt place-and-route flow/request-par.json
+
+`reports/` holds the recorded responses of the first run (`par.json` has the
+worktree path prefix replaced with `<repo>/`). The `power` block itself needs
+no per-block edits. Gates 2
 and 3 still need their own requests — a `klt lvs` request with
 `reference.form: "gate-level-verilog"` and `options.power_connectivity`,
 and a `klt erc` supply spec — once there is a routed layout to check.
