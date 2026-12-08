@@ -124,7 +124,7 @@ def comparator(typical=False):
         for vinn in sorted({v / 2, 1.65}):
             rails.append({"vdd": round(v, 3), "vvinn": round(vinn, 4)})
     meas = [
-        {"name": "t_tg", "spice": ".meas tran t_tg WHEN v(dout)=v(half) RISE=1", "unit": "s"},
+        {"name": "t_tg", "spice": ".meas tran t_tg WHEN v(dout)=v(half) RISE=1 TD=0.3u", "unit": "s"},
         {"name": "t_edge", "spice": ".meas tran t_edge PARAM='10n+100n*floor((t_tg-10n)/100n)'", "unit": "s"},
         {"name": "offset_v", "spice": ".meas tran offset_v PARAM='-0.01+400*(t_edge-0.2u)'", "unit": "V"},
         {"name": "t_clk", "spice": ".meas tran t_clk WHEN v(clk)=v(half) RISE=1 TD=54u", "unit": "s"},

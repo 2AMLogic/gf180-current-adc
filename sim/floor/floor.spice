@@ -19,4 +19,7 @@ Bclk comp_clk 0 V=v(clkhi)*v(clku)
 Xadc i_in vbias rst_sw range_r2 comp_clk comp_out comp_outb sup gnd_n current_adc_macro
 Cl1 comp_out gnd_n 5f
 Cl2 comp_outb gnd_n 5f
+* ngspice's default gmin (1e-12 S) alone puts ~1-2 pA across the junctions and would be
+* read as input current; with gmin at 1e-18 S the residual is the model's own leakage.
+.options gmin=1e-18
 .end

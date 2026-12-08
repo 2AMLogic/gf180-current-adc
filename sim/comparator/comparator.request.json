@@ -1141,7 +1141,7 @@
   "measurements": [
     {
       "name": "t_tg",
-      "spice": ".meas tran t_tg WHEN v(dout)=v(half) RISE=1",
+      "spice": ".meas tran t_tg WHEN v(dout)=v(half) RISE=1 TD=0.3u",
       "unit": "s"
     },
     {
