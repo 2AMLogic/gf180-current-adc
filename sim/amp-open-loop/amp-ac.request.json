@@ -1,0 +1,141 @@
+{
+  "backend": "batch",
+  "netlist": "amp-ac.spice",
+  "models": {
+    "pdk": "gf180mcuD",
+    "lib": "libs.tech/ngspice/sm141064.ngspice"
+  },
+  "corners": {
+    "units": [
+      {
+        "process": {
+          "name": "typical",
+          "sections": ["typical", "res_typical", "mimcap_typical"]
+        },
+        "temperature_c": 27,
+        "supply_v": {
+          "vdd": 3.30,
+          "vcm": 1.00,
+          "vtrip": 1.650
+        }
+      },
+      {
+        "process": {
+          "name": "ss",
+          "sections": ["ss", "res_ss", "mimcap_ss"]
+        },
+        "temperature_c": 125,
+        "supply_v": {
+          "vdd": 2.97,
+          "vcm": 1.10,
+          "vtrip": 1.485
+        }
+      },
+      {
+        "process": {
+          "name": "ss",
+          "sections": ["ss", "res_ss", "mimcap_ss"]
+        },
+        "temperature_c": -40,
+        "supply_v": {
+          "vdd": 2.97,
+          "vcm": 0.90,
+          "vtrip": 1.485
+        }
+      },
+      {
+        "process": {
+          "name": "ff",
+          "sections": ["ff", "res_ff", "mimcap_ff"]
+        },
+        "temperature_c": 125,
+        "supply_v": {
+          "vdd": 3.63,
+          "vcm": 0.90,
+          "vtrip": 1.815
+        }
+      },
+      {
+        "process": {
+          "name": "ff",
+          "sections": ["ff", "res_ff", "mimcap_ff"]
+        },
+        "temperature_c": -40,
+        "supply_v": {
+          "vdd": 3.63,
+          "vcm": 1.10,
+          "vtrip": 1.815
+        }
+      },
+      {
+        "process": {
+          "name": "fs",
+          "sections": ["fs", "res_typical", "mimcap_typical"]
+        },
+        "temperature_c": 125,
+        "supply_v": {
+          "vdd": 2.97,
+          "vcm": 1.10,
+          "vtrip": 1.485
+        }
+      },
+      {
+        "process": {
+          "name": "sf",
+          "sections": ["sf", "res_typical", "mimcap_typical"]
+        },
+        "temperature_c": -40,
+        "supply_v": {
+          "vdd": 2.97,
+          "vcm": 0.90,
+          "vtrip": 1.485
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "kind": "ac",
+    "args": "dec 40 1 1e9"
+  },
+  "measurements": [
+    {
+      "name": "dc_gain_db",
+      "spice": ".meas ac dc_gain_db FIND vdb(amp_out) AT=1",
+      "unit": "dB",
+      "limits": {
+        "min": 60.0
+      }
+    },
+    {
+      "name": "gbw_hz",
+      "transfer": {
+        "num": "v(amp_out)",
+        "den": "v(ac_pos)",
+        "metric": "unity_crossing_hz"
+      },
+      "unit": "Hz",
+      "limits": {
+        "min": 10000000.0
+      }
+    },
+    {
+      "name": "phase_margin_deg",
+      "transfer": {
+        "num": "v(amp_out)",
+        "den": "v(ac_pos)",
+        "metric": "phase_margin_deg"
+      },
+      "unit": "deg",
+      "limits": {
+        "min": 60.0
+      }
+    }
+  ],
+  "options": {
+    "ngspice_init": [
+      "set num_threads=1",
+      "set measureprec=12",
+      "set numdgt=12"
+    ]
+  }
+}

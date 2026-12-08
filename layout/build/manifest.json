@@ -1,0 +1,140 @@
+{
+  "macro": "current_adc_macro",
+  "pdk": "gf180mcuD (5LM, 11K Metal5, Option-B 2.0 fF/um^2 MIM)",
+  "outline_um": [
+    0.0,
+    0.0,
+    224.0,
+    196.0
+  ],
+  "width_um": 224.0,
+  "height_um": 196.0,
+  "area_um2": 43904.0,
+  "area_mm2": 0.043904,
+  "spec_row13_area_target_mm2": 0.05,
+  "fits_run3_se_open_slot_um": [
+    404.0,
+    1274.0
+  ],
+  "comparator_source": {
+    "repo": "2AMLogic/gf180-comparator",
+    "commit": "cc289f9b5237be377ef2224008f7a524d99616d4",
+    "spice_sha256": "0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a"
+  },
+  "gds_sha256": "c7b5199bd94098502a81e1a6684e611d9450be94d4396c53261d3cafd529b38a",
+  "device_counts": {
+    "nfet_03v3": 27,
+    "pfet_03v3": 31,
+    "ppolyf_u_1k": 9,
+    "cap_mim_2f0_m4m5_noshield": 13,
+    "total": 80
+  },
+  "capacitance_nominal_pf": {
+    "unit_mim_19p44x19p44": 0.7706,
+    "R1_direct": 0.7706,
+    "R2_direct_10x": 7.7058,
+    "miller_Cc_2x": 1.5412,
+    "trip_filter_1x": 0.7706
+  },
+  "density_pct": {
+    "COMP": 29.49,
+    "Poly2": 29.59,
+    "Metal1": 36.75,
+    "Metal2": 32.8,
+    "Metal3": 31.36,
+    "Metal4": 49.82,
+    "Metal5": 42.33
+  },
+  "pins": [
+    {
+      "name": "rst_sw",
+      "direction": "INPUT",
+      "use": "SIGNAL",
+      "layer": "Metal2",
+      "center_um": [
+        33.6,
+        2.0
+      ]
+    },
+    {
+      "name": "range_r2",
+      "direction": "INPUT",
+      "use": "SIGNAL",
+      "layer": "Metal2",
+      "center_um": [
+        56.0,
+        2.0
+      ]
+    },
+    {
+      "name": "comp_clk",
+      "direction": "INPUT",
+      "use": "SIGNAL",
+      "layer": "Metal2",
+      "center_um": [
+        112.0,
+        2.0
+      ]
+    },
+    {
+      "name": "comp_out",
+      "direction": "OUTPUT",
+      "use": "SIGNAL",
+      "layer": "Metal2",
+      "center_um": [
+        156.8,
+        2.0
+      ]
+    },
+    {
+      "name": "comp_outb",
+      "direction": "OUTPUT",
+      "use": "SIGNAL",
+      "layer": "Metal2",
+      "center_um": [
+        179.2,
+        2.0
+      ]
+    },
+    {
+      "name": "vbias",
+      "direction": "INPUT",
+      "use": "SIGNAL",
+      "layer": "Metal2",
+      "center_um": [
+        56.0,
+        194.0
+      ]
+    },
+    {
+      "name": "i_in",
+      "direction": "INOUT",
+      "use": "SIGNAL",
+      "layer": "Metal2",
+      "center_um": [
+        112.0,
+        194.0
+      ]
+    },
+    {
+      "name": "VDD",
+      "direction": "INOUT",
+      "use": "POWER",
+      "layer": "Metal4",
+      "center_um": [
+        10.36,
+        98.0
+      ]
+    },
+    {
+      "name": "VSS",
+      "direction": "INOUT",
+      "use": "GROUND",
+      "layer": "Metal4",
+      "center_um": [
+        4.2,
+        98.0
+      ]
+    }
+  ]
+}

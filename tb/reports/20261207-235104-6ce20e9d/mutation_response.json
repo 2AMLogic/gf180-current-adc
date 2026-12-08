@@ -1,0 +1,188 @@
+{
+  "schema_version": 4,
+  "engine": "icarus",
+  "hdl_toplevel": "current_adc_ctrl",
+  "testbench": "test_current_adc_ctrl",
+  "status": "pass",
+  "test_count": 5,
+  "passed_count": 5,
+  "failed_count": 0,
+  "skipped_count": 0,
+  "tests": [
+    {
+      "name": "test_start_and_done_hold",
+      "status": "passed",
+      "sim_time_ns": 2950.0,
+      "real_time_s": 0.001
+    },
+    {
+      "name": "test_width_exact_counts",
+      "status": "passed",
+      "sim_time_ns": 2962750.0,
+      "real_time_s": 0.661
+    },
+    {
+      "name": "test_overflow_and_row8_ceiling",
+      "status": "passed",
+      "sim_time_ns": 18207160.47,
+      "real_time_s": 4.369
+    },
+    {
+      "name": "test_restart_during_conversion",
+      "status": "passed",
+      "sim_time_ns": 1655300.0,
+      "real_time_s": 0.398
+    },
+    {
+      "name": "test_range_select",
+      "status": "passed",
+      "sim_time_ns": 14700.0,
+      "real_time_s": 0.003
+    }
+  ],
+  "coverage": null,
+  "trace": null,
+  "environment": {
+    "engine": "icarus",
+    "engine_version": "13.0",
+    "tools": [],
+    "cocotb_version": "2.1.0",
+    "results_xml": {
+      "path": "tb/reports/20261207-235104-6ce20e9d/mut/results_icarus.xml",
+      "scope": "repo",
+      "sha256": "sha256:7de280029fae4118756e8a5cc9f04ae45c273fb5b6789fb53239a7c4910e08dd"
+    },
+    "test_log": {
+      "path": "tb/reports/20261207-235104-6ce20e9d/mut/test_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:bad3cc6114a504e2f926e0c21966a12f1093363b5fb03c853502b5b0c1250d6d"
+    },
+    "build_log": {
+      "path": "tb/reports/20261207-235104-6ce20e9d/mut/build_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "random_seed": 6,
+    "source_defines": [],
+    "env": {},
+    "parameters": {},
+    "plusargs": [],
+    "initial_state": null,
+    "sdf": null,
+    "sources": [
+      {
+        "path": "rtl/current_adc_ctrl.sv",
+        "scope": "repo",
+        "sha256": "9190a7b34bfea7705658ee678d6682087614399a2950ff5620a65891543197c7"
+      }
+    ]
+  },
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "role": "source",
+      "content_hash": "sha256:9190a7b34bfea7705658ee678d6682087614399a2950ff5620a65891543197c7"
+    },
+    "request_sha256": "37553238ca4da63433bf631d4866c6158d930505a2e8fab1c8ffd51786f0137d"
+  },
+  "mutation_testing": {
+    "schema_version": 1,
+    "proposal_count": 7,
+    "valid_count": 7,
+    "rejected_count": 0,
+    "killed_count": 7,
+    "survived_count": 0,
+    "mutation_score": 1.0,
+    "results": [
+      {
+        "index": 1,
+        "category": "manual",
+        "file": "../rtl/current_adc_ctrl.sv",
+        "line": 136,
+        "status": "killed",
+        "first_killing_test": "test_restart_during_conversion",
+        "log_path": {
+          "path": "tb/reports/20261207-235104-6ce20e9d/mut/mutants/mutant_1.log",
+          "scope": "repo"
+        }
+      },
+      {
+        "index": 2,
+        "category": "manual",
+        "file": "../rtl/current_adc_ctrl.sv",
+        "line": 141,
+        "status": "killed",
+        "first_killing_test": "test_range_select",
+        "log_path": {
+          "path": "tb/reports/20261207-235104-6ce20e9d/mut/mutants/mutant_2.log",
+          "scope": "repo"
+        }
+      },
+      {
+        "index": 3,
+        "category": "manual",
+        "file": "../rtl/current_adc_ctrl.sv",
+        "line": 189,
+        "status": "killed",
+        "first_killing_test": "test_width_exact_counts",
+        "log_path": {
+          "path": "tb/reports/20261207-235104-6ce20e9d/mut/mutants/mutant_3.log",
+          "scope": "repo"
+        }
+      },
+      {
+        "index": 4,
+        "category": "manual",
+        "file": "../rtl/current_adc_ctrl.sv",
+        "line": 192,
+        "status": "killed",
+        "first_killing_test": "test_width_exact_counts",
+        "log_path": {
+          "path": "tb/reports/20261207-235104-6ce20e9d/mut/mutants/mutant_4.log",
+          "scope": "repo"
+        }
+      },
+      {
+        "index": 5,
+        "category": "manual",
+        "file": "../rtl/current_adc_ctrl.sv",
+        "line": 204,
+        "status": "killed",
+        "first_killing_test": "test_start_and_done_hold",
+        "log_path": {
+          "path": "tb/reports/20261207-235104-6ce20e9d/mut/mutants/mutant_5.log",
+          "scope": "repo"
+        }
+      },
+      {
+        "index": 6,
+        "category": "manual",
+        "file": "../rtl/current_adc_ctrl.sv",
+        "line": 216,
+        "status": "killed",
+        "first_killing_test": "test_overflow_and_row8_ceiling",
+        "log_path": {
+          "path": "tb/reports/20261207-235104-6ce20e9d/mut/mutants/mutant_6.log",
+          "scope": "repo"
+        }
+      },
+      {
+        "index": 7,
+        "category": "manual",
+        "file": "../rtl/current_adc_ctrl.sv",
+        "line": 219,
+        "status": "killed",
+        "first_killing_test": "test_overflow_and_row8_ceiling",
+        "log_path": {
+          "path": "tb/reports/20261207-235104-6ce20e9d/mut/mutants/mutant_7.log",
+          "scope": "repo"
+        }
+      }
+    ]
+  }
+}
