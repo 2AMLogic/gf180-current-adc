@@ -30,7 +30,7 @@ A 10 MHz strobe; `vinp = vinn + dv`, `dv` ramping -10 mV .. +10 mV over 50 us. `
 | 3.63 V | 1.65 V (pinned) | +0.004 .. +0.044 mV | 0.509 .. 1.034 ns |
 | 3.63 V | 1.815 V (band edge) | +0.004 .. +0.044 mV | 0.509 .. 1.034 ns |
 
-Every offset is inside one or two 0.04 mV strobe steps of zero: with no device mismatch the systematic offset is below the bench resolution, and that is all this bench shows. Random offset needs a Monte Carlo request and is not in this record. Delay moves with supply and corner and, at fixed supply, barely with `V_trip` (1.485 V against 1.65 V differs by under 0.1 %). The bench does respond to the input common mode: local single-unit probes at typical, 27 C, 3.3 V (not committed) gave delay 0.797 ns at `vinn` = 0.6 V, 0.760 ns at 1.0 V and 1.65 V, 0.765 ns at 2.6 V.
+Every offset is inside one or two 0.04 mV strobe steps of zero: with no device mismatch the systematic offset is below the bench resolution, and that is all this bench shows. Random offset needs a Monte Carlo request and is not in this record. Delay moves with supply and corner and, at fixed supply, barely with `V_trip`: against the pinned 1.65 V, the band edge differs by at most 0.0555 % at 2.97 V (1.485 V) and 0.1665 % at 3.63 V (1.815 V), each over 15 corners. So across the band the grid covers, 1.485 V to 1.815 V, the delay stays within 0.17 % of its value at the pinned point; the grid holds no input common mode outside that band, so the delay's response to one is not in this record.
 
 ## Negative control
 
@@ -44,6 +44,7 @@ The three repo-side `environment.netlist_closure` entries (the deck, `design/cur
 
 - This is whole-comparator behaviour at the band edges the supply implies; the ratified pin remains `dut_vcm = 1.65 V` and a redesign needs a decision record.
 - A first fleet run measured the first rise of `dout`, which at several corners was the first strobe at 10 ns (before the ramp), giving an offset of -10.08 mV that was a start-up decision, not an offset. It is superseded by this run (`t_tg` ignores events before 0.3 us); its report is not kept.
+- **Correction (2026-12-08, issue #27), superseding two statements in the Results paragraph as first recorded.** The paragraph said the 1.485 V against 1.65 V delay difference was "under 0.1 %", and then "The bench does respond to the input common mode: local single-unit probes at typical, 27 C, 3.3 V (not committed) gave delay 0.797 ns at `vinn` = 0.6 V, 0.760 ns at 1.0 V and 1.65 V, 0.765 ns at 2.6 V." The first holds for that pair only: at 3.63 V, 1.815 V against 1.65 V reaches 0.1665 % over the same 15 corners (re-derived from `values.json`), so the bound is now stated per supply. The second rested on probes whose deck and report are not in the repository, so it could not be re-derived; those delays are withdrawn as evidence, and the paragraph now states only what the committed grid shows. No report, request or `values.json` changed.
 
 ## SHA-256
 

@@ -7,7 +7,7 @@ import pathlib
 import collections
 
 HERE = pathlib.Path(__file__).resolve().parent
-C_R1 = 0.7702e-12
+C_R1 = 0.7702e-12  # nominal R1 integration capacitance; must equal C_R1 in gen_bench_requests.py (floor i_in_floor)
 FLOOR_RES_A = 8e-15  # one ngspice vntol (1 uV) over the 100 us window across C_R1
 
 
@@ -56,7 +56,7 @@ def transfer():
         c = C_R1 * (10 if s["vr2sel"] else 1)
         ieff = c * v["ramp_v_per_s"]
         ideal_ratio = ieff / (s["viin_na"] * 1e-9)
-        pred = v["t_a"] + (s["vdd"] / 2 - s["vbias"] - 0.05) / v["ramp_v_per_s"]
+        pred = v["t_a"] + (s["vdd"] / 2 - s["vbias"] - 0.05) / v["ramp_v_per_s"]  # 0.05: thr_a - vbias in transfer.spice
         r["values"]["t_trip_pred_s"] = pred
         by[s["viin_na"]].append((ideal_ratio, v.get("t_trip_sim"), r["corner_id"], pred))
     (HERE / "transfer" / "values.json").write_text(json.dumps(rows, indent=1) + "\n")
@@ -64,8 +64,8 @@ def transfer():
         rr = [x[0] for x in by[i]]
         tt = [x[1] for x in by[i] if x[1] is not None]
         pp = [x[3] for x in by[i]]
-        print(f"   predicted trip (window slope, extrapolated) {min(pp):.3e}..{max(pp):.3e} s")
         print(f" iin={i} nA: C_nom*slope/iin {min(rr):.4f}..{max(rr):.4f}  (n={len(rr)}); simulated trip time {('%.3e..%.3e s (n=%d)' % (min(tt), max(tt), len(tt))) if tt else 'not reached in 1.2 ms'}")
+        print(f"   predicted trip (window slope, extrapolated) {min(pp):.3e}..{max(pp):.3e} s")
 
 
 def input_node():
