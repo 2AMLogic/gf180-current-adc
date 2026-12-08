@@ -122,6 +122,21 @@ Not guaranteed at the pin:
   count taken over a gate that does not span whole conversions is not a
   reading; how the die's counter is gated is die wiring
   (`gf180-ws-run3#17`), not this record.
+- **A load or edge rate.** The `20 MHz ± 1 %` and `2 MHz ± 1 %` rates are at
+  the block boundary, before any pad, ESD structure, package or board (the
+  disclaimer §2.1 gives `i_in`); no load or edge-rate figure is stated.
+- **A standalone readout.** `ovf` is on the parallel bus only. A reader taking
+  only `f_out` sees 32,768 pulses on overflow (it needs at least 16 bits to
+  hold that; a 15-bit reader wraps it to 0), but cannot tell an in-range
+  high-`K` count of 10,000 to 16,271 from an out-of-range one; that takes
+  `done`, `range` and the corner. The 16,271 is Row 10's; `DR-0002-calc.py`
+  gives 16,479 with the DRAFT 0.77 pF and 15 mV comparator-offset terms.
+- **A gate.** `start` and `done` are not on the two-pin die interface (§1), so
+  no pin of this block provides the gate that spans whole conversions; its
+  source is open (`gf180-ws-run3#17`). Exact pulse count and gating have no
+  RTL or bench yet and stay proposed until #3 and #7 provide them.
+- **Behaviour on R3.** `range[1:0]` = `10` (and `11`) selects DRAFT R3; the pin's
+  behaviour there is not specified.
 - **Alignment to the die's `CLK`.** The pulses are on the block's `20 MHz ± 1 %`
   count clock, not on the 25 MHz `CLK` of `gf180-ws-run3#7`; the die's
   counter treats its input as asynchronous to `CLK` (`gf180-ws-run3#17`).
