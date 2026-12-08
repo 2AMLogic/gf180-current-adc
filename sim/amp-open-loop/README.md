@@ -25,3 +25,22 @@ ca36cf936becfe8b86fd23104b35e2992af6c01af8fd069232a5aff04e708ea1  amp-ac.spice
 04f0c62ef237309232b7349a853b2a28e63bb563209b7b447c6a11f26126c119  amp-ac.request.json
 66666a9838af0e685dc5f0222487dd4a3b6d4fd5ea095d6cd48ce7bf7bb3a3e2  report.json
 ```
+
+## Supersession (netlist comment header)
+
+`report.json` is append-only and its `environment.netlist_closure` pins the build netlist
+`layout/build/current_adc_macro.spice` at `994b841c148f82538261ee8c15813c927cca634f38685f7ca865021728db0d41`.
+That file's comment header asserted a `systematic offset < 5 uV` figure that no testbench measured
+(input offset across corners is not computed, per `DR-0003` §4). The header was corrected and the views
+regenerated; the committed netlist is now
+`fdc9559f45ad50e85e7e65faf22b0f951aa355a96e37a0e6df988623c22a9867`.
+
+The delta is the comment header alone: the non-comment SPICE statements are identical to the pinned
+netlist (checked by comparing comment-stripped statements of `594bd0c:layout/build/current_adc_macro.spice`
+and the regenerated file), so the recorded AC results stand for the corrected netlist. The AC grid was not
+re-run. `sim/verify_analog_ngspice.py` (`SUPERSEDED_NETLISTS`) accepts exactly this one recorded
+pre/post pair for that path; `layout/verify_current_adc.py` again requires byte-identity with the generator.
+
+The committed LVS record `layout/reports/current_adc_macro.lvs.json` likewise records the pre-correction
+reference netlist (`994b841c…`) and is left as-is (append-only); the electrical statements it matched are
+unchanged.

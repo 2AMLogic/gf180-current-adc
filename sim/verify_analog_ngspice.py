@@ -34,6 +34,17 @@ FLEET_AC_REPORT = FLEET_AC_DIR / "report.json"
 REPORT_PATH = HERE / "reports" / "analog_verification.json"
 
 
+# `report.json` is append-only and pins the pre-correction build netlist. The corrected netlist differs
+# by the comment header alone (retracted offset claim removed); see "Supersession" in
+# sim/amp-open-loop/README.md. Electrical statements are identical (comment-stripped equal).
+SUPERSEDED_NETLISTS = {
+    "layout/build/current_adc_macro.spice": {
+        "report_sha256": "994b841c148f82538261ee8c15813c927cca634f38685f7ca865021728db0d41",
+        "corrected_sha256": "fdc9559f45ad50e85e7e65faf22b0f951aa355a96e37a0e6df988623c22a9867",
+    }
+}
+
+
 def find_pdk_variant() -> Path:
     candidates = []
     if os.environ.get("PDK_ROOT"):
@@ -66,6 +77,12 @@ def verify_fleet_open_loop_report() -> list[dict]:
     for entry in env.get("netlist_closure", []):
         if entry.get("scope") == "repo" and entry.get("path"):
             actual_sha = hashlib.sha256((REPO_ROOT / entry["path"]).read_bytes()).hexdigest()
+            sup = SUPERSEDED_NETLISTS.get(entry["path"])
+            if sup is not None:
+                # Comment-header-only supersession recorded in sim/amp-open-loop/README.md.
+                if entry["sha256"] != sup["report_sha256"] or actual_sha != sup["corrected_sha256"]:
+                    raise AssertionError(f"Netlist drift on {entry['path']} vs recorded supersession")
+                continue
             if actual_sha != entry["sha256"]:
                 raise AssertionError(
                     f"Netlist drift on {entry['path']}: report has {entry['sha256']}, disk has {actual_sha}"

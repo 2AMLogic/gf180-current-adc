@@ -4,7 +4,8 @@
 
 Checks:
   1. `layout/toolchain_pin.py` capability check (`drc`, `extract`, `lvs`, `socket-check`).
-  2. Byte-for-byte deterministic generation across independent runs (`gds`, `lef`, `v`, `spice`, `lib`, `socket.json`).
+  2. Byte-for-byte deterministic generation across independent runs (`gds`, `lef`, `v`, `spice`, `lib`, `socket.json`),
+     and byte-for-byte equality of each generated view and `manifest.json` with the committed `layout/build/`.
   3. `klt drc --deck gf180mcu` == `0` violations -> writes repo-relative `layout/reports/current_adc_macro.drc.json`.
   4. Foundry GF180D density window compliance (`COMP` 25..70%, `Poly2` 14..70%, `Metal1..Metal5` 30..70%).
   5. `klt socket-check` == `pass` and 9-pin consistency across LEF, Verilog (`USE_POWER_PINS`), Liberty, and SPICE.
@@ -92,14 +93,6 @@ def make_lvs_request(gds_rel: str, spice_rel: str) -> dict:
     }
 
 
-def _strip_spice_comments(text: str) -> str:
-    return "\n".join(
-        line.strip()
-        for line in text.splitlines()
-        if line.strip() and not line.lstrip().startswith("*")
-    )
-
-
 def check_determinism() -> dict:
     with tempfile.TemporaryDirectory() as td1, tempfile.TemporaryDirectory() as td2:
         td_a = Path(td1)
@@ -114,17 +107,9 @@ def check_determinism() -> dict:
             if ha != hb:
                 raise AssertionError(f"Non-deterministic output for {fa.name}: {ha} != {hb}")
             committed = BUILD_DIR / f"{gen.MACRO}.{ext}"
-            if ext == "spice":
-                # Allow comment-only header differences in `layout/build/current_adc_macro.spice`
-                # so the committed build netlist remains byte-pinned to the append-only AWS batch
-                # fleet `sim/amp-open-loop/report.json` `netlist_closure` SHA-256 while guaranteeing
-                # 100% identical electrical netlist statements with `design/current_adc_macro.spice`.
-                if _strip_spice_comments(committed.read_text()) != _strip_spice_comments(fa.read_text()):
-                    raise AssertionError(f"Committed {committed.name} active SPICE statements drifted from generator")
-            else:
-                hc = hashlib.sha256(committed.read_bytes()).hexdigest()
-                if hc != ha:
-                    raise AssertionError(f"Committed {committed.name} drifted from generator: {hc} != {ha}")
+            hc = hashlib.sha256(committed.read_bytes()).hexdigest()
+            if hc != ha:
+                raise AssertionError(f"Committed {committed.name} drifted from generator: {hc} != {ha}")
         if manifest_a["gds_sha256"] != manifest_b["gds_sha256"]:
             raise AssertionError("Manifest GDS SHA-256 mismatch across builds")
         committed_manifest = json.loads((BUILD_DIR / "manifest.json").read_text())

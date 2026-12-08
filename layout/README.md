@@ -22,6 +22,6 @@ Deterministic `klayout.db` physical layout generator (`gen_current_adc.py`) and 
 ## Reproduction
 
 ```bash
-~/.local/share/uv/tools/klayout-tools/bin/python layout/gen_current_adc.py
-~/.local/share/uv/tools/klayout-tools/bin/python layout/verify_current_adc.py
+uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py
+uv run --no-project --with klayout==0.30.14 python -I layout/verify_current_adc.py
 ```
