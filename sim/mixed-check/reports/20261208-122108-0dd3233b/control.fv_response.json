@@ -1,0 +1,117 @@
+{
+  "schema_version": 4,
+  "engine": "icarus",
+  "hdl_toplevel": "current_adc_ctrl",
+  "testbench": "test_mixed_check",
+  "status": "fail",
+  "test_count": 7,
+  "passed_count": 2,
+  "failed_count": 5,
+  "skipped_count": 0,
+  "tests": [
+    {
+      "name": "test_inputs",
+      "status": "passed",
+      "sim_time_ns": 0.0,
+      "real_time_s": 0.0003407001495361328
+    },
+    {
+      "name": "test_count_from_trip_time_100pA",
+      "status": "failed",
+      "sim_time_ns": 3625125.0,
+      "real_time_s": 2.027682065963745,
+      "error_type": "AssertionError",
+      "error_message": "count 7248 (pulses 7248) for a trip 3622510668 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=0.100_vr2sel=0.000V/-40C (R1, t_trip_pred_s): expected 7245.021, model 7246"
+    },
+    {
+      "name": "test_count_from_trip_time_1nA",
+      "status": "failed",
+      "sim_time_ns": 371125.0,
+      "real_time_s": 0.20729756355285645,
+      "error_type": "AssertionError",
+      "error_message": "count 740 (pulses 740) for a trip 368764695 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=1.000_vr2sel=0.000V/-40C (R1, t_trip_sim): expected 737.529, model 738"
+    },
+    {
+      "name": "test_count_from_trip_time_10nA",
+      "status": "failed",
+      "sim_time_ns": 39625.0,
+      "real_time_s": 0.02221846580505371,
+      "error_type": "AssertionError",
+      "error_message": "count 77 (pulses 77) for a trip 36950551 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=10.000_vr2sel=0.000V/-40C (R1, t_trip_sim): expected 73.901, model 75"
+    },
+    {
+      "name": "test_count_from_trip_time_100nA",
+      "status": "failed",
+      "sim_time_ns": 38475.0,
+      "real_time_s": 0.026041030883789062,
+      "error_type": "AssertionError",
+      "error_message": "count 744 (pulses 744) for a trip 37138450 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=100.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 742.769, model 742"
+    },
+    {
+      "name": "test_count_from_trip_time_1uA",
+      "status": "failed",
+      "sim_time_ns": 4925.0,
+      "real_time_s": 0.00417327880859375,
+      "error_type": "AssertionError",
+      "error_message": "count 73 (pulses 73) for a trip 3573833 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 71.477, model 71"
+    },
+    {
+      "name": "test_below_floor_inputs",
+      "status": "passed",
+      "sim_time_ns": 50794375.0,
+      "real_time_s": 28.206897497177124
+    }
+  ],
+  "coverage": null,
+  "trace": null,
+  "environment": {
+    "engine": "icarus",
+    "engine_version": "13.0",
+    "tools": [],
+    "cocotb_version": "2.0.1",
+    "results_xml": {
+      "path": "sim/mixed-check/reports/20261208-122108-0dd3233b/control/results_icarus.xml",
+      "scope": "repo",
+      "sha256": "sha256:49516ea5e8c380b0b20a4cb7acee56e63b57058633a3a980cd29c788319c97f2"
+    },
+    "test_log": {
+      "path": "sim/mixed-check/reports/20261208-122108-0dd3233b/control/test_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:e5c5511dfcf7594d975a1c8636475373c30a5aba122710bad7af9c79d9f92840"
+    },
+    "build_log": {
+      "path": "sim/mixed-check/reports/20261208-122108-0dd3233b/control/build_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "random_seed": 7,
+    "source_defines": [],
+    "env": {
+      "MIXED_CHECK_CONTROL": "trip_late_by_2_counts"
+    },
+    "parameters": {},
+    "plusargs": [],
+    "initial_state": null,
+    "sdf": null,
+    "sources": [
+      {
+        "path": "rtl/current_adc_ctrl.sv",
+        "scope": "repo",
+        "sha256": "9190a7b34bfea7705658ee678d6682087614399a2950ff5620a65891543197c7"
+      }
+    ]
+  },
+  "provenance": {
+    "klt_version": "0.10.1.dev1253+g1d4c078e31e7",
+    "klt_git_commit": "1d4c078e31e7ecf4de5d1ea9c2e2059b973f8e40",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@1d4c078e31e7ecf4de5d1ea9c2e2059b973f8e40",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "role": "source",
+      "content_hash": "sha256:9190a7b34bfea7705658ee678d6682087614399a2950ff5620a65891543197c7"
+    },
+    "request_sha256": "094033787ff87442544b65dc87e8bb7fd4686956ae1a9762a63c2c4c936e7974"
+  }
+}

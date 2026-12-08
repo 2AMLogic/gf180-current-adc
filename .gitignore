@@ -12,6 +12,7 @@ __pycache__/
 # per-mutant transcripts) are committed evidence (append-only record trail), so they
 # escape the *.log rule too.
 !tb/reports/**/*.log
+!sim/*/reports/**/*.log
 sim/build/
 # per-invocation harness scratch workspaces (kept for diagnosis, never evidence)
 sim/*/_build/
