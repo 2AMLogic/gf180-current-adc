@@ -1,0 +1,26 @@
+* Transfer bench: input current -> ramp rate and trip time (spec Row 1), current_adc_macro.
+* amp_out is timed through vbias+50 mV and vbias+150 mV (slope) and through v_trip
+* (trip time, where the run reaches it). Corner, supply, input current and range
+* come from the request; model library sections are added by klt sim.
+.include "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice"
+.include "../../design/current_adc_macro.spice"
+
+Vdd sup 0 3.30
+Vss gnd_n 0 0
+Vbias vbias 0 1.00
+* Input current set by the rail viin_na (nA); range by the rail vr2sel (0 = R1, 1 = R2).
+Viin_na iin_na 0 10
+Biin i_in 0 I=v(iin_na)*1e-9
+Vr2sel r2sel 0 0
+Br2 range_r2 0 V=v(sup)*v(r2sel)
+* Reset 0..2 us, then released; no strobe clock (the comparator input is observed analogically).
+Vrstu rstu 0 PWL(0 1 2u 1 2.01u 0)
+Brst rst_sw 0 V=v(sup)*v(rstu)
+Vclk comp_clk 0 0
+Xadc i_in vbias rst_sw range_r2 comp_clk comp_out comp_outb sup gnd_n current_adc_macro
+Cl1 comp_out gnd_n 5f
+Cl2 comp_outb gnd_n 5f
+* Reference levels for the .meas crossings: vbias + 50 mV and vbias + 120 mV.
+Bthra thr_a 0 V=v(vbias)+0.05
+Bthrb thr_b 0 V=v(vbias)+0.12
+.end

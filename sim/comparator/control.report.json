@@ -1,0 +1,663 @@
+{
+  "schema_version": 3,
+  "netlist": {
+    "path": "sim/comparator/comparator.spice",
+    "scope": "repo"
+  },
+  "status": "fail",
+  "corner_count": 2,
+  "passed": 2,
+  "failed": 0,
+  "errored": 0,
+  "inconclusive": 0,
+  "diagnostic_counts": {
+    "by_code": {
+      "dc_homotopy_recovery": 2
+    },
+    "by_severity": {
+      "info": 2
+    },
+    "corners_with_diagnostics": 2
+  },
+  "metrics": {
+    "sim__corner__count": 2,
+    "sim__corner__passed_count": 2,
+    "sim__corner__failed_count": 0,
+    "sim__corner__errored_count": 0,
+    "sim__corner__inconclusive_count": 0
+  },
+  "environment": {
+    "engine": "ngspice",
+    "engine_version": "47",
+    "ngspice_binary": "/usr/local/bin/ngspice",
+    "engine_build": {
+      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******",
+      "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314",
+      "probe": "ok",
+      "reason": null
+    },
+    "ngspice_init": {
+      "source": "runner",
+      "lines": null,
+      "sha256": null
+    },
+    "models_lib": {
+      "path": null,
+      "scope": "external"
+    },
+    "models_lib_sha256": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+    "models_lib_sha256_scope": "client",
+    "netlist_sha256": "3b011e5c0440d1b7e6c1ed5573e8a2fb627438337da4f1d13c3f61b2313c3626",
+    "netlist_sha256_scope": "staged",
+    "netlist_closure": [
+      {
+        "path": "sim/comparator/comparator.spice",
+        "scope": "repo",
+        "sha256": "3b011e5c0440d1b7e6c1ed5573e8a2fb627438337da4f1d13c3f61b2313c3626"
+      },
+      {
+        "path": "design/current_adc_macro.spice",
+        "scope": "repo",
+        "sha256": "97a3fe38f9bb3128a9101ed12433516238acbb204c66cbaab115b3b7a2efae69"
+      },
+      {
+        "path": "design/vendor/comparator.spice",
+        "scope": "repo",
+        "sha256": "0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a"
+      },
+      {
+        "target": "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+        "sha256": null,
+        "unhashed_reason": "env_var"
+      }
+    ],
+    "netlist_closure_scope": "staged",
+    "netlist_identity": null,
+    "netlist_identity_error": "include(s) resolved by the executing host are not hashable: $PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+    "remote": {
+      "provider": "aws-batch-fleet",
+      "job_id": "klt-sim-404de8444e99",
+      "image_profile": "sim",
+      "region": "us-east-1",
+      "instance_id": "i-0b779c6627cdfd41c",
+      "instance_type": "c7i.4xlarge",
+      "availability_zone": "us-east-1d",
+      "ami_id": "ami-01b98ef0fd8bb0910",
+      "lifecycle": "spot",
+      "spot": true,
+      "state": "done",
+      "exit_code": "0",
+      "concurrency": "1",
+      "physical_cores": "8",
+      "elapsed_seconds": 19,
+      "client_submitted_at": "2026-12-08T09:36:01.285946Z",
+      "client_launched_at": "2026-12-08T09:37:13.485453Z",
+      "client_status_terminal_at": "2026-12-08T09:37:47.517157Z",
+      "client_collected_at": "2026-12-08T09:37:48.444275Z",
+      "runner_netlist_closure": [
+        {
+          "sha256": "4f7c5313368440785dfd637aa6c1f71a15c70539571c0e0a288305a0c7cc35bc"
+        },
+        {
+          "sha256": "5e21869c07fcebf81573441c1dddcf0a22997ba463d73e885fb3cc654109854c"
+        },
+        {
+          "sha256": "0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a"
+        },
+        {
+          "target": "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+          "sha256": null,
+          "unhashed_reason": "env_var"
+        }
+      ],
+      "netlist_closure_verified_by": "worker",
+      "runner_klt_version": "0.10.0",
+      "client_klt_version": "0.10.0",
+      "runner_compatibility": "match",
+      "runner_request_features": {
+        "required": [
+          "options.ngspice_init",
+          "corners.units"
+        ],
+        "missing": [],
+        "status": "supported"
+      },
+      "worker_environment": {
+        "capture": "ok",
+        "simulator": {
+          "requested_binary": "ngspice",
+          "binary_source": "PATH",
+          "selected_path": "/usr/local/bin/ngspice",
+          "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+          "version_probe": "ok",
+          "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
+        },
+        "pdk": {
+          "variant": "gf180mcuD",
+          "root": "/opt/pdk",
+          "stamp_scheme": "sources-sha256",
+          "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
+          "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+          "models_staged": false,
+          "stamp_scope": "executed",
+          "install": null,
+          "store_layout": "flat"
+        },
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+        "omp_num_threads": null,
+        "image_manifest": null,
+        "model_inputs": null,
+        "diagnostics": [],
+        "pdk_stamp_comparison": {
+          "status": "match"
+        },
+        "ngspice_init": {
+          "source": "request",
+          "lines": [
+            "set num_threads=1",
+            "set num_threads=1",
+            "set measureprec=12",
+            "set numdgt=12"
+          ],
+          "sha256": "sha256:88b96d55cb5cc94c15ab7a014023a0039b7717b9128681dca1766f732c0294f8"
+        },
+        "threads_per_worker": 1,
+        "engine_build_comparison": {
+          "status": "match",
+          "digest": "mismatch"
+        }
+      },
+      "runner_model_inputs": null,
+      "runner_models_lib_sha256": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+      "runner_corner_section_libs": null,
+      "runner_osdi_preload": null,
+      "job_ceiling": {
+        "basis": "conservative_serial_bound",
+        "unit_count": 2,
+        "job_unit_count": 2,
+        "per_unit_timeout_s": 120,
+        "overhead_s": 120.0,
+        "job_bound_s": 360.0,
+        "max_job_seconds": 3600.0,
+        "max_job_seconds_source": "fleet_config",
+        "exceeds_ceiling": false,
+        "check": "warn",
+        "max_units_per_job": 29,
+        "recommended_hosts": 1,
+        "image_profile": "sim",
+        "split": false,
+        "effective_hosts": 1
+      },
+      "models_lib_comparison": {
+        "status": "match"
+      }
+    },
+    "engine_host": "worker",
+    "client_engine_build": {
+      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******",
+      "binary_sha256": "39ca1adb826660324c3626f72bd946ec40704f0f3fc8e243c623f76e24b3eee2",
+      "probe": "ok",
+      "reason": null
+    },
+    "backend": {
+      "resolved": "batch",
+      "source": "flag",
+      "requested": "batch"
+    },
+    "timeout_preflight_warning": "options.timeout_s (120s) looks implausible for a tran analysis with ~5.5e+04 timepoints (1n step, 55u window) -- even 50 timepoints/s (a generous floor, not a real engine-rate estimate) would need 1.1e+03s per corner. This is only a coarse, advisory pre-grid heuristic -- it does not block the sweep, and a plausible-looking budget can still turn out to be too short in practice."
+  },
+  "coverage": {
+    "corners_simulated": 2,
+    "measurements_declared": 7,
+    "measurements_with_limits": 1,
+    "unrecognized_limit_keys": [],
+    "schema_version": 1,
+    "known": true,
+    "checked": [
+      "derived_limit:[\"delay_s_process_spread\",\"temperature_c=27/supply_v.vdd=3.300V/supply_v.vvinn=1.650V\",\"min\"]",
+      "measurement:[0,\"typical/vdd=3.300_vvinn=1.650V/27C\",\"delay_s\"]/observation",
+      "measurement:[0,\"typical/vdd=3.300_vvinn=1.650V/27C\",\"offset_v\"]/observation",
+      "measurement:[0,\"typical/vdd=3.300_vvinn=1.650V/27C\",\"t_clk\"]/observation",
+      "measurement:[0,\"typical/vdd=3.300_vvinn=1.650V/27C\",\"t_do\"]/observation",
+      "measurement:[0,\"typical/vdd=3.300_vvinn=1.650V/27C\",\"t_edge\"]/observation",
+      "measurement:[0,\"typical/vdd=3.300_vvinn=1.650V/27C\",\"t_tg\"]/observation",
+      "measurement:[1,\"ff/vdd=3.300_vvinn=1.650V/27C\",\"delay_s\"]/observation",
+      "measurement:[1,\"ff/vdd=3.300_vvinn=1.650V/27C\",\"offset_v\"]/observation",
+      "measurement:[1,\"ff/vdd=3.300_vvinn=1.650V/27C\",\"t_clk\"]/observation",
+      "measurement:[1,\"ff/vdd=3.300_vvinn=1.650V/27C\",\"t_do\"]/observation",
+      "measurement:[1,\"ff/vdd=3.300_vvinn=1.650V/27C\",\"t_edge\"]/observation",
+      "measurement:[1,\"ff/vdd=3.300_vvinn=1.650V/27C\",\"t_tg\"]/observation"
+    ],
+    "skipped": [],
+    "inapplicable": [
+      {
+        "id": "measurement:[0,\"typical/vdd=3.300_vvinn=1.650V/27C\",\"delay_s\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"typical/vdd=3.300_vvinn=1.650V/27C\",\"offset_v\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"typical/vdd=3.300_vvinn=1.650V/27C\",\"t_clk\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"typical/vdd=3.300_vvinn=1.650V/27C\",\"t_do\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"typical/vdd=3.300_vvinn=1.650V/27C\",\"t_edge\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"typical/vdd=3.300_vvinn=1.650V/27C\",\"t_tg\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"ff/vdd=3.300_vvinn=1.650V/27C\",\"delay_s\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"ff/vdd=3.300_vvinn=1.650V/27C\",\"offset_v\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"ff/vdd=3.300_vvinn=1.650V/27C\",\"t_clk\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"ff/vdd=3.300_vvinn=1.650V/27C\",\"t_do\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"ff/vdd=3.300_vvinn=1.650V/27C\",\"t_edge\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"ff/vdd=3.300_vvinn=1.650V/27C\",\"t_tg\"]/limits",
+        "reason": "characterization_without_limits"
+      }
+    ],
+    "unknown": [],
+    "nothing_checked": false,
+    "nothing_checked_reasons": []
+  },
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "gf180mcuD",
+      "source": "search root: ~/.ciel",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "307fa030469edc6d1f7b3b8fa42d10dc41d19525bad49cb26a8572bf45fa4918",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T06:51:12Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": {
+      "name": "sm141064.ngspice",
+      "content_hash": "sha256:f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:3b011e5c0440d1b7e6c1ed5573e8a2fb627438337da4f1d13c3f61b2313c3626",
+      "role": "netlist"
+    }
+  },
+  "measurements": [
+    {
+      "name": "t_tg",
+      "unit": "s",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 2.521123896294e-05,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 2.521123896294e-05
+      },
+      "max": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 2.521123896294e-05
+      }
+    },
+    {
+      "name": "t_edge",
+      "unit": "s",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 2.521e-05,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 2.521e-05
+      },
+      "max": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 2.521e-05
+      }
+    },
+    {
+      "name": "offset_v",
+      "unit": "V",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 3.999999999999e-06,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 3.999999999999e-06
+      },
+      "max": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 3.999999999999e-06
+      }
+    },
+    {
+      "name": "t_clk",
+      "unit": "s",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 5.401005e-05,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 5.401005e-05
+      },
+      "max": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 5.401005e-05
+      }
+    },
+    {
+      "name": "t_do",
+      "unit": "s",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 5.401080975648e-05,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 5.401080975648e-05
+      },
+      "max": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 5.401080975648e-05
+      }
+    },
+    {
+      "name": "delay_s",
+      "unit": "s",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 7.597564767459e-10,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 7.597564767459e-10
+      },
+      "max": {
+        "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+        "value": 7.597564767459e-10
+      }
+    },
+    {
+      "name": "delay_s_process_spread",
+      "unit": "ratio",
+      "limits": {
+        "min": 0.001
+      },
+      "status": "fail",
+      "worst_case": {
+        "corner_id": "temperature_c=27/supply_v.vdd=3.300V/supply_v.vvinn=1.650V",
+        "group_id": "temperature_c=27/supply_v.vdd=3.300V/supply_v.vvinn=1.650V",
+        "value": 0.0,
+        "group": {
+          "temperature_c": 27.0,
+          "supply_v.vdd": 3.3,
+          "supply_v.vvinn": 1.65
+        },
+        "margin": -0.001
+      },
+      "min": {
+        "corner_id": "temperature_c=27/supply_v.vdd=3.300V/supply_v.vvinn=1.650V",
+        "group_id": "temperature_c=27/supply_v.vdd=3.300V/supply_v.vvinn=1.650V",
+        "value": 0.0
+      },
+      "max": {
+        "corner_id": "temperature_c=27/supply_v.vdd=3.300V/supply_v.vvinn=1.650V",
+        "group_id": "temperature_c=27/supply_v.vdd=3.300V/supply_v.vvinn=1.650V",
+        "value": 0.0
+      },
+      "derive": {
+        "from": "delay_s",
+        "axis": "process",
+        "reduce": "range_rel",
+        "group_by": [
+          "temperature_c",
+          "supply_v.vdd",
+          "supply_v.vvinn"
+        ],
+        "reference": {
+          "process": "typical"
+        },
+        "expected_axis_values": [
+          "ff",
+          "typical"
+        ],
+        "groups": [
+          {
+            "group_id": "temperature_c=27/supply_v.vdd=3.300V/supply_v.vvinn=1.650V",
+            "group": {
+              "temperature_c": 27.0,
+              "supply_v.vdd": 3.3,
+              "supply_v.vvinn": 1.65
+            },
+            "status": "fail",
+            "value": 0.0,
+            "margin": -0.001,
+            "reason": null
+          }
+        ]
+      },
+      "spec_row": "process-axis control"
+    }
+  ],
+  "corners": [
+    {
+      "corner_id": "typical/vdd=3.300_vvinn=1.650V/27C",
+      "process": "typical",
+      "supply_v": {
+        "vdd": 3.3,
+        "vvinn": 1.65
+      },
+      "temperature_c": 27,
+      "status": "pass",
+      "runtime_s": 7.532,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "t_tg",
+          "value": 2.521123896294e-05,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "t_edge",
+          "value": 2.521e-05,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "offset_v",
+          "value": 3.999999999999e-06,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "t_clk",
+          "value": 5.401005e-05,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "t_do",
+          "value": 5.401080975648e-05,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "delay_s",
+          "value": 7.597564767459e-10,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "dc_homotopy_recovery",
+          "recovered_via": "dynamic_gmin_stepping",
+          "message": "DC operating point recovered via dynamic gmin stepping"
+        }
+      ],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/vdd=3.300_vvinn=1.650V/27C",
+      "process": "ff",
+      "supply_v": {
+        "vdd": 3.3,
+        "vvinn": 1.65
+      },
+      "temperature_c": 27,
+      "status": "pass",
+      "runtime_s": 7.632,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "t_tg",
+          "value": 2.521123896294e-05,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "t_edge",
+          "value": 2.521e-05,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "offset_v",
+          "value": 3.999999999999e-06,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "t_clk",
+          "value": 5.401005e-05,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "t_do",
+          "value": 5.401080975648e-05,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "delay_s",
+          "value": 7.597564767459e-10,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "dc_homotopy_recovery",
+          "recovered_via": "dynamic_gmin_stepping",
+          "message": "DC operating point recovered via dynamic gmin stepping"
+        }
+      ],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "batch_ngspice_init_unverified",
+      "severity": "warning",
+      "feature": "options.ngspice_init",
+      "simulator_application": "unverified",
+      "jobs": [
+        {
+          "job_id": "klt-sim-404de8444e99",
+          "fleet_index": null,
+          "request_identity": "digest_reported"
+        }
+      ],
+      "message": "Worker reports do not confirm that ngspice applied options.ngspice_init. Jobs marked digest_reported reported the requested init contents. For jobs marked unverified, the request identity is also unknown."
+    },
+    {
+      "code": "process_leg_check",
+      "severity": "warning",
+      "message": "process legs produced bit-identical values for every finite measurement at each supply/temperature: ff, typical. They may not have been applied (check each leg's sections/libs); ignore if the legs legitimately coincide.",
+      "legs": [
+        [
+          "ff",
+          "typical"
+        ]
+      ]
+    }
+  ]
+}
