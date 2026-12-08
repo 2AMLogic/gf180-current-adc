@@ -1,0 +1,76 @@
+--- build log (/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/reports/20261208-064001-7c9e6d9e/mut/mutants/mutant_33/build_icarus.log) ---
+
+--- test log (/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/reports/20261208-064001-7c9e6d9e/mut/mutants/mutant_33/test_icarus.log) ---
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.13.0rc1 interpreter at /home/ubuntu/.local/share/loom-worker/klt-envs/20261208T060338Z-5cdd0cf3b9dc.4fy1Tx/tools/klayout-tools/bin/python
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb                             Seeding Python random module with supplied seed 6
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from /home/ubuntu/.local/share/loom-worker/klt-envs/20261208T060338Z-5cdd0cf3b9dc.4fy1Tx/tools/klayout-tools/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.regression                  pytest not found, install it to enable better AssertionError messages
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_start_and_done_hold (1/5)
+                                                            A `start` rising edge begins a conversion (`busy` high, `done` low, previous result cleared);
+  3175.00ns WARNING  ..ne_hold.test_start_and_done_hold expected count=30 with done, got Out(done=1, ovf=0, count=4, busy=0, rst_sw=1, range_r2=1, f_out=1)
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 277, in test_start_and_done_hold
+                                                            assert (run.out.count, run.out.ovf, run.out.busy) == (n, 0, 0), f"expected count={n} with done, got {run.out}"
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                        AssertionError: expected count=30 with done, got Out(done=1, ovf=0, count=4, busy=0, rst_sw=1, range_r2=1, f_out=1)
+  3175.00ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_start_and_done_hold failed
+  3175.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_width_exact_counts (2/5)
+                                                            A trip after exactly N count clocks reports `count == N` (15-bit, unsigned) with `ovf == 0`:
+  4800.00ns WARNING  ..t_counts.test_width_exact_counts R2: expected 1 count clocks, got 7
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 303, in test_width_exact_counts
+                                                            assert run.pulses == n_expected, f"R2: expected {n_expected} count clocks, got {run.pulses}"
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^
+                                                        AssertionError: R2: expected 1 count clocks, got 7
+  4800.00ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_width_exact_counts failed
+  4800.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_overflow_and_row8_ceiling (3/5)
+                                                            With no trip, `ovf` and `done` rise on the 32,768th count clock (R2 at `clk`, R1 at `clk / 10`)
+1661598.83ns WARNING  ..g.test_overflow_and_row8_ceiling done did not rise within 32782 clk (R2 overflow)
+                                                         Traceback (most recent call last):
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 326, in test_overflow_and_row8_ceiling
+                                                             run = await _run_to_overflow(dut, _clk_bound(dut), period_ps, "R2 overflow")
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 226, in _run_to_overflow
+                                                             return await _run_to_done(dut, pulses, max_cycles, period_ps, where)
+                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 178, in _run_to_done
+                                                             raise AssertionError(f"done did not rise within {max_cycles} clk ({where})") from None
+                                                         AssertionError: done did not rise within 32782 clk (R2 overflow)
+1661598.83ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_overflow_and_row8_ceiling failed
+1661598.83ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_restart_during_conversion (4/5)
+                                                             A `start` edge while a conversion is running abandons it: `done`, `ovf` and `count` are
+3301798.83ns WARNING  ..n.test_restart_during_conversion done did not rise within 32782 clk (saturating R2 run)
+                                                         Traceback (most recent call last):
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 365, in test_restart_during_conversion
+                                                             run = await _run_to_overflow(dut, _clk_bound(dut), period_ps, "saturating R2 run")
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 226, in _run_to_overflow
+                                                             return await _run_to_done(dut, pulses, max_cycles, period_ps, where)
+                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 178, in _run_to_done
+                                                             raise AssertionError(f"done did not rise within {max_cycles} clk ({where})") from None
+                                                         AssertionError: done did not rise within 32782 clk (saturating R2 run)
+3301798.83ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_restart_during_conversion failed
+3301798.83ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_range_select (5/5)
+                                                             `range` is sampled on the `start` edge only: changing it mid-conversion changes nothing.
+3315073.83ns WARNING  ..t_range_select.test_range_select R1 run with range flipped mid-conversion gave Out(done=1, ovf=0, count=243, busy=0, rst_sw=1, range_r2=0, f_out=0)
+                                                         Traceback (most recent call last):
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 415, in test_range_select
+                                                             assert (run.out.count, run.out.ovf, run.out.range_r2) == (n, 0, 0), f"R1 run with range flipped mid-conversion gave {run.out}"
+                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                         AssertionError: R1 run with range flipped mid-conversion gave Out(done=1, ovf=0, count=243, busy=0, rst_sw=1, range_r2=0, f_out=0)
+3315073.83ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_range_select failed
+3315073.83ns INFO     cocotb.regression                  **************************************************************************************************************
+                                                         ** TEST                                                  STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         **************************************************************************************************************
+                                                         ** test_current_adc_ctrl.test_start_and_done_hold         FAIL        3175.00           0.00     726945.53  **
+                                                         ** test_current_adc_ctrl.test_width_exact_counts          FAIL        1625.00           0.00     727478.28  **
+                                                         ** test_current_adc_ctrl.test_overflow_and_row8_ceiling   FAIL     1656798.82           1.23    1348727.59  **
+                                                         ** test_current_adc_ctrl.test_restart_during_conversion   FAIL     1640200.00           1.25    1306997.70  **
+                                                         ** test_current_adc_ctrl.test_range_select                FAIL       13275.00           0.01    1356082.36  **
+                                                         **************************************************************************************************************
+                                                         ** TESTS=5 PASS=0 FAIL=5 SKIP=0                                    3315073.83           2.51    1322728.94  **
+                                                         **************************************************************************************************************
