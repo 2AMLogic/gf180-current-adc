@@ -1,0 +1,47 @@
+--- build log (/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/reports/20261208-064001-7c9e6d9e/mut/mutants/mutant_10/build_icarus.log) ---
+
+--- test log (/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/reports/20261208-064001-7c9e6d9e/mut/mutants/mutant_10/test_icarus.log) ---
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.13.0rc1 interpreter at /home/ubuntu/.local/share/loom-worker/klt-envs/20261208T060338Z-5cdd0cf3b9dc.4fy1Tx/tools/klayout-tools/bin/python
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb                             Seeding Python random module with supplied seed 6
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from /home/ubuntu/.local/share/loom-worker/klt-envs/20261208T060338Z-5cdd0cf3b9dc.4fy1Tx/tools/klayout-tools/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.regression                  pytest not found, install it to enable better AssertionError messages
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_start_and_done_hold (1/5)
+                                                            A `start` rising edge begins a conversion (`busy` high, `done` low, previous result cleared);
+  7375.00ns INFO     cocotb.regression                  test_current_adc_ctrl.test_start_and_done_hold passed
+  7375.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_width_exact_counts (2/5)
+                                                            A trip after exactly N count clocks reports `count == N` (15-bit, unsigned) with `ovf == 0`:
+19356675.00ns INFO     cocotb.regression                  test_current_adc_ctrl.test_width_exact_counts passed
+19356675.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_overflow_and_row8_ceiling (3/5)
+                                                              With no trip, `ovf` and `done` rise on the 32,768th count clock (R2 at `clk`, R1 at `clk / 10`)
+21012994.02ns WARNING  ..g.test_overflow_and_row8_ceiling R2 overflow gave Out(done=1, ovf=0, count=32767, busy=0, rst_sw=1, range_r2=1, f_out=1)
+                                                          Traceback (most recent call last):
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 327, in test_overflow_and_row8_ceiling
+                                                              assert (run.out.done, run.out.ovf, run.out.count, run.out.busy) == (1, 1, COUNT_MAX, 0), f"R2 overflow gave {run.out}"
+                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          AssertionError: R2 overflow gave Out(done=1, ovf=0, count=32767, busy=0, rst_sw=1, range_r2=1, f_out=1)
+21012994.02ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_overflow_and_row8_ceiling failed
+21012994.02ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_restart_during_conversion (4/5)
+                                                              A `start` edge while a conversion is running abandons it: `done`, `ovf` and `count` are
+22652669.02ns WARNING  ..n.test_restart_during_conversion Traceback (most recent call last):
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 366, in test_restart_during_conversion
+                                                              assert (run.out.ovf, run.out.count) == (1, COUNT_MAX)
+                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          AssertionError
+22652669.02ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_restart_during_conversion failed
+22652669.02ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_range_select (5/5)
+                                                              `range` is sampled on the `start` edge only: changing it mid-conversion changes nothing.
+22677094.02ns INFO     cocotb.regression                  test_current_adc_ctrl.test_range_select passed
+22677094.02ns INFO     cocotb.regression                  **************************************************************************************************************
+                                                          ** TEST                                                  STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                          **************************************************************************************************************
+                                                          ** test_current_adc_ctrl.test_start_and_done_hold         PASS        7375.00           0.01     901494.83  **
+                                                          ** test_current_adc_ctrl.test_width_exact_counts          PASS    19349300.00          12.99    1489469.33  **
+                                                          ** test_current_adc_ctrl.test_overflow_and_row8_ceiling   FAIL     1656319.02           1.93     859200.33  **
+                                                          ** test_current_adc_ctrl.test_restart_during_conversion   FAIL     1639675.00           2.32     707941.34  **
+                                                          ** test_current_adc_ctrl.test_range_select                PASS       24425.00           0.03     760497.63  **
+                                                          **************************************************************************************************************
+                                                          ** TESTS=5 PASS=3 FAIL=2 SKIP=0                                   22677094.02          17.29    1311860.77  **
+                                                          **************************************************************************************************************

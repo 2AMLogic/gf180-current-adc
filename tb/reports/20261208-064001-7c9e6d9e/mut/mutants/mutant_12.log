@@ -1,0 +1,58 @@
+--- build log (/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/reports/20261208-064001-7c9e6d9e/mut/mutants/mutant_12/build_icarus.log) ---
+
+--- test log (/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/reports/20261208-064001-7c9e6d9e/mut/mutants/mutant_12/test_icarus.log) ---
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.13.0rc1 interpreter at /home/ubuntu/.local/share/loom-worker/klt-envs/20261208T060338Z-5cdd0cf3b9dc.4fy1Tx/tools/klayout-tools/bin/python
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb                             Seeding Python random module with supplied seed 6
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from /home/ubuntu/.local/share/loom-worker/klt-envs/20261208T060338Z-5cdd0cf3b9dc.4fy1Tx/tools/klayout-tools/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.regression                  pytest not found, install it to enable better AssertionError messages
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_start_and_done_hold (1/5)
+                                                            A `start` rising edge begins a conversion (`busy` high, `done` low, previous result cleared);
+  7375.00ns INFO     cocotb.regression                  test_current_adc_ctrl.test_start_and_done_hold passed
+  7375.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_width_exact_counts (2/5)
+                                                            A trip after exactly N count clocks reports `count == N` (15-bit, unsigned) with `ovf == 0`:
+19356675.00ns INFO     cocotb.regression                  test_current_adc_ctrl.test_width_exact_counts passed
+19356675.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_overflow_and_row8_ceiling (3/5)
+                                                              With no trip, `ovf` and `done` rise on the 32,768th count clock (R2 at `clk`, R1 at `clk / 10`)
+21013524.33ns WARNING  ..g.test_overflow_and_row8_ceiling done did not rise within 32782 clk (R2 overflow)
+                                                          Traceback (most recent call last):
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 326, in test_overflow_and_row8_ceiling
+                                                              run = await _run_to_overflow(dut, _clk_bound(dut), period_ps, "R2 overflow")
+                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 226, in _run_to_overflow
+                                                              return await _run_to_done(dut, pulses, max_cycles, period_ps, where)
+                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 178, in _run_to_done
+                                                              raise AssertionError(f"done did not rise within {max_cycles} clk ({where})") from None
+                                                          AssertionError: done did not rise within 32782 clk (R2 overflow)
+21013524.33ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_overflow_and_row8_ceiling failed
+21013524.33ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_restart_during_conversion (4/5)
+                                                              A `start` edge while a conversion is running abandons it: `done`, `ovf` and `count` are
+22653724.33ns WARNING  ..n.test_restart_during_conversion done did not rise within 32782 clk (saturating R2 run)
+                                                          Traceback (most recent call last):
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 365, in test_restart_during_conversion
+                                                              run = await _run_to_overflow(dut, _clk_bound(dut), period_ps, "saturating R2 run")
+                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 226, in _run_to_overflow
+                                                              return await _run_to_done(dut, pulses, max_cycles, period_ps, where)
+                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 178, in _run_to_done
+                                                              raise AssertionError(f"done did not rise within {max_cycles} clk ({where})") from None
+                                                          AssertionError: done did not rise within 32782 clk (saturating R2 run)
+22653724.33ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_restart_during_conversion failed
+22653724.33ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_range_select (5/5)
+                                                              `range` is sampled on the `start` edge only: changing it mid-conversion changes nothing.
+22678149.33ns INFO     cocotb.regression                  test_current_adc_ctrl.test_range_select passed
+22678149.33ns INFO     cocotb.regression                  **************************************************************************************************************
+                                                          ** TEST                                                  STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                          **************************************************************************************************************
+                                                          ** test_current_adc_ctrl.test_start_and_done_hold         PASS        7375.00           0.01     919612.09  **
+                                                          ** test_current_adc_ctrl.test_width_exact_counts          PASS    19349300.00          12.39    1561278.12  **
+                                                          ** test_current_adc_ctrl.test_overflow_and_row8_ceiling   FAIL     1656849.33           1.33    1249413.40  **
+                                                          ** test_current_adc_ctrl.test_restart_during_conversion   FAIL     1640200.00           1.27    1291309.42  **
+                                                          ** test_current_adc_ctrl.test_range_select                PASS       24425.00           0.02    1246785.55  **
+                                                          **************************************************************************************************************
+                                                          ** TESTS=5 PASS=3 FAIL=2 SKIP=0                                   22678149.33          15.03    1509247.40  **
+                                                          **************************************************************************************************************

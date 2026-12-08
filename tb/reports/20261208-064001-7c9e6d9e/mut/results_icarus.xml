@@ -1,0 +1,10 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="6" />
+    <testcase name="test_start_and_done_hold" classname="test_current_adc_ctrl" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py" lineno="262" time="0.009449243545532227" sim_time_ns="7375.0" ratio_time="780485.7568188126" />
+    <testcase name="test_width_exact_counts" classname="test_current_adc_ctrl" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py" lineno="291" time="13.246272563934326" sim_time_ns="19349300.0" ratio_time="1460735.4564545508" />
+    <testcase name="test_overflow_and_row8_ceiling" classname="test_current_adc_ctrl" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py" lineno="315" time="12.09070110321045" sim_time_ns="18210190.830000002" ratio_time="1506131.9169625856" />
+    <testcase name="test_restart_during_conversion" classname="test_current_adc_ctrl" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py" lineno="353" time="1.3488774299621582" sim_time_ns="1683225.0" ratio_time="1247870.9796836185" />
+    <testcase name="test_range_select" classname="test_current_adc_ctrl" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py" lineno="402" time="0.018342018127441406" sim_time_ns="24425.0" ratio_time="1331641.9071387718" />
+  </testsuite>
+</testsuites>
