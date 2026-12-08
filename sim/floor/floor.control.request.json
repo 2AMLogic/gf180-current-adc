@@ -1,0 +1,125 @@
+{
+  "backend": "batch",
+  "netlist": "floor.spice",
+  "models": {
+    "pdk": "gf180mcuD",
+    "lib": "libs.tech/ngspice/sm141064.ngspice"
+  },
+  "corners": {
+    "units": [
+      {
+        "process": {
+          "name": "typical",
+          "sections": [
+            "typical",
+            "res_typical",
+            "mimcap_typical"
+          ]
+        },
+        "temperature_c": 27,
+        "supply_v": {
+          "vdd": 3.3,
+          "vclkhi": 0.0,
+          "vbias": 1.0
+        }
+      },
+      {
+        "process": {
+          "name": "typical",
+          "sections": [
+            "typical",
+            "res_typical",
+            "mimcap_typical"
+          ]
+        },
+        "temperature_c": 27,
+        "supply_v": {
+          "vdd": 3.3,
+          "vclkhi": 3.3,
+          "vbias": 1.0
+        }
+      },
+      {
+        "process": {
+          "name": "ff",
+          "sections": [
+            "typical",
+            "res_typical",
+            "mimcap_typical"
+          ]
+        },
+        "temperature_c": 27,
+        "supply_v": {
+          "vdd": 3.3,
+          "vclkhi": 0.0,
+          "vbias": 1.0
+        }
+      },
+      {
+        "process": {
+          "name": "ff",
+          "sections": [
+            "typical",
+            "res_typical",
+            "mimcap_typical"
+          ]
+        },
+        "temperature_c": 27,
+        "supply_v": {
+          "vdd": 3.3,
+          "vclkhi": 3.3,
+          "vbias": 1.0
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "5n 112u"
+  },
+  "measurements": [
+    {
+      "name": "v_a",
+      "spice": ".meas tran v_a FIND v(xadc.amp_out) AT=12u",
+      "unit": "V"
+    },
+    {
+      "name": "v_b",
+      "spice": ".meas tran v_b FIND v(xadc.amp_out) AT=112u",
+      "unit": "V"
+    },
+    {
+      "name": "i_in_floor",
+      "spice": ".meas tran i_in_floor PARAM='7.702e-13*(v_b-v_a)/100u'",
+      "unit": "A"
+    },
+    {
+      "name": "i_in_floor_process_spread",
+      "derive": {
+        "from": "i_in_floor",
+        "axis": "process",
+        "reduce": "range_rel",
+        "group_by": [
+          "temperature_c",
+          "supply_v.vdd",
+          "supply_v.vclkhi"
+        ],
+        "reference": {
+          "process": "typical"
+        }
+      },
+      "unit": "ratio",
+      "limits": {
+        "min": 0.001
+      },
+      "spec_row": "process-axis control"
+    }
+  ],
+  "options": {
+    "ngspice_init": [
+      "set num_threads=1",
+      "set measureprec=12",
+      "set numdgt=12"
+    ]
+  }
+}

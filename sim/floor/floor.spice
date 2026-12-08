@@ -1,0 +1,22 @@
+* Zero-input floor bench: current_adc_macro, no input current, R1 range.
+* Reset the integrator (rst_sw high 0..2 us), release it, then read how far
+* amp_out drifts with i_in left open. Drift = switch + junction leakage +
+* comparator kickback (when comp_clk is running). Corner, supply, clock level
+* (supply_v.vclkhi: 0 = clocks stopped, = vdd for the 2 MHz strobe running) come from
+* the request; model library sections are added by klt sim.
+.include "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice"
+.include "../../design/current_adc_macro.spice"
+
+Vdd sup 0 3.30
+Vss gnd_n 0 0
+Vbias vbias 0 1.00
+Vrstu rstu 0 PWL(0 1 2u 1 2.01u 0)
+Brst rst_sw 0 V=v(sup)*v(rstu)
+Vr2 range_r2 0 0
+Vclkhi clkhi 0 3.30
+Vclku clku 0 PULSE(0 1 0 1n 1n 249n 500n)
+Bclk comp_clk 0 V=v(clkhi)*v(clku)
+Xadc i_in vbias rst_sw range_r2 comp_clk comp_out comp_outb sup gnd_n current_adc_macro
+Cl1 comp_out gnd_n 5f
+Cl2 comp_outb gnd_n 5f
+.end
