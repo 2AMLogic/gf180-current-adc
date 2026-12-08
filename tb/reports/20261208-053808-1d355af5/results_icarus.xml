@@ -1,0 +1,10 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="6" />
+    <testcase name="test_start_and_done_hold" classname="test_current_adc_ctrl" file="tb/test_current_adc_ctrl.py" lineno="262" time="0.007742404937744141" sim_time_ns="7375.0" ratio_time="952546.4063558539" />
+    <testcase name="test_width_exact_counts" classname="test_current_adc_ctrl" file="tb/test_current_adc_ctrl.py" lineno="291" time="11.562989473342896" sim_time_ns="19349300.0" ratio_time="1673382.1339721463" />
+    <testcase name="test_overflow_and_row8_ceiling" classname="test_current_adc_ctrl" file="tb/test_current_adc_ctrl.py" lineno="315" time="10.788577318191528" sim_time_ns="18210190.830000002" ratio_time="1687914.0124707886" />
+    <testcase name="test_restart_during_conversion" classname="test_current_adc_ctrl" file="tb/test_current_adc_ctrl.py" lineno="353" time="1.229790449142456" sim_time_ns="1683225.0" ratio_time="1368708.7919520987" />
+    <testcase name="test_range_select" classname="test_current_adc_ctrl" file="tb/test_current_adc_ctrl.py" lineno="402" time="0.01796126365661621" sim_time_ns="24425.0" ratio_time="1359870.9125904294" />
+  </testsuite>
+</testsuites>
