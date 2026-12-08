@@ -47,13 +47,13 @@
     },
     "models_lib_sha256": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
     "models_lib_sha256_scope": "client",
-    "netlist_sha256": "b39aea5f1a70955246094c592cb4c5ab05615d26de07d9de41fc878dc64a227f",
+    "netlist_sha256": "bc3526540b84c2803cd33e6884b2c71da314bfa1853ed2709c0eac36c3067384",
     "netlist_sha256_scope": "staged",
     "netlist_closure": [
       {
         "path": "sim/floor/floor.spice",
         "scope": "repo",
-        "sha256": "b39aea5f1a70955246094c592cb4c5ab05615d26de07d9de41fc878dc64a227f"
+        "sha256": "bc3526540b84c2803cd33e6884b2c71da314bfa1853ed2709c0eac36c3067384"
       },
       {
         "path": "design/current_adc_macro.spice",
@@ -76,10 +76,10 @@
     "netlist_identity_error": "include(s) resolved by the executing host are not hashable: $PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
     "remote": {
       "provider": "aws-batch-fleet",
-      "job_id": "klt-sim-356ba1c60cf8",
+      "job_id": "klt-sim-7b05345fcad3",
       "image_profile": "sim",
       "region": "us-east-1",
-      "instance_id": "i-09b5cd9272176c76c",
+      "instance_id": "i-0a76afd4b17809f06",
       "instance_type": "c7i.4xlarge",
       "availability_zone": "us-east-1c",
       "ami_id": "ami-01b98ef0fd8bb0910",
@@ -89,14 +89,14 @@
       "exit_code": "0",
       "concurrency": "1",
       "physical_cores": "8",
-      "elapsed_seconds": 18,
-      "client_submitted_at": "2026-12-08T09:19:52.569594Z",
-      "client_launched_at": "2026-12-08T09:21:30.074620Z",
-      "client_status_terminal_at": "2026-12-08T09:22:05.073111Z",
-      "client_collected_at": "2026-12-08T09:22:07.476518Z",
+      "elapsed_seconds": 19,
+      "client_submitted_at": "2026-12-08T09:33:45.169722Z",
+      "client_launched_at": "2026-12-08T09:35:17.871150Z",
+      "client_status_terminal_at": "2026-12-08T09:35:54.385747Z",
+      "client_collected_at": "2026-12-08T09:35:58.290887Z",
       "runner_netlist_closure": [
         {
-          "sha256": "37925bc3585dfd06fec0a89f27124feeeaacfc85fe0f38a85ca8123f1c6175eb"
+          "sha256": "01ecc38dddac50e13a5edcaab2039090ab6e65dc8573b88cf7d788064ab25810"
         },
         {
           "sha256": "5e21869c07fcebf81573441c1dddcf0a22997ba463d73e885fb3cc654109854c"
@@ -307,7 +307,7 @@
       "released": false
     },
     "input": {
-      "content_hash": "sha256:b39aea5f1a70955246094c592cb4c5ab05615d26de07d9de41fc878dc64a227f",
+      "content_hash": "sha256:bc3526540b84c2803cd33e6884b2c71da314bfa1853ed2709c0eac36c3067384",
       "role": "netlist"
     }
   },
@@ -319,16 +319,16 @@
       "status": "pass",
       "worst_case": {
         "corner_id": "typical/vbias=1.000_vclkhi=0.000_vdd=3.300V/27C",
-        "value": 1.006872790447,
+        "value": 1.006846840068,
         "margin": null
       },
       "min": {
         "corner_id": "typical/vbias=1.000_vclkhi=0.000_vdd=3.300V/27C",
-        "value": 1.006872790447
+        "value": 1.006846840068
       },
       "max": {
         "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/27C",
-        "value": 1.006922501865
+        "value": 1.006896549629
       }
     },
     {
@@ -338,16 +338,16 @@
       "status": "pass",
       "worst_case": {
         "corner_id": "typical/vbias=1.000_vclkhi=0.000_vdd=3.300V/27C",
-        "value": 1.007132323204,
+        "value": 1.006846839943,
         "margin": null
       },
       "min": {
         "corner_id": "typical/vbias=1.000_vclkhi=0.000_vdd=3.300V/27C",
-        "value": 1.007132323204
+        "value": 1.006846839943
       },
       "max": {
         "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/27C",
-        "value": 1.007196445216
+        "value": 1.006910949382
       }
     },
     {
@@ -357,16 +357,16 @@
       "status": "pass",
       "worst_case": {
         "corner_id": "typical/vbias=1.000_vclkhi=0.000_vdd=3.300V/27C",
-        "value": 1.998921292716e-12,
+        "value": -9.675368946027e-19,
         "margin": null
       },
       "min": {
         "corner_id": "typical/vbias=1.000_vclkhi=0.000_vdd=3.300V/27C",
-        "value": 1.998921292716e-12
+        "value": -9.675368946027e-19
       },
       "max": {
         "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/27C",
-        "value": 2.109911690284e-12
+        "value": 1.109068994581e-13
       }
     },
     {
@@ -454,27 +454,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 3.924,
+      "runtime_s": 3.775,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006872790447,
+          "value": 1.006846840068,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007132323204,
+          "value": 1.006846839943,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.998921292716e-12,
+          "value": -9.675368946027e-19,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -506,27 +506,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 6.782,
+      "runtime_s": 6.832,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006922501865,
+          "value": 1.006896549629,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007196445216,
+          "value": 1.006910949382,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.109911690284e-12,
+          "value": 1.109068994581e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -558,27 +558,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 3.724,
+      "runtime_s": 3.722,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006872790447,
+          "value": 1.006846840068,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007132323204,
+          "value": 1.006846839943,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.998921292716e-12,
+          "value": -9.675368946027e-19,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -616,21 +616,21 @@
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006922501865,
+          "value": 1.006896549629,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007196445216,
+          "value": 1.006910949382,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.109911690284e-12,
+          "value": 1.109068994581e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -661,7 +661,7 @@
       "simulator_application": "unverified",
       "jobs": [
         {
-          "job_id": "klt-sim-356ba1c60cf8",
+          "job_id": "klt-sim-7b05345fcad3",
           "fleet_index": null,
           "request_identity": "digest_reported"
         }

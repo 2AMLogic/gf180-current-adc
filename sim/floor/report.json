@@ -12,10 +12,13 @@
   "inconclusive": 0,
   "diagnostic_counts": {
     "by_code": {
-      "dc_homotopy_recovery": 88
+      "singular_matrix": 14,
+      "nonconvergence": 18,
+      "dc_homotopy_recovery": 74
     },
     "by_severity": {
-      "info": 88
+      "warning": 32,
+      "info": 74
     },
     "corners_with_diagnostics": 88
   },
@@ -47,13 +50,13 @@
     },
     "models_lib_sha256": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
     "models_lib_sha256_scope": "client",
-    "netlist_sha256": "b39aea5f1a70955246094c592cb4c5ab05615d26de07d9de41fc878dc64a227f",
+    "netlist_sha256": "bc3526540b84c2803cd33e6884b2c71da314bfa1853ed2709c0eac36c3067384",
     "netlist_sha256_scope": "staged",
     "netlist_closure": [
       {
         "path": "sim/floor/floor.spice",
         "scope": "repo",
-        "sha256": "b39aea5f1a70955246094c592cb4c5ab05615d26de07d9de41fc878dc64a227f"
+        "sha256": "bc3526540b84c2803cd33e6884b2c71da314bfa1853ed2709c0eac36c3067384"
       },
       {
         "path": "design/current_adc_macro.spice",
@@ -77,10 +80,10 @@
       "fleet": [
         {
           "provider": "aws-batch-fleet",
-          "job_id": "klt-sim-3f7fa0f2c6d7",
+          "job_id": "klt-sim-5c4bbdf22d28",
           "image_profile": "sim",
           "region": "us-east-1",
-          "instance_id": "i-04be343181674bc96",
+          "instance_id": "i-0588b014bd1d5b80f",
           "instance_type": "c7i.4xlarge",
           "availability_zone": "us-east-1c",
           "ami_id": "ami-01b98ef0fd8bb0910",
@@ -91,13 +94,13 @@
           "concurrency": "1",
           "physical_cores": "8",
           "elapsed_seconds": 30,
-          "client_submitted_at": "2026-12-08T09:19:52.578392Z",
-          "client_launched_at": "2026-12-08T09:21:28.982409Z",
-          "client_status_terminal_at": "2026-12-08T09:22:04.972750Z",
-          "client_collected_at": "2026-12-08T09:22:07.487574Z",
+          "client_submitted_at": "2026-12-08T09:33:45.101696Z",
+          "client_launched_at": "2026-12-08T09:35:18.370457Z",
+          "client_status_terminal_at": "2026-12-08T09:35:55.482502Z",
+          "client_collected_at": "2026-12-08T09:35:59.085620Z",
           "runner_netlist_closure": [
             {
-              "sha256": "37925bc3585dfd06fec0a89f27124feeeaacfc85fe0f38a85ca8123f1c6175eb"
+              "sha256": "01ecc38dddac50e13a5edcaab2039090ab6e65dc8573b88cf7d788064ab25810"
             },
             {
               "sha256": "5e21869c07fcebf81573441c1dddcf0a22997ba463d73e885fb3cc654109854c"
@@ -179,214 +182,10 @@
         },
         {
           "provider": "aws-batch-fleet",
-          "job_id": "klt-sim-b486fceb437b",
+          "job_id": "klt-sim-e44ea4e2672c",
           "image_profile": "sim",
           "region": "us-east-1",
-          "instance_id": "i-056f1fd786e102eea",
-          "instance_type": "m7i.4xlarge",
-          "availability_zone": "us-east-1d",
-          "ami_id": "ami-01b98ef0fd8bb0910",
-          "lifecycle": "spot",
-          "spot": true,
-          "state": "done",
-          "exit_code": "0",
-          "concurrency": "1",
-          "physical_cores": "8",
-          "elapsed_seconds": 34,
-          "client_submitted_at": "2026-12-08T09:19:52.574375Z",
-          "client_launched_at": "2026-12-08T09:21:28.278913Z",
-          "client_status_terminal_at": "2026-12-08T09:22:02.984969Z",
-          "client_collected_at": "2026-12-08T09:22:05.882429Z",
-          "runner_netlist_closure": [
-            {
-              "sha256": "37925bc3585dfd06fec0a89f27124feeeaacfc85fe0f38a85ca8123f1c6175eb"
-            },
-            {
-              "sha256": "5e21869c07fcebf81573441c1dddcf0a22997ba463d73e885fb3cc654109854c"
-            },
-            {
-              "sha256": "0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a"
-            },
-            {
-              "target": "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
-              "sha256": null,
-              "unhashed_reason": "env_var"
-            }
-          ],
-          "netlist_closure_verified_by": "worker",
-          "runner_klt_version": "0.10.0",
-          "client_klt_version": "0.10.0",
-          "runner_compatibility": "match",
-          "runner_request_features": {
-            "required": [
-              "options.ngspice_init",
-              "corners.units"
-            ],
-            "missing": [],
-            "status": "supported"
-          },
-          "worker_environment": {
-            "capture": "ok",
-            "simulator": {
-              "requested_binary": "ngspice",
-              "binary_source": "PATH",
-              "selected_path": "/usr/local/bin/ngspice",
-              "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
-              "version_probe": "ok",
-              "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
-            },
-            "pdk": {
-              "variant": "gf180mcuD",
-              "root": "/opt/pdk",
-              "stamp_scheme": "sources-sha256",
-              "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
-              "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
-              "models_staged": false,
-              "stamp_scope": "executed",
-              "install": null,
-              "store_layout": "flat"
-            },
-            "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
-            "omp_num_threads": null,
-            "image_manifest": null,
-            "model_inputs": null,
-            "diagnostics": [],
-            "pdk_stamp_comparison": {
-              "status": "match"
-            },
-            "ngspice_init": {
-              "source": "request",
-              "lines": [
-                "set num_threads=1",
-                "set num_threads=1",
-                "set measureprec=12",
-                "set numdgt=12"
-              ],
-              "sha256": "sha256:88b96d55cb5cc94c15ab7a014023a0039b7717b9128681dca1766f732c0294f8"
-            },
-            "threads_per_worker": 1,
-            "engine_build_comparison": {
-              "status": "match",
-              "digest": "mismatch"
-            }
-          },
-          "runner_model_inputs": null,
-          "runner_models_lib_sha256": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
-          "runner_corner_section_libs": null,
-          "runner_osdi_preload": null,
-          "resumed": false,
-          "models_lib_comparison": {
-            "status": "match"
-          }
-        },
-        {
-          "provider": "aws-batch-fleet",
-          "job_id": "klt-sim-2ac4fa3e072e",
-          "image_profile": "sim",
-          "region": "us-east-1",
-          "instance_id": "i-06b66d1a4e4eae6dc",
-          "instance_type": "m7i.4xlarge",
-          "availability_zone": "us-east-1a",
-          "ami_id": "ami-01b98ef0fd8bb0910",
-          "lifecycle": "spot",
-          "spot": true,
-          "state": "done",
-          "exit_code": "0",
-          "concurrency": "1",
-          "physical_cores": "8",
-          "elapsed_seconds": 27,
-          "client_submitted_at": "2026-12-08T09:19:52.579284Z",
-          "client_launched_at": "2026-12-08T09:21:29.579342Z",
-          "client_status_terminal_at": "2026-12-08T09:22:04.597287Z",
-          "client_collected_at": "2026-12-08T09:22:07.286238Z",
-          "runner_netlist_closure": [
-            {
-              "sha256": "37925bc3585dfd06fec0a89f27124feeeaacfc85fe0f38a85ca8123f1c6175eb"
-            },
-            {
-              "sha256": "5e21869c07fcebf81573441c1dddcf0a22997ba463d73e885fb3cc654109854c"
-            },
-            {
-              "sha256": "0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a"
-            },
-            {
-              "target": "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
-              "sha256": null,
-              "unhashed_reason": "env_var"
-            }
-          ],
-          "netlist_closure_verified_by": "worker",
-          "runner_klt_version": "0.10.0",
-          "client_klt_version": "0.10.0",
-          "runner_compatibility": "match",
-          "runner_request_features": {
-            "required": [
-              "options.ngspice_init",
-              "corners.units"
-            ],
-            "missing": [],
-            "status": "supported"
-          },
-          "worker_environment": {
-            "capture": "ok",
-            "simulator": {
-              "requested_binary": "ngspice",
-              "binary_source": "PATH",
-              "selected_path": "/usr/local/bin/ngspice",
-              "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
-              "version_probe": "ok",
-              "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
-            },
-            "pdk": {
-              "variant": "gf180mcuD",
-              "root": "/opt/pdk",
-              "stamp_scheme": "sources-sha256",
-              "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
-              "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
-              "models_staged": false,
-              "stamp_scope": "executed",
-              "install": null,
-              "store_layout": "flat"
-            },
-            "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
-            "omp_num_threads": null,
-            "image_manifest": null,
-            "model_inputs": null,
-            "diagnostics": [],
-            "pdk_stamp_comparison": {
-              "status": "match"
-            },
-            "ngspice_init": {
-              "source": "request",
-              "lines": [
-                "set num_threads=1",
-                "set num_threads=1",
-                "set measureprec=12",
-                "set numdgt=12"
-              ],
-              "sha256": "sha256:88b96d55cb5cc94c15ab7a014023a0039b7717b9128681dca1766f732c0294f8"
-            },
-            "threads_per_worker": 1,
-            "engine_build_comparison": {
-              "status": "match",
-              "digest": "mismatch"
-            }
-          },
-          "runner_model_inputs": null,
-          "runner_models_lib_sha256": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
-          "runner_corner_section_libs": null,
-          "runner_osdi_preload": null,
-          "resumed": false,
-          "models_lib_comparison": {
-            "status": "match"
-          }
-        },
-        {
-          "provider": "aws-batch-fleet",
-          "job_id": "klt-sim-fc8f87cddffc",
-          "image_profile": "sim",
-          "region": "us-east-1",
-          "instance_id": "i-051ca9e529653f8dc",
+          "instance_id": "i-090652e788d17d2c9",
           "instance_type": "c7i.4xlarge",
           "availability_zone": "us-east-1c",
           "ami_id": "ami-01b98ef0fd8bb0910",
@@ -396,14 +195,218 @@
           "exit_code": "0",
           "concurrency": "1",
           "physical_cores": "8",
-          "elapsed_seconds": 50,
-          "client_submitted_at": "2026-12-08T09:19:52.580166Z",
-          "client_launched_at": "2026-12-08T09:21:27.571023Z",
-          "client_status_terminal_at": "2026-12-08T09:25:09.878929Z",
-          "client_collected_at": "2026-12-08T09:25:17.867123Z",
+          "elapsed_seconds": 30,
+          "client_submitted_at": "2026-12-08T09:33:45.107185Z",
+          "client_launched_at": "2026-12-08T09:35:18.368466Z",
+          "client_status_terminal_at": "2026-12-08T09:35:54.467142Z",
+          "client_collected_at": "2026-12-08T09:35:57.990347Z",
           "runner_netlist_closure": [
             {
-              "sha256": "37925bc3585dfd06fec0a89f27124feeeaacfc85fe0f38a85ca8123f1c6175eb"
+              "sha256": "01ecc38dddac50e13a5edcaab2039090ab6e65dc8573b88cf7d788064ab25810"
+            },
+            {
+              "sha256": "5e21869c07fcebf81573441c1dddcf0a22997ba463d73e885fb3cc654109854c"
+            },
+            {
+              "sha256": "0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a"
+            },
+            {
+              "target": "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+              "sha256": null,
+              "unhashed_reason": "env_var"
+            }
+          ],
+          "netlist_closure_verified_by": "worker",
+          "runner_klt_version": "0.10.0",
+          "client_klt_version": "0.10.0",
+          "runner_compatibility": "match",
+          "runner_request_features": {
+            "required": [
+              "options.ngspice_init",
+              "corners.units"
+            ],
+            "missing": [],
+            "status": "supported"
+          },
+          "worker_environment": {
+            "capture": "ok",
+            "simulator": {
+              "requested_binary": "ngspice",
+              "binary_source": "PATH",
+              "selected_path": "/usr/local/bin/ngspice",
+              "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+              "version_probe": "ok",
+              "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
+            },
+            "pdk": {
+              "variant": "gf180mcuD",
+              "root": "/opt/pdk",
+              "stamp_scheme": "sources-sha256",
+              "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
+              "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+              "models_staged": false,
+              "stamp_scope": "executed",
+              "install": null,
+              "store_layout": "flat"
+            },
+            "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+            "omp_num_threads": null,
+            "image_manifest": null,
+            "model_inputs": null,
+            "diagnostics": [],
+            "pdk_stamp_comparison": {
+              "status": "match"
+            },
+            "ngspice_init": {
+              "source": "request",
+              "lines": [
+                "set num_threads=1",
+                "set num_threads=1",
+                "set measureprec=12",
+                "set numdgt=12"
+              ],
+              "sha256": "sha256:88b96d55cb5cc94c15ab7a014023a0039b7717b9128681dca1766f732c0294f8"
+            },
+            "threads_per_worker": 1,
+            "engine_build_comparison": {
+              "status": "match",
+              "digest": "mismatch"
+            }
+          },
+          "runner_model_inputs": null,
+          "runner_models_lib_sha256": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+          "runner_corner_section_libs": null,
+          "runner_osdi_preload": null,
+          "resumed": false,
+          "models_lib_comparison": {
+            "status": "match"
+          }
+        },
+        {
+          "provider": "aws-batch-fleet",
+          "job_id": "klt-sim-d39caa1d86eb",
+          "image_profile": "sim",
+          "region": "us-east-1",
+          "instance_id": "i-04e8e6c5722e86dd0",
+          "instance_type": "c7i.4xlarge",
+          "availability_zone": "us-east-1d",
+          "ami_id": "ami-01b98ef0fd8bb0910",
+          "lifecycle": "spot",
+          "spot": true,
+          "state": "done",
+          "exit_code": "0",
+          "concurrency": "1",
+          "physical_cores": "8",
+          "elapsed_seconds": 29,
+          "client_submitted_at": "2026-12-08T09:33:45.110894Z",
+          "client_launched_at": "2026-12-08T09:35:19.468546Z",
+          "client_status_terminal_at": "2026-12-08T09:35:55.293381Z",
+          "client_collected_at": "2026-12-08T09:35:58.996136Z",
+          "runner_netlist_closure": [
+            {
+              "sha256": "01ecc38dddac50e13a5edcaab2039090ab6e65dc8573b88cf7d788064ab25810"
+            },
+            {
+              "sha256": "5e21869c07fcebf81573441c1dddcf0a22997ba463d73e885fb3cc654109854c"
+            },
+            {
+              "sha256": "0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a"
+            },
+            {
+              "target": "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+              "sha256": null,
+              "unhashed_reason": "env_var"
+            }
+          ],
+          "netlist_closure_verified_by": "worker",
+          "runner_klt_version": "0.10.0",
+          "client_klt_version": "0.10.0",
+          "runner_compatibility": "match",
+          "runner_request_features": {
+            "required": [
+              "options.ngspice_init",
+              "corners.units"
+            ],
+            "missing": [],
+            "status": "supported"
+          },
+          "worker_environment": {
+            "capture": "ok",
+            "simulator": {
+              "requested_binary": "ngspice",
+              "binary_source": "PATH",
+              "selected_path": "/usr/local/bin/ngspice",
+              "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+              "version_probe": "ok",
+              "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
+            },
+            "pdk": {
+              "variant": "gf180mcuD",
+              "root": "/opt/pdk",
+              "stamp_scheme": "sources-sha256",
+              "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
+              "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+              "models_staged": false,
+              "stamp_scope": "executed",
+              "install": null,
+              "store_layout": "flat"
+            },
+            "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+            "omp_num_threads": null,
+            "image_manifest": null,
+            "model_inputs": null,
+            "diagnostics": [],
+            "pdk_stamp_comparison": {
+              "status": "match"
+            },
+            "ngspice_init": {
+              "source": "request",
+              "lines": [
+                "set num_threads=1",
+                "set num_threads=1",
+                "set measureprec=12",
+                "set numdgt=12"
+              ],
+              "sha256": "sha256:88b96d55cb5cc94c15ab7a014023a0039b7717b9128681dca1766f732c0294f8"
+            },
+            "threads_per_worker": 1,
+            "engine_build_comparison": {
+              "status": "match",
+              "digest": "mismatch"
+            }
+          },
+          "runner_model_inputs": null,
+          "runner_models_lib_sha256": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+          "runner_corner_section_libs": null,
+          "runner_osdi_preload": null,
+          "resumed": false,
+          "models_lib_comparison": {
+            "status": "match"
+          }
+        },
+        {
+          "provider": "aws-batch-fleet",
+          "job_id": "klt-sim-8dbe861c5e56",
+          "image_profile": "sim",
+          "region": "us-east-1",
+          "instance_id": "i-0d7bb75abaa1bbd44",
+          "instance_type": "c7i.4xlarge",
+          "availability_zone": "us-east-1c",
+          "ami_id": "ami-01b98ef0fd8bb0910",
+          "lifecycle": "spot",
+          "spot": true,
+          "state": "done",
+          "exit_code": "0",
+          "concurrency": "1",
+          "physical_cores": "8",
+          "elapsed_seconds": 30,
+          "client_submitted_at": "2026-12-08T09:33:45.111382Z",
+          "client_launched_at": "2026-12-08T09:35:19.188925Z",
+          "client_status_terminal_at": "2026-12-08T09:35:55.876141Z",
+          "client_collected_at": "2026-12-08T09:35:59.186554Z",
+          "runner_netlist_closure": [
+            {
+              "sha256": "01ecc38dddac50e13a5edcaab2039090ab6e65dc8573b88cf7d788064ab25810"
             },
             {
               "sha256": "5e21869c07fcebf81573441c1dddcf0a22997ba463d73e885fb3cc654109854c"
@@ -509,17 +512,17 @@
         "observed_rounds": 1,
         "history_coverage": "from_start",
         "observed_launched_jobs": 4,
-        "first_launch": "2026-12-08T09:21:27.571023+00:00",
-        "last_terminal": "2026-12-08T09:25:09.878929+00:00",
+        "first_launch": "2026-12-08T09:35:18.368466+00:00",
+        "last_terminal": "2026-12-08T09:35:55.876141+00:00",
         "completed_units": 90,
         "total_units": 90,
         "complete": true
       },
       "job_ids": [
-        "klt-sim-3f7fa0f2c6d7",
-        "klt-sim-b486fceb437b",
-        "klt-sim-2ac4fa3e072e",
-        "klt-sim-fc8f87cddffc"
+        "klt-sim-5c4bbdf22d28",
+        "klt-sim-e44ea4e2672c",
+        "klt-sim-d39caa1d86eb",
+        "klt-sim-8dbe861c5e56"
       ],
       "runner_compatibility": "match"
     },
@@ -1944,7 +1947,7 @@
       "released": false
     },
     "input": {
-      "content_hash": "sha256:b39aea5f1a70955246094c592cb4c5ab05615d26de07d9de41fc878dc64a227f",
+      "content_hash": "sha256:bc3526540b84c2803cd33e6884b2c71da314bfa1853ed2709c0eac36c3067384",
       "role": "netlist"
     }
   },
@@ -1956,16 +1959,16 @@
       "status": "pass",
       "worst_case": {
         "corner_id": "typical/vbias=1.000_vclkhi=0.000_vdd=2.970V/-40C",
-        "value": 1.004925529214,
+        "value": 1.004899547283,
         "margin": null
       },
       "min": {
         "corner_id": "ss/vbias=1.000_vclkhi=0.000_vdd=2.970V/-40C",
-        "value": 1.00396597832
+        "value": 1.00394235634
       },
       "max": {
         "corner_id": "ff/vbias=1.000_vclkhi=3.630_vdd=3.630V/125C",
-        "value": 1.010736759522
+        "value": 1.010707953367
       }
     },
     {
@@ -1975,16 +1978,16 @@
       "status": "pass",
       "worst_case": {
         "corner_id": "typical/vbias=1.000_vclkhi=0.000_vdd=2.970V/-40C",
-        "value": 1.005185377227,
+        "value": 1.004899547208,
         "margin": null
       },
       "min": {
         "corner_id": "ss/vbias=1.000_vclkhi=0.000_vdd=2.970V/-40C",
-        "value": 1.004202204425
+        "value": 1.003942356241
       },
       "max": {
         "corner_id": "ff/vbias=1.000_vclkhi=3.630_vdd=3.630V/125C",
-        "value": 1.011090667691
+        "value": 1.010773743555
       }
     },
     {
@@ -1994,16 +1997,16 @@
       "status": "pass",
       "worst_case": {
         "corner_id": "typical/vbias=1.000_vclkhi=0.000_vdd=2.970V/-40C",
-        "value": 2.001349397036e-12,
+        "value": -5.760664141263e-19,
         "margin": null
       },
       "min": {
-        "corner_id": "ss/vbias=1.000_vclkhi=0.000_vdd=3.630V/27C",
-        "value": 1.817205474443e-12
+        "corner_id": "ff/vbias=1.000_vclkhi=0.000_vdd=3.630V/-40C",
+        "value": -5.046337614889e-18
       },
       "max": {
-        "corner_id": "ff/vbias=1.000_vclkhi=3.630_vdd=3.630V/125C",
-        "value": 2.725800712716e-12
+        "corner_id": "ss/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C",
+        "value": 5.498384730664e-13
       }
     },
     {
@@ -2014,25 +2017,25 @@
       },
       "status": "pass",
       "worst_case": {
-        "corner_id": "temperature_c=125/supply_v.vdd=3.300V/supply_v.vclkhi=3.300V",
-        "group_id": "temperature_c=125/supply_v.vdd=3.300V/supply_v.vclkhi=3.300V",
-        "value": 0.12990009617738382,
+        "corner_id": "temperature_c=125/supply_v.vdd=3.630V/supply_v.vclkhi=0.000V",
+        "group_id": "temperature_c=125/supply_v.vdd=3.630V/supply_v.vclkhi=0.000V",
+        "value": 0.19590854814385258,
         "group": {
           "temperature_c": 125.0,
-          "supply_v.vdd": 3.3,
-          "supply_v.vclkhi": 3.3
+          "supply_v.vdd": 3.63,
+          "supply_v.vclkhi": 0.0
         },
-        "margin": 0.12890009617738382
+        "margin": 0.19490854814385258
       },
       "min": {
-        "corner_id": "temperature_c=125/supply_v.vdd=3.300V/supply_v.vclkhi=3.300V",
-        "group_id": "temperature_c=125/supply_v.vdd=3.300V/supply_v.vclkhi=3.300V",
-        "value": 0.12990009617738382
+        "corner_id": "temperature_c=125/supply_v.vdd=3.630V/supply_v.vclkhi=0.000V",
+        "group_id": "temperature_c=125/supply_v.vdd=3.630V/supply_v.vclkhi=0.000V",
+        "value": 0.19590854814385258
       },
       "max": {
-        "corner_id": "temperature_c=27/supply_v.vdd=2.970V/supply_v.vclkhi=2.970V",
-        "group_id": "temperature_c=27/supply_v.vdd=2.970V/supply_v.vclkhi=2.970V",
-        "value": 0.2752985279887618
+        "corner_id": "temperature_c=27/supply_v.vdd=2.970V/supply_v.vclkhi=0.000V",
+        "group_id": "temperature_c=27/supply_v.vdd=2.970V/supply_v.vclkhi=0.000V",
+        "value": 13.519719882554643
       },
       "derive": {
         "from": "i_in_floor",
@@ -2062,8 +2065,8 @@
               "supply_v.vclkhi": 0.0
             },
             "status": "pass",
-            "value": 0.20201402271875651,
-            "margin": 0.2010140227187565,
+            "value": 3.610068755863536,
+            "margin": 3.609068755863536,
             "reason": null
           },
           {
@@ -2074,8 +2077,8 @@
               "supply_v.vclkhi": 2.97
             },
             "status": "pass",
-            "value": 0.17517417008500738,
-            "margin": 0.17417417008500738,
+            "value": 4.9629275438604195,
+            "margin": 4.961927543860419,
             "reason": null
           },
           {
@@ -2086,8 +2089,8 @@
               "supply_v.vclkhi": 0.0
             },
             "status": "pass",
-            "value": 0.20201371966111126,
-            "margin": 0.20101371966111126,
+            "value": 0.8764216777543276,
+            "margin": 0.8754216777543276,
             "reason": null
           },
           {
@@ -2098,8 +2101,8 @@
               "supply_v.vclkhi": 3.3
             },
             "status": "pass",
-            "value": 0.1747548179490061,
-            "margin": 0.1737548179490061,
+            "value": 2.3001589943848293,
+            "margin": 2.2991589943848294,
             "reason": null
           },
           {
@@ -2110,8 +2113,8 @@
               "supply_v.vclkhi": 0.0
             },
             "status": "pass",
-            "value": 0.2020134502367062,
-            "margin": 0.2010134502367062,
+            "value": 0.959555302099948,
+            "margin": 0.958555302099948,
             "reason": null
           },
           {
@@ -2122,8 +2125,8 @@
               "supply_v.vclkhi": 3.63
             },
             "status": "pass",
-            "value": 0.20370682482620922,
-            "margin": 0.20270682482620922,
+            "value": 0.9324533881956562,
+            "margin": 0.9314533881956562,
             "reason": null
           },
           {
@@ -2134,8 +2137,8 @@
               "supply_v.vclkhi": 0.0
             },
             "status": "pass",
-            "value": 0.20201264420378168,
-            "margin": 0.20101264420378168,
+            "value": 13.519719882554643,
+            "margin": 13.518719882554644,
             "reason": null
           },
           {
@@ -2146,8 +2149,8 @@
               "supply_v.vclkhi": 2.97
             },
             "status": "pass",
-            "value": 0.2752985279887618,
-            "margin": 0.2742985279887618,
+            "value": 2.3188891477356317,
+            "margin": 2.317889147735632,
             "reason": null
           },
           {
@@ -2158,8 +2161,8 @@
               "supply_v.vclkhi": 0.0
             },
             "status": "pass",
-            "value": 0.20201225074016532,
-            "margin": 0.20101225074016532,
+            "value": 2.1755478136064723,
+            "margin": 2.1745478136064724,
             "reason": null
           },
           {
@@ -2170,8 +2173,8 @@
               "supply_v.vclkhi": 3.3
             },
             "status": "pass",
-            "value": 0.16673063594554913,
-            "margin": 0.16573063594554913,
+            "value": 0.9680960322746488,
+            "margin": 0.9670960322746488,
             "reason": null
           },
           {
@@ -2182,8 +2185,8 @@
               "supply_v.vclkhi": 0.0
             },
             "status": "pass",
-            "value": 0.20201187555170094,
-            "margin": 0.20101187555170094,
+            "value": 1.2003633996527576,
+            "margin": 1.1993633996527577,
             "reason": null
           },
           {
@@ -2194,8 +2197,8 @@
               "supply_v.vclkhi": 3.63
             },
             "status": "pass",
-            "value": 0.17855135527936727,
-            "margin": 0.17755135527936727,
+            "value": 4.755311575445295,
+            "margin": 4.7543115754452945,
             "reason": null
           },
           {
@@ -2206,8 +2209,8 @@
               "supply_v.vclkhi": 0.0
             },
             "status": "pass",
-            "value": 0.20103624098933484,
-            "margin": 0.20003624098933484,
+            "value": 0.19591055443250338,
+            "margin": 0.19491055443250338,
             "reason": null
           },
           {
@@ -2218,8 +2221,8 @@
               "supply_v.vclkhi": 2.97
             },
             "status": "pass",
-            "value": 0.2014191163525429,
-            "margin": 0.2004191163525429,
+            "value": 0.2741198698702943,
+            "margin": 0.2731198698702943,
             "reason": null
           },
           {
@@ -2230,8 +2233,8 @@
               "supply_v.vclkhi": 0.0
             },
             "status": "pass",
-            "value": 0.20103567953490628,
-            "margin": 0.20003567953490628,
+            "value": 0.1959095115802576,
+            "margin": 0.1949095115802576,
             "reason": null
           },
           {
@@ -2242,8 +2245,8 @@
               "supply_v.vclkhi": 3.3
             },
             "status": "pass",
-            "value": 0.12990009617738382,
-            "margin": 0.12890009617738382,
+            "value": 0.31008735925989644,
+            "margin": 0.30908735925989644,
             "reason": null
           },
           {
@@ -2254,8 +2257,8 @@
               "supply_v.vclkhi": 0.0
             },
             "status": "pass",
-            "value": 0.2010350524430673,
-            "margin": 0.2000350524430673,
+            "value": 0.19590854814385258,
+            "margin": 0.19490854814385258,
             "reason": null
           },
           {
@@ -2266,8 +2269,8 @@
               "supply_v.vclkhi": 3.63
             },
             "status": "pass",
-            "value": 0.21504614577033396,
-            "margin": 0.21404614577033396,
+            "value": 0.2785817598372758,
+            "margin": 0.2775817598372758,
             "reason": null
           }
         ]
@@ -2286,27 +2289,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 4.16,
+      "runtime_s": 4.449,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.004925529214,
+          "value": 1.004899547283,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.005185377227,
+          "value": 1.004899547208,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.001349397036e-12,
+          "value": -5.760664141263e-19,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -2314,10 +2317,14 @@
       ],
       "diagnostics": [
         {
-          "severity": "info",
-          "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "severity": "warning",
+          "code": "singular_matrix",
+          "message": "Warning: singular matrix:  check node xadc.xr_d1.21"
+        },
+        {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -2338,27 +2345,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 7.391,
+      "runtime_s": 7.687,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.00503402405,
+          "value": 1.005008040161,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.005297371078,
+          "value": 1.005011522289,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.028298814115e-12,
+          "value": 2.681934978202e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -2366,10 +2373,14 @@
       ],
       "diagnostics": [
         {
-          "severity": "info",
-          "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "severity": "warning",
+          "code": "singular_matrix",
+          "message": "Warning: singular matrix:  check node xadc.xr_d1.21"
+        },
+        {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -2390,27 +2401,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 4.101,
+      "runtime_s": 4.19,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006433924316,
+          "value": 1.006407946707,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006693772073,
+          "value": 1.006407946367,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.0013474223e-12,
+          "value": -2.623453350115e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -2418,10 +2429,15 @@
       ],
       "diagnostics": [
         {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
+        },
+        {
           "severity": "info",
           "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "recovered_via": "true_gmin_stepping",
+          "message": "DC operating point recovered via true gmin stepping after dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -2442,27 +2458,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 7.733,
+      "runtime_s": 7.752,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006530349397,
+          "value": 1.006504374905,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.00679856556,
+          "value": 1.006512753606,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.065800882127e-12,
+          "value": 6.453274905914e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -2470,10 +2486,15 @@
       ],
       "diagnostics": [
         {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
+        },
+        {
           "severity": "info",
           "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "recovered_via": "true_gmin_stepping",
+          "message": "DC operating point recovered via true gmin stepping after dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -2494,27 +2515,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 4.094,
+      "runtime_s": 4.319,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007806032544,
+          "value": 1.007780057374,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008065880057,
+          "value": 1.007780057032,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.001345552196e-12,
+          "value": -2.63001704992e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -2522,10 +2543,14 @@
       ],
       "diagnostics": [
         {
-          "severity": "info",
-          "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "severity": "warning",
+          "code": "singular_matrix",
+          "message": "Warning: singular matrix:  check node xadc.xr_d1.21"
+        },
+        {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -2546,27 +2571,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 7.684,
+      "runtime_s": 8.127,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007655077045,
+          "value": 1.007629101964,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007931607622,
+          "value": 1.007645784382,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.129838504366e-12,
+          "value": 1.28487985797e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -2574,10 +2599,14 @@
       ],
       "diagnostics": [
         {
-          "severity": "info",
-          "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "severity": "warning",
+          "code": "singular_matrix",
+          "message": "Warning: singular matrix:  check node xadc.xr_d1.21"
+        },
+        {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -2598,27 +2627,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 4.086,
+      "runtime_s": 4.045,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005314811475,
+          "value": 1.005288855414,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.005574344536,
+          "value": 1.00528885543,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.998923637293e-12,
+          "value": 1.240587148565e-19,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -2650,27 +2679,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 7.182,
+      "runtime_s": 7.017,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005345765367,
+          "value": 1.005319808846,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.005614610799,
+          "value": 1.00532911732,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.07064751387e-12,
+          "value": 7.169386205903e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -2702,27 +2731,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 3.847,
+      "runtime_s": 3.761,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006872790447,
+          "value": 1.006846840068,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007132323204,
+          "value": 1.006846839943,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.998921292716e-12,
+          "value": -9.675368946027e-19,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -2754,27 +2783,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 6.944,
+      "runtime_s": 6.817,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006922501865,
+          "value": 1.006896549629,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007196445216,
+          "value": 1.006910949382,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.109911690284e-12,
+          "value": 1.109068994581e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -2806,27 +2835,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 3.837,
+      "runtime_s": 3.685,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.008304148092,
+          "value": 1.008278201057,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008563680565,
+          "value": 1.008278200799,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.9989191069e-12,
+          "value": -1.988789069873e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -2858,27 +2887,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 7.286,
+      "runtime_s": 7.146,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.008374080205,
+          "value": 1.008348134204,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008637716834,
+          "value": 1.008352248173,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.030529316032e-12,
+          "value": 3.168579073542e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -2916,21 +2945,21 @@
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005866429766,
+          "value": 1.00584048705,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.00617504291,
+          "value": 1.005889794612,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.376938429526e-12,
+          "value": 3.797668419122e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -2962,27 +2991,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 6.373,
+      "runtime_s": 6.574,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005885570772,
+          "value": 1.005859628024,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006209862384,
+          "value": 1.005924613604,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.49769399151e-12,
+          "value": 5.005189369779e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3020,21 +3049,21 @@
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007445144827,
+          "value": 1.007419209907,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007753757562,
+          "value": 1.007468517297,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.376935286669e-12,
+          "value": 3.79765511718e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3066,27 +3095,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 6.575,
+      "runtime_s": 6.474,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007472241369,
+          "value": 1.007446306508,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007789791207,
+          "value": 1.0075045499,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.4457688565e-12,
+          "value": 4.485906118076e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3118,27 +3147,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 3.67,
+      "runtime_s": 3.72,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.008948641731,
+          "value": 1.0089227115,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.009257254085,
+          "value": 1.008972018718,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.37693234819e-12,
+          "value": 3.797641902117e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3170,27 +3199,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 6.576,
+      "runtime_s": 6.574,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.008988551755,
+          "value": 1.008962619399,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.009301022732,
+          "value": 1.009015784814,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.406651468298e-12,
+          "value": 4.094800309903e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3222,27 +3251,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 3.67,
+      "runtime_s": 3.87,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.00396597832,
+          "value": 1.00394235634,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.004202204425,
+          "value": 1.003942356241,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.819413462517e-12,
+          "value": -7.59507971182e-19,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3250,10 +3279,14 @@
       ],
       "diagnostics": [
         {
-          "severity": "info",
-          "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "severity": "warning",
+          "code": "singular_matrix",
+          "message": "Warning: singular matrix:  check node xadc.xr_d1.21"
+        },
+        {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -3274,27 +3307,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 6.478,
+      "runtime_s": 6.727,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.0039804911,
+          "value": 1.003956870387,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.004223628644,
+          "value": 1.003963789288,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.872645367684e-12,
+          "value": 5.328937310361e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3302,10 +3335,14 @@
       ],
       "diagnostics": [
         {
-          "severity": "info",
-          "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "severity": "warning",
+          "code": "singular_matrix",
+          "message": "Warning: singular matrix:  check node xadc.xr_d1.21"
+        },
+        {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -3326,27 +3363,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 3.72,
+      "runtime_s": 3.87,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005329160304,
+          "value": 1.00530554435,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.005565386199,
+          "value": 1.005305544134,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.819411844411e-12,
+          "value": -1.660891391086e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3354,10 +3391,14 @@
       ],
       "diagnostics": [
         {
-          "severity": "info",
-          "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "severity": "warning",
+          "code": "singular_matrix",
+          "message": "Warning: singular matrix:  check node xadc.xr_d1.21"
+        },
+        {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -3378,27 +3419,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 6.578,
+      "runtime_s": 6.878,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005333983369,
+          "value": 1.005310365094,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.00558921885,
+          "value": 1.005329362011,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.965823668178e-12,
+          "value": 1.463142537568e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3406,10 +3447,14 @@
       ],
       "diagnostics": [
         {
-          "severity": "info",
-          "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "severity": "warning",
+          "code": "singular_matrix",
+          "message": "Warning: singular matrix:  check node xadc.xr_d1.21"
+        },
+        {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -3430,27 +3475,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 3.621,
+      "runtime_s": 3.67,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006651653074,
+          "value": 1.006628039867,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006887878772,
+          "value": 1.006628039539,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.819410331999e-12,
+          "value": -2.522690810025e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3482,27 +3527,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 8.924,
+      "runtime_s": 7.686,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006677381073,
+          "value": 1.006653443964,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006920743442,
+          "value": 1.00666060838,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.874376962584e-12,
+          "value": 5.51803318765e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3534,27 +3579,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 4.647,
+      "runtime_s": 3.973,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.004279273708,
+          "value": 1.004255673737,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.004515213614,
+          "value": 1.00425567384,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.817209160548e-12,
+          "value": 7.912131381183e-19,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3586,27 +3631,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 7.972,
+      "runtime_s": 6.785,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.004303992255,
+          "value": 1.004280392379,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.004542818919,
+          "value": 1.004283278181,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.839442962317e-12,
+          "value": 2.222644633726e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3638,27 +3683,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 4.753,
+      "runtime_s": 3.923,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005690263532,
+          "value": 1.005666671228,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.005926203187,
+          "value": 1.00566667121,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.817207223351e-12,
+          "value": -1.404029772445e-19,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3690,27 +3735,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 7.957,
+      "runtime_s": 6.627,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005707618318,
+          "value": 1.005684026577,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.005955904354,
+          "value": 1.005696376965,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.912299052359e-12,
+          "value": 9.512269038089e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3742,27 +3787,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 4.63,
+      "runtime_s": 3.873,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007041757415,
+          "value": 1.00701816901,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007277696843,
+          "value": 1.007018168878,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.817205474443e-12,
+          "value": -1.019492392285e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3794,27 +3839,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 8.077,
+      "runtime_s": 6.877,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007052072174,
+          "value": 1.007028480473,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.00731170061,
+          "value": 1.007052157647,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.999658216305e-12,
+          "value": 1.823615981967e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3846,27 +3891,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 4.743,
+      "runtime_s": 3.971,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.004741987252,
+          "value": 1.004718397043,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.005022681053,
+          "value": 1.004763357613,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.161903655138e-12,
+          "value": 3.462863111108e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3898,27 +3943,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 7.423,
+      "runtime_s": 6.629,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.004760029098,
+          "value": 1.004736439156,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.005042934283,
+          "value": 1.004783610897,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.178935734169e-12,
+          "value": 3.633167511059e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -3950,27 +3995,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 4.315,
+      "runtime_s": 3.823,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006177245238,
+          "value": 1.006153665125,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006457938717,
+          "value": 1.00619862556,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.161901177034e-12,
+          "value": 3.4628526876e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4002,27 +4047,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 7.18,
+      "runtime_s": 6.276,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006197217064,
+          "value": 1.006173636884,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006504340222,
+          "value": 1.006245025935,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.36546256397e-12,
+          "value": 5.498384730664e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4054,40 +4099,33 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 4.367,
+      "runtime_s": 3.821,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007553173275,
+          "value": 1.00752959883,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007833866467,
+          "value": 1.007574559127,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.161898964692e-12,
+          "value": 3.462842077887e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
         }
       ],
-      "diagnostics": [
-        {
-          "severity": "info",
-          "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
-        }
-      ],
+      "diagnostics": [],
       "artifacts": {
         "log": null,
         "raw": null,
@@ -4106,40 +4144,33 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 8.127,
+      "runtime_s": 6.929,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007594472047,
+          "value": 1.007570896974,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007881184536,
+          "value": 1.007621876246,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.208259590246e-12,
+          "value": 3.926423566913e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
         }
       ],
-      "diagnostics": [
-        {
-          "severity": "info",
-          "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
-        }
-      ],
+      "diagnostics": [],
       "artifacts": {
         "log": null,
         "raw": null,
@@ -4158,27 +4189,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 4.222,
+      "runtime_s": 3.823,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006120655256,
+          "value": 1.006091787647,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006409374304,
+          "value": 1.006091787302,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.223714105078e-12,
+          "value": -2.655705777066e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4210,27 +4241,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 8.176,
+      "runtime_s": 7.631,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006054918767,
+          "value": 1.006026055447,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006344187908,
+          "value": 1.006026620555,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.227950929131e-12,
+          "value": 4.352462901586e-15,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4262,27 +4293,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 4.171,
+      "runtime_s": 3.773,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007746711797,
+          "value": 1.007717847642,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008035430504,
+          "value": 1.007717847127,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.223711481524e-12,
+          "value": -3.960142777704e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4314,27 +4345,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 8.527,
+      "runtime_s": 7.582,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007798750177,
+          "value": 1.007769886829,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008100857724,
+          "value": 1.007783221543,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.326832325253e-12,
+          "value": 1.027039686227e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4366,27 +4397,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 4.171,
+      "runtime_s": 3.773,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.009110994225,
+          "value": 1.009082132463,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.009399712617,
+          "value": 1.009082131807,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.223709052114e-12,
+          "value": -5.046337614889e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4418,27 +4449,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 8.329,
+      "runtime_s": 7.582,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.009261407556,
+          "value": 1.009232548009,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.009561101091,
+          "value": 1.009243447162,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.308239601701e-12,
+          "value": 8.394527952632e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4470,27 +4501,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 4.271,
+      "runtime_s": 3.822,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006618623747,
+          "value": 1.00658978632,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006906992613,
+          "value": 1.006589786205,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.221017010079e-12,
+          "value": -8.860259357313e-19,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4522,27 +4553,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 7.527,
+      "runtime_s": 6.68,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006652046723,
+          "value": 1.006623209678,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006964886138,
+          "value": 1.006647680798,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.409489174869e-12,
+          "value": 1.884765650252e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4574,27 +4605,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 4.272,
+      "runtime_s": 3.823,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.008290131163,
+          "value": 1.008261298386,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008578499614,
+          "value": 1.008261298095,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.221013812745e-12,
+          "value": -2.245325752881e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4626,27 +4657,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 7.978,
+      "runtime_s": 7.184,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.008284036986,
+          "value": 1.008255204947,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008577997771,
+          "value": 1.008260805038,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.264085970269e-12,
+          "value": 4.313190132863e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4678,27 +4709,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 3.726,
+      "runtime_s": 3.782,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.009804670485,
+          "value": 1.009775840697,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.010093038554,
+          "value": 1.009775840255,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.221010872304e-12,
+          "value": -3.40676200139e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4730,27 +4761,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 7.135,
+      "runtime_s": 7.227,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.009869265336,
+          "value": 1.009840434567,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.010175966449,
+          "value": 1.009858756018,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.362211977617e-12,
+          "value": 1.411118180878e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4782,27 +4813,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 3.877,
+      "runtime_s": 3.875,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007269376211,
+          "value": 1.007240556108,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007612112438,
+          "value": 1.00729517655,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.639754422073e-12,
+          "value": 4.206866436649e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4834,27 +4865,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 6.278,
+      "runtime_s": 6.378,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007283527922,
+          "value": 1.00725470839,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007631751637,
+          "value": 1.00731481606,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.682019050858e-12,
+          "value": 4.629492685902e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4886,27 +4917,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 3.772,
+      "runtime_s": 3.822,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.009005680198,
+          "value": 1.008976866389,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.009348415848,
+          "value": 1.00903148661,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.6397499776e-12,
+          "value": 4.206849446757e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4938,27 +4969,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 6.377,
+      "runtime_s": 6.336,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.009051570769,
+          "value": 1.009022757324,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.009399943682,
+          "value": 1.009083013359,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.683168173657e-12,
+          "value": 4.640919827042e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -4990,27 +5021,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 3.721,
+      "runtime_s": 3.875,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.010654591428,
+          "value": 1.010625781627,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.010997326521,
+          "value": 1.010680401629,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.639745683964e-12,
+          "value": 4.206832589301e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5042,27 +5073,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 6.375,
+      "runtime_s": 6.478,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.010736759522,
+          "value": 1.010707953367,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.011090667691,
+          "value": 1.010773743555,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.725800712716e-12,
+          "value": 5.067160243428e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5094,27 +5125,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 3.62,
+      "runtime_s": 3.971,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005335548654,
+          "value": 1.00530957128,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.005595396406,
+          "value": 1.00530957117,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.001347384737e-12,
+          "value": -8.473072896642e-19,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5122,10 +5153,14 @@
       ],
       "diagnostics": [
         {
-          "severity": "info",
-          "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "severity": "warning",
+          "code": "singular_matrix",
+          "message": "Warning: singular matrix:  check node xadc.xr_d1.21"
+        },
+        {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -5146,27 +5181,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 6.674,
+      "runtime_s": 7.175,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005433585915,
+          "value": 1.00540760837,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.005704095121,
+          "value": 1.005418266193,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.083461908416e-12,
+          "value": 8.208655528327e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5174,10 +5209,14 @@
       ],
       "diagnostics": [
         {
-          "severity": "info",
-          "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "severity": "warning",
+          "code": "singular_matrix",
+          "message": "Warning: singular matrix:  check node xadc.xr_d1.21"
+        },
+        {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -5198,27 +5237,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 3.62,
+      "runtime_s": 3.721,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006832426943,
+          "value": 1.006806452586,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007092274407,
+          "value": 1.006806452209,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.001345165617e-12,
+          "value": -2.902795384063e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5226,10 +5265,15 @@
       ],
       "diagnostics": [
         {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
+        },
+        {
           "severity": "info",
           "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "recovered_via": "true_gmin_stepping",
+          "message": "DC operating point recovered via true gmin stepping after dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -5250,27 +5294,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 6.725,
+      "runtime_s": 6.874,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006949640853,
+          "value": 1.006923668389,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007229762432,
+          "value": 1.006943947219,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.157496399993e-12,
+          "value": 1.561875525327e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5278,10 +5322,15 @@
       ],
       "diagnostics": [
         {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
+        },
+        {
           "severity": "info",
           "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "recovered_via": "true_gmin_stepping",
+          "message": "DC operating point recovered via true gmin stepping after dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -5302,27 +5351,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 3.621,
+      "runtime_s": 3.62,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.008127481141,
+          "value": 1.008101508708,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.00838732835,
+          "value": 1.008101508209,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.001343201829e-12,
+          "value": -3.843557582428e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5354,27 +5403,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 7.276,
+      "runtime_s": 7.327,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007927815681,
+          "value": 1.00790183464,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008188769207,
+          "value": 1.007902961481,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.009864053328e-12,
+          "value": 8.678928098152e-15,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5412,21 +5461,21 @@
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005755983466,
+          "value": 1.005730032916,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.00601551628,
+          "value": 1.005730032899,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.998921730071e-12,
+          "value": -1.289601123666e-19,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5458,27 +5507,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 6.125,
+      "runtime_s": 6.276,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005769848757,
+          "value": 1.005743898699,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006041503488,
+          "value": 1.00575601798,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.092284735598e-12,
+          "value": 9.334270544193e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5510,27 +5559,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 3.62,
+      "runtime_s": 3.621,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007289461927,
+          "value": 1.007263515598,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007548994389,
+          "value": 1.007263515432,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.998919019291e-12,
+          "value": -1.278932973747e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5562,27 +5611,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 6.374,
+      "runtime_s": 6.574,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007320465157,
+          "value": 1.007294518735,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007599134999,
+          "value": 1.007313647032,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.146315123025e-12,
+          "value": 1.473261454343e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5614,27 +5663,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 3.621,
+      "runtime_s": 3.62,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.008689205696,
+          "value": 1.008663261941,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008948737855,
+          "value": 1.008663261649,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.998916687452e-12,
+          "value": -2.253158411847e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5666,27 +5715,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 6.576,
+      "runtime_s": 6.628,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.008721304229,
+          "value": 1.008695362559,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008993230571,
+          "value": 1.008707769176,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.094376692324e-12,
+          "value": 9.555576341892e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5718,27 +5767,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 3.672,
+      "runtime_s": 3.671,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006323358942,
+          "value": 1.006297423225,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006631897342,
+          "value": 1.006346656282,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.376362754702e-12,
+          "value": 3.79193005138e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5770,27 +5819,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 6.125,
+      "runtime_s": 6.076,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006324503679,
+          "value": 1.006298567536,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.00663527787,
+          "value": 1.006350036333,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.393582817717e-12,
+          "value": 3.964126731115e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5822,27 +5871,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 3.931,
+      "runtime_s": 3.876,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.00789310545,
+          "value": 1.007867175697,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008201643372,
+          "value": 1.007916408582,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.376359073866e-12,
+          "value": 3.791916746634e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5874,27 +5923,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 6.534,
+      "runtime_s": 6.378,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007893477436,
+          "value": 1.00786754559,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008206111274,
+          "value": 1.007920874101,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.407905826992e-12,
+          "value": 4.107361948622e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5926,27 +5975,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 3.874,
+      "runtime_s": 3.772,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.009392734655,
+          "value": 1.009366808573,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.009701272152,
+          "value": 1.009416041284,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.376355806985e-12,
+          "value": 3.791903438262e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -5978,27 +6027,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 6.682,
+      "runtime_s": 6.528,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.00946838509,
+          "value": 1.009442455161,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.009779069675,
+          "value": 1.009493833936,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.392892673229e-12,
+          "value": 3.957193248332e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6030,27 +6079,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 3.824,
+      "runtime_s": 3.972,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.004530012474,
+          "value": 1.004504025408,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.004789860698,
+          "value": 1.004504025248,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.00135102148e-12,
+          "value": -1.229636817701e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6058,10 +6107,14 @@
       ],
       "diagnostics": [
         {
-          "severity": "info",
-          "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "severity": "warning",
+          "code": "singular_matrix",
+          "message": "Warning: singular matrix:  check node xadc.xr_d1.21"
+        },
+        {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -6082,27 +6135,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 6.779,
+      "runtime_s": 7.029,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.004634493932,
+          "value": 1.004608506693,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.004912196894,
+          "value": 1.004626353351,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.138868216538e-12,
+          "value": 1.374549526432e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6110,10 +6163,14 @@
       ],
       "diagnostics": [
         {
-          "severity": "info",
-          "code": "dc_homotopy_recovery",
-          "recovered_via": "dynamic_gmin_stepping",
-          "message": "DC operating point recovered via dynamic gmin stepping"
+          "severity": "warning",
+          "code": "singular_matrix",
+          "message": "Warning: singular matrix:  check node xadc.xr_d1.21"
+        },
+        {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
         }
       ],
       "artifacts": {
@@ -6134,33 +6191,44 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 3.773,
+      "runtime_s": 3.972,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006028242342,
+          "value": 1.006002261328,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006288090334,
+          "value": 1.006002261026,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.001349239148e-12,
+          "value": -2.3199497865e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
         }
       ],
-      "diagnostics": [],
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "singular_matrix",
+          "message": "Warning: singular matrix:  check node xadc.xr_d1.21"
+        },
+        {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
+        }
+      ],
       "artifacts": {
         "log": null,
         "raw": null,
@@ -6179,33 +6247,44 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 6.778,
+      "runtime_s": 6.976,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005942603398,
+          "value": 1.005916628141,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006230066164,
+          "value": 1.005944279184,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.214038221954e-12,
+          "value": 2.129683322399e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
         }
       ],
-      "diagnostics": [],
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "singular_matrix",
+          "message": "Warning: singular matrix:  check node xadc.xr_d1.21"
+        },
+        {
+          "severity": "warning",
+          "code": "nonconvergence",
+          "message": "Warning: Dynamic gmin stepping failed"
+        }
+      ],
       "artifacts": {
         "log": null,
         "raw": null,
@@ -6224,27 +6303,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 3.773,
+      "runtime_s": 3.671,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007463050901,
+          "value": 1.00743707293,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.00772289866,
+          "value": 1.007437072494,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.001347440459e-12,
+          "value": -3.354811634271e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6276,27 +6355,27 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 6.877,
+      "runtime_s": 6.827,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007158170109,
+          "value": 1.007132192224,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007424335007,
+          "value": 1.007138542359,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.05000205148e-12,
+          "value": 4.890873987474e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6328,27 +6407,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 3.773,
+      "runtime_s": 3.671,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.004891073195,
+          "value": 1.004865110959,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.005150606437,
+          "value": 1.004865111011,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.99892503434e-12,
+          "value": 4.009414991124e-19,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6380,27 +6459,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 6.329,
+      "runtime_s": 6.227,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.004925222611,
+          "value": 1.004899259958,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.00518886303,
+          "value": 1.004903362947,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.030558505739e-12,
+          "value": 3.160122112835e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6432,27 +6511,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 3.774,
+      "runtime_s": 3.672,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.006450929257,
+          "value": 1.006424974625,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006710462225,
+          "value": 1.006424974532,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.998922920528e-12,
+          "value": -7.168900975074e-19,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6484,27 +6563,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 6.88,
+      "runtime_s": 6.678,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.00651042026,
+          "value": 1.006484464743,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.006775148888,
+          "value": 1.006489652696,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.038939895503e-12,
+          "value": 3.995761611703e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6536,27 +6615,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 3.724,
+      "runtime_s": 3.621,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007918659021,
+          "value": 1.007892708585,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008178191721,
+          "value": 1.007892708357,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 1.998920860241e-12,
+          "value": -1.759818899938e-18,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6588,27 +6667,27 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 6.829,
+      "runtime_s": 6.728,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.00799594218,
+          "value": 1.007969991369,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008264977695,
+          "value": 1.007979493266,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.072111529576e-12,
+          "value": 7.318361139259e-14,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6640,27 +6719,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 3.723,
+      "runtime_s": 3.671,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005419304331,
+          "value": 1.005393353926,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.005727992089,
+          "value": 1.005442735966,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.377513114232e-12,
+          "value": 3.803404699375e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6692,27 +6771,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 6.578,
+      "runtime_s": 6.424,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.005429641583,
+          "value": 1.005403672119,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.005739941111,
+          "value": 1.005454460621,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.38992696548e-12,
+          "value": 3.911730433003e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6744,27 +6823,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 3.775,
+      "runtime_s": 3.721,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007004305961,
+          "value": 1.00697836556,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.00731299336,
+          "value": 1.00702774743,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.377510354384e-12,
+          "value": 3.80339162234e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6796,27 +6875,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 6.581,
+      "runtime_s": 6.426,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.007017542049,
+          "value": 1.006991601426,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.007338679088,
+          "value": 1.007053431697,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.473397470124e-12,
+          "value": 4.762167489029e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6848,27 +6927,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 3.727,
+      "runtime_s": 3.672,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.008514899632,
+          "value": 1.008488965109,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.008823586678,
+          "value": 1.00853834681,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.377507625507e-12,
+          "value": 3.803378553344e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6900,27 +6979,27 @@
       },
       "temperature_c": 125,
       "status": "pass",
-      "runtime_s": 7.183,
+      "runtime_s": 6.979,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
         {
           "name": "v_a",
-          "value": 1.008534633073,
+          "value": 1.008508700543,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "v_b",
-          "value": 1.00884663391,
+          "value": 1.008561394082,
           "unit": "V",
           "status": "pass",
           "margin": null
         },
         {
           "name": "i_in_floor",
-          "value": 2.403030445277e-12,
+          "value": 4.058456402901e-13,
           "unit": "A",
           "status": "pass",
           "margin": null
@@ -6951,22 +7030,22 @@
       "simulator_application": "unverified",
       "jobs": [
         {
-          "job_id": "klt-sim-3f7fa0f2c6d7",
+          "job_id": "klt-sim-5c4bbdf22d28",
           "fleet_index": 0,
           "request_identity": "digest_reported"
         },
         {
-          "job_id": "klt-sim-b486fceb437b",
+          "job_id": "klt-sim-e44ea4e2672c",
           "fleet_index": 1,
           "request_identity": "digest_reported"
         },
         {
-          "job_id": "klt-sim-2ac4fa3e072e",
+          "job_id": "klt-sim-d39caa1d86eb",
           "fleet_index": 2,
           "request_identity": "digest_reported"
         },
         {
-          "job_id": "klt-sim-fc8f87cddffc",
+          "job_id": "klt-sim-8dbe861c5e56",
           "fleet_index": 3,
           "request_identity": "digest_reported"
         }

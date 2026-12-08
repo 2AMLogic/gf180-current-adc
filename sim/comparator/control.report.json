@@ -76,12 +76,12 @@
     "netlist_identity_error": "include(s) resolved by the executing host are not hashable: $PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
     "remote": {
       "provider": "aws-batch-fleet",
-      "job_id": "klt-sim-3adf715eb957",
+      "job_id": "klt-sim-404de8444e99",
       "image_profile": "sim",
       "region": "us-east-1",
-      "instance_id": "i-0319f1240d348d671",
+      "instance_id": "i-0b779c6627cdfd41c",
       "instance_type": "c7i.4xlarge",
-      "availability_zone": "us-east-1c",
+      "availability_zone": "us-east-1d",
       "ami_id": "ami-01b98ef0fd8bb0910",
       "lifecycle": "spot",
       "spot": true,
@@ -90,10 +90,10 @@
       "concurrency": "1",
       "physical_cores": "8",
       "elapsed_seconds": 19,
-      "client_submitted_at": "2026-12-08T09:27:27.685634Z",
-      "client_launched_at": "2026-12-08T09:27:58.367696Z",
-      "client_status_terminal_at": "2026-12-08T09:28:31.006094Z",
-      "client_collected_at": "2026-12-08T09:28:31.779116Z",
+      "client_submitted_at": "2026-12-08T09:36:01.285946Z",
+      "client_launched_at": "2026-12-08T09:37:13.485453Z",
+      "client_status_terminal_at": "2026-12-08T09:37:47.517157Z",
+      "client_collected_at": "2026-12-08T09:37:48.444275Z",
       "runner_netlist_closure": [
         {
           "sha256": "4f7c5313368440785dfd637aa6c1f71a15c70539571c0e0a288305a0c7cc35bc"
@@ -497,7 +497,7 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 8.531,
+      "runtime_s": 7.532,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
@@ -569,7 +569,7 @@
       },
       "temperature_c": 27,
       "status": "pass",
-      "runtime_s": 8.431,
+      "runtime_s": 7.632,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
@@ -641,7 +641,7 @@
       "simulator_application": "unverified",
       "jobs": [
         {
-          "job_id": "klt-sim-3adf715eb957",
+          "job_id": "klt-sim-404de8444e99",
           "fleet_index": null,
           "request_identity": "digest_reported"
         }
