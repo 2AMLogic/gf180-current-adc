@@ -1,0 +1,85 @@
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.13.0rc1 interpreter at /home/ubuntu/.local/share/loom-worker/klt-envs/20261208T120548Z-1d4c078e31e7.PLIc2u/tools/klayout-tools/bin/python
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb                             Seeding Python random module with supplied seed 7
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from /home/ubuntu/.local/share/loom-worker/klt-envs/20261208T120548Z-1d4c078e31e7.PLIc2u/tools/klayout-tools/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.regression                  pytest not found, install it to enable better AssertionError messages
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_mixed_check.test_inputs (1/7)
+                                                            The inputs are what the record claims: 5 currents x 45 corners with the simulated trip
+     0.00ns INFO     cocotb.regression                  test_mixed_check.test_inputs passed
+     0.00ns INFO     cocotb.regression                  running test_mixed_check.test_count_from_trip_time_100pA (2/7)
+                                                            100 pA on R1: the trip time is the transfer bench's extrapolated one.
+3625125.00ns WARNING  ...test_count_from_trip_time_100pA count 7248 (pulses 7248) for a trip 3622510668 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=0.100_vr2sel=0.000V/-40C (R1, t_trip_pred_s): expected 7245.021, model 7246
+                                                         Traceback (most recent call last):
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py", line 245, in test_count_from_trip_time_100pA
+                                                             await _check_current(dut, 0.1)
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py", line 186, in _check_current
+                                                             assert (out.count, run.pulses) == (model, model), (
+                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                         AssertionError: count 7248 (pulses 7248) for a trip 3622510668 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=0.100_vr2sel=0.000V/-40C (R1, t_trip_pred_s): expected 7245.021, model 7246
+3625125.00ns WARNING  cocotb.regression                  test_mixed_check.test_count_from_trip_time_100pA failed
+3625125.00ns INFO     cocotb.regression                  running test_mixed_check.test_count_from_trip_time_1nA (3/7)
+                                                             1 nA on R1: the trip time is simulated.
+3996250.00ns WARNING  ..nA.test_count_from_trip_time_1nA count 740 (pulses 740) for a trip 368764695 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=1.000_vr2sel=0.000V/-40C (R1, t_trip_sim): expected 737.529, model 738
+                                                         Traceback (most recent call last):
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py", line 251, in test_count_from_trip_time_1nA
+                                                             await _check_current(dut, 1)
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py", line 186, in _check_current
+                                                             assert (out.count, run.pulses) == (model, model), (
+                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                         AssertionError: count 740 (pulses 740) for a trip 368764695 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=1.000_vr2sel=0.000V/-40C (R1, t_trip_sim): expected 737.529, model 738
+3996250.00ns WARNING  cocotb.regression                  test_mixed_check.test_count_from_trip_time_1nA failed
+3996250.00ns INFO     cocotb.regression                  running test_mixed_check.test_count_from_trip_time_10nA (4/7)
+                                                             10 nA on R1: the trip time is simulated.
+4035875.00ns WARNING  ..A.test_count_from_trip_time_10nA count 77 (pulses 77) for a trip 36950551 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=10.000_vr2sel=0.000V/-40C (R1, t_trip_sim): expected 73.901, model 75
+                                                         Traceback (most recent call last):
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py", line 257, in test_count_from_trip_time_10nA
+                                                             await _check_current(dut, 10)
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py", line 186, in _check_current
+                                                             assert (out.count, run.pulses) == (model, model), (
+                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                         AssertionError: count 77 (pulses 77) for a trip 36950551 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=10.000_vr2sel=0.000V/-40C (R1, t_trip_sim): expected 73.901, model 75
+4035875.00ns WARNING  cocotb.regression                  test_mixed_check.test_count_from_trip_time_10nA failed
+4035875.00ns INFO     cocotb.regression                  running test_mixed_check.test_count_from_trip_time_100nA (5/7)
+                                                             100 nA on R2: the trip time is simulated.
+4074350.00ns WARNING  ...test_count_from_trip_time_100nA count 744 (pulses 744) for a trip 37138450 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=100.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 742.769, model 742
+                                                         Traceback (most recent call last):
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py", line 263, in test_count_from_trip_time_100nA
+                                                             await _check_current(dut, 100)
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py", line 186, in _check_current
+                                                             assert (out.count, run.pulses) == (model, model), (
+                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                         AssertionError: count 744 (pulses 744) for a trip 37138450 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=100.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 742.769, model 742
+4074350.00ns WARNING  cocotb.regression                  test_mixed_check.test_count_from_trip_time_100nA failed
+4074350.00ns INFO     cocotb.regression                  running test_mixed_check.test_count_from_trip_time_1uA (6/7)
+                                                             1 uA on R2: the trip time is simulated.
+4079275.00ns WARNING  ..uA.test_count_from_trip_time_1uA count 73 (pulses 73) for a trip 3573833 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 71.477, model 71
+                                                         Traceback (most recent call last):
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py", line 269, in test_count_from_trip_time_1uA
+                                                             await _check_current(dut, 1000)
+                                                           File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py", line 186, in _check_current
+                                                             assert (out.count, run.pulses) == (model, model), (
+                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                         AssertionError: count 73 (pulses 73) for a trip 3573833 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 71.477, model 71
+4079275.00ns WARNING  cocotb.regression                  test_mixed_check.test_count_from_trip_time_1uA failed
+4079275.00ns INFO     cocotb.regression                  running test_mixed_check.test_below_floor_inputs (7/7)
+                                                             Zero input on both ranges, half the floor bench's resolution and the largest measured
+20464400.01ns INFO     cocotb.current_adc_ctrl            READING: {"count": 32767, "i_from_count_a": null, "i_in_a": 0.0, "kind": "below_floor", "label": "zero input", "ovf": 1, "pulses": 32768, "range": "R1", "reading": "below floor", "saturation_window_s": 0.016384, "t_trip_s": null}
+36849300.01ns INFO     cocotb.current_adc_ctrl            READING: {"count": 32767, "i_from_count_a": null, "i_in_a": 4e-15, "kind": "below_floor", "label": "half the floor bench resolution", "ovf": 1, "pulses": 32768, "range": "R1", "reading": "below floor", "saturation_window_s": 0.016384, "t_trip_s": 125.15749999999998}
+53234200.01ns INFO     cocotb.current_adc_ctrl            READING: {"count": 32767, "i_from_count_a": null, "i_in_a": 5.498384730664e-13, "kind": "below_floor", "label": "the largest measured floor reading, ss/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C", "ovf": 1, "pulses": 32768, "range": "R1", "reading": "below floor", "saturation_window_s": 0.016384, "t_trip_s": 0.9105037652386003}
+54873650.01ns INFO     cocotb.current_adc_ctrl            READING: {"count": 32767, "i_from_count_a": null, "i_in_a": 0.0, "kind": "below_floor", "label": "zero input", "ovf": 1, "pulses": 32768, "range": "R2", "reading": "below floor", "saturation_window_s": 0.0016384, "t_trip_s": null}
+54873650.01ns INFO     cocotb.regression                  test_mixed_check.test_below_floor_inputs passed
+54873650.01ns INFO     cocotb.regression                  **********************************************************************************************************
+                                                          ** TEST                                              STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                          **********************************************************************************************************
+                                                          ** test_mixed_check.test_inputs                       PASS           0.00           0.00          0.00  **
+                                                          ** test_mixed_check.test_count_from_trip_time_100pA   FAIL     3625125.00           2.03    1787817.26  **
+                                                          ** test_mixed_check.test_count_from_trip_time_1nA     FAIL      371125.00           0.21    1790300.83  **
+                                                          ** test_mixed_check.test_count_from_trip_time_10nA    FAIL       39625.00           0.02    1783426.47  **
+                                                          ** test_mixed_check.test_count_from_trip_time_100nA   FAIL       38475.00           0.03    1477476.07  **
+                                                          ** test_mixed_check.test_count_from_trip_time_1uA     FAIL        4925.00           0.00    1180127.24  **
+                                                          ** test_mixed_check.test_below_floor_inputs           PASS    50794375.00          28.21    1800778.52  **
+                                                          **********************************************************************************************************
+                                                          ** TESTS=7 PASS=2 FAIL=5 SKIP=0                               54873650.01          30.50    1799105.32  **
+                                                          **********************************************************************************************************

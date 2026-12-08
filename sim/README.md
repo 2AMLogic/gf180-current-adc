@@ -12,5 +12,6 @@ Each bench is a committed `klt sim` request run on the batch fleet; its `report.
 | `comparator/` | comparator offset and delay across the `V_trip` band | DR-0003 §3 |
 | `amp-open-loop/` | integrating amplifier open-loop AC | 4 (amplifier) |
 | `switch-leakage/` | switch and junction leakage operating points | DR-0002 §2.2 |
+| `mixed-check/` | every transfer unit's trip time through the counter model `rtl/current_adc_ctrl.sv`, `count` against `t_trip / T_count`, and below-floor inputs to saturation (a local `klt functional-verification` cocotb run, not a fleet `klt sim` request) | 1, 10 |
 
-`gen_bench_requests.py` writes the four requests above (and their controls); `summarize_benches.py` reduces the reports to `values.json`.
+`gen_bench_requests.py` writes the four requests above (and their controls); `summarize_benches.py` reduces the reports to `values.json`. `mixed-check/run_mixed_check.py` runs its own request and negative control and writes its record and `values.json`.

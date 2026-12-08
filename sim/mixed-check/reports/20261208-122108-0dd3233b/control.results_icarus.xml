@@ -1,0 +1,22 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="7" />
+    <testcase name="test_inputs" classname="test_mixed_check" file="sim/mixed-check/test_mixed_check.py" lineno="215" time="0.0003407001495361328" sim_time_ns="0.0" ratio_time="0.0" />
+    <testcase name="test_count_from_trip_time_100pA" classname="test_mixed_check" file="sim/mixed-check/test_mixed_check.py" lineno="242" time="2.027682065963745" sim_time_ns="3625125.0" ratio_time="1787817.2623068497">
+      <failure error_type="AssertionError" error_msg="count 7248 (pulses 7248) for a trip 3622510668 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=0.100_vr2sel=0.000V/-40C (R1, t_trip_pred_s): expected 7245.021, model 7246" />
+    </testcase>
+    <testcase name="test_count_from_trip_time_1nA" classname="test_mixed_check" file="sim/mixed-check/test_mixed_check.py" lineno="248" time="0.20729756355285645" sim_time_ns="371125.0" ratio_time="1790300.8295867937">
+      <failure error_type="AssertionError" error_msg="count 740 (pulses 740) for a trip 368764695 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=1.000_vr2sel=0.000V/-40C (R1, t_trip_sim): expected 737.529, model 738" />
+    </testcase>
+    <testcase name="test_count_from_trip_time_10nA" classname="test_mixed_check" file="sim/mixed-check/test_mixed_check.py" lineno="254" time="0.02221846580505371" sim_time_ns="39625.0" ratio_time="1783426.4682211801">
+      <failure error_type="AssertionError" error_msg="count 77 (pulses 77) for a trip 36950551 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=10.000_vr2sel=0.000V/-40C (R1, t_trip_sim): expected 73.901, model 75" />
+    </testcase>
+    <testcase name="test_count_from_trip_time_100nA" classname="test_mixed_check" file="sim/mixed-check/test_mixed_check.py" lineno="260" time="0.026041030883789062" sim_time_ns="38475.0" ratio_time="1477476.0711931444">
+      <failure error_type="AssertionError" error_msg="count 744 (pulses 744) for a trip 37138450 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=100.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 742.769, model 742" />
+    </testcase>
+    <testcase name="test_count_from_trip_time_1uA" classname="test_mixed_check" file="sim/mixed-check/test_mixed_check.py" lineno="266" time="0.00417327880859375" sim_time_ns="4925.0" ratio_time="1180127.239488117">
+      <failure error_type="AssertionError" error_msg="count 73 (pulses 73) for a trip 3573833 ps after the release typical/vbias=1.000_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 71.477, model 71" />
+    </testcase>
+    <testcase name="test_below_floor_inputs" classname="test_mixed_check" file="sim/mixed-check/test_mixed_check.py" lineno="272" time="28.206897497177124" sim_time_ns="50794375.0" ratio_time="1800778.5154352183" />
+  </testsuite>
+</testsuites>
