@@ -58,3 +58,9 @@ aa9c80225b9786299aff7238016abfe6e60b9abe91bdfe78e092f63ec91bd599  transfer.reque
 0f614a7dc0cd58327e7693d729cb9bddeb5d7aab88c9518427cc7efc14b5a838  transfer.spice
 a150af274f2f805e2620207322d548f97240df411e94dd120bd4289afc302bce  values.json
 ```
+
+## Supersession (deck header comment, 2026-12-08)
+
+`report.json` is append-only: its `environment.netlist_closure` and the SHA-256 block above pin the deck as it was run, `0f614a7dc0cd58327e7693d729cb9bddeb5d7aab88c9518427cc7efc14b5a838`. That deck's header comment (line 2) said `amp_out` is timed through `vbias+150 mV` for the slope, while the deck defines `thr_b = vbias + 120 mV`, as the Measurements section and the request's `0.07` numerator (120 − 50 mV) already say. The comment is corrected (issue #27) and a comment naming the `0.07` dependency on `thr_b − thr_a` is added; the committed deck is now `243d1f782016372a95c90af6791745503a1ecb764278185658caeae964e53fb4`.
+
+The delta is comment lines only: the non-comment SPICE statements are identical to the pinned deck (`50ede36:sim/transfer/transfer.spice`), so the recorded results stand for the corrected deck. The grid was not re-run. `klt sim --check` on the committed `report.json` now reports the deck entry (`netlist_closure[0]`) as drifted for this reason alone; the other entries and the verdict are as recorded above, and the SHA-256 block keeps the as-run hash.
