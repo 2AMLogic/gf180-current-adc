@@ -147,7 +147,7 @@ def main() -> int:
 |---|---|---|---|
 {mut_rows}
 
-- **Survivors**: `0` (`survived_count = 0`).
+- **Survivors**: `{survived}` (`survived_count = {survived}`).
 - **Tool versions**: `{klt_ver}`; `{env.get("engine")}` `{env.get("engine_version")}`; cocotb `{env.get("cocotb_version")}`; `random_seed = {env.get("random_seed")}`.
 - **Base commit at run start**: `{_git("rev-parse", "HEAD")}`
 - **Timestamp (UTC)**: `{when.strftime("%Y-%m-%dT%H:%M:%SZ")}`
