@@ -5,8 +5,13 @@
 append-only evidence directory under `tb/reports/<rid>/`:
 
   - `fv_response.json`       : `klt functional-verification` baseline report (host paths redacted)
-  - `results_icarus.xml`     : cocotb's `results.xml` from which the verdict is derived
+  - `results_icarus.xml`     : cocotb's `results.xml` from which the verdict is derived (host paths redacted)
   - `mutation_response.json` : `--mutations` report (every proposal's killed/survived/rejected status)
+  - `run/`, `mut/`           : the artifacts those two reports name -- the results XML, the build and
+                                test transcripts, and each built mutant's own `mutants/mutant_<#>.log` --
+                                kept byte-exact as `klt` wrote them, so every `environment.*.sha256`
+                                verifies and every `log_path` resolves inside the record; klt's build
+                                products are dropped
   - `record.md`              : human-readable append-only evidence summary & provenance: per-test
                                results, the bench's `MEASURE` readings (Row 8), a kill table
                                grouped by the behaviour each proposal is tagged with, and every
@@ -14,6 +19,8 @@ append-only evidence directory under `tb/reports/<rid>/`:
 
 Survivor accounting is derived from the per-proposal statuses in the mutation report and
 cross-checked against the tool's own summary counts, so the record cannot contradict itself.
+The record is likewise refused if a committed report names an artifact it does not carry, or one
+that no longer hashes to the digest the report recorded.
 
 Pattern taken by pinned reference from `2AMLogic/gf180-sar-adc` @
 `c7f03db721c45cc8a6f89f9cd6e0922dd361be89` (`design/sar-logic/tb/run_functional.py`).
@@ -23,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -118,6 +126,57 @@ def _measures(run_dir: Path) -> list[str]:
     return found
 
 
+def _mutants(report: dict) -> list[dict]:
+    return (report.get("mutation_testing") or {}).get("results") or []
+
+
+def _artifact_refs(report: dict) -> list[dict]:
+    """Every `{path, scope, sha256?}` envelope in a report that names a run artifact."""
+    env = report.get("environment") or {}
+    refs = [env.get(k) for k in ("results_xml", "test_log", "build_log")]
+    refs += [m.get("log_path") for m in _mutants(report)]
+    return [r for r in refs if isinstance(r, dict)]
+
+
+def _artifact_names(report: dict) -> list[str]:
+    """The artifacts a report is derived from, at the names klt's documented layout gives them: the
+    results XML, the build and test transcripts, and every built mutant's own transcript."""
+    eng = report.get("engine")
+    names = [f"results_{eng}.xml", f"test_{eng}.log", f"build_{eng}.log"]
+    built = [m for m in _mutants(report) if (m.get("log_path") or {}).get("scope") != "absent"]
+    names += [f"mutants/mutant_{m['index']}.log" for m in built]
+    return names
+
+
+def _keep_artifacts(run_dir: Path, report: dict) -> list[Path]:
+    """Keep what `report` names under klt's output directory, byte-exact as klt wrote it, and drop the
+    rest (the build products, and the per-mutant copies each transcript already holds), so the record
+    carries the evidence its reports point at and nothing else. Returns the kept files."""
+    keep = {p for p in (run_dir / n for n in _artifact_names(report)) if p.is_file()}
+    for path in sorted(run_dir.rglob("*"), reverse=True):
+        if path.is_file() and path not in keep:
+            path.unlink()
+        elif path.is_dir() and not any(path.iterdir()):
+            path.rmdir()
+    return sorted(keep)
+
+
+def _verify_record(out: Path, name: str) -> None:
+    """Refuse a record whose committed report names an artifact the record does not carry, or one that
+    no longer hashes to the digest the report recorded."""
+    out = out.resolve()
+    for ref in _artifact_refs(json.loads((out / name).read_text())):
+        rel = ref.get("path")
+        if not rel:
+            continue
+        target = (REPO_ROOT / rel).resolve()
+        if not target.is_relative_to(out) or not target.is_file():
+            sys.exit(f"{name} names {rel}, which the record does not carry -- not writing a record")
+        alg, _, recorded = (ref.get("sha256") or "").partition(":")
+        if alg and hashlib.new(alg, target.read_bytes()).hexdigest() != recorded:
+            sys.exit(f"{name}: {rel} does not hash to its recorded {ref['sha256']} -- not writing a record")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--proposals", type=Path, default=PROPOSALS, help="mutation proposals document")
@@ -136,7 +195,7 @@ def main() -> int:
     when = dt.datetime.now(dt.timezone.utc)
     short_sha = _git("rev-parse", "--short=8", "HEAD")
     rid = f"{when.strftime('%Y%m%d-%H%M%S')}-{short_sha}"
-    out = args.reports_dir / rid
+    out = args.reports_dir.resolve() / rid
     if out.exists():
         sys.exit(f"{out} already exists -- refusing to overwrite append-only evidence")
     out.mkdir(parents=True)
@@ -151,8 +210,10 @@ def main() -> int:
 
     mut = _run_fv(fv_cmd, out / "mut", "--mutations", str(proposals))
     (out / "mutation_response.json").write_text(_sanitize_host_paths(json.dumps(mut, indent=2)) + "\n")
-    shutil.rmtree(out / "run")
-    shutil.rmtree(out / "mut")
+    run_kept = _keep_artifacts(out / "run", base)
+    mut_kept = _keep_artifacts(out / "mut", mut)
+    _verify_record(out, "fv_response.json")
+    _verify_record(out, "mutation_response.json")
 
     mt = mut.get("mutation_testing") or {}
     results = mt.get("results", [])
@@ -235,6 +296,10 @@ def main() -> int:
 ## Survivors
 
 {survivor_rows}
+
+## Artifacts (`run/`, `mut/`)
+
+Every artifact the two reports name is kept byte-exact as `klt` wrote it, so each recorded `sha256` verifies against the file it names: {len(run_kept)} under `run/` (the baseline behind `fv_response.json`) and {len(mut_kept)} under `mut/` (the mutation run behind `mutation_response.json`). Each built mutant's own transcript is the `log_path` it names, `mut/mutants/mutant_<#>.log`. The top-level `results_icarus.xml` is the host-path-redacted reading copy of `run/results_icarus.xml`; build products are not kept.
 
 - **Tool versions**: {tools}
 - **RTL under test**: `{rtl_sha}`
