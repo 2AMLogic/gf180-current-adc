@@ -124,9 +124,9 @@ Not guaranteed at the pin:
   (`gf180-ws-run3#17`), not this record.
 - **Floor bench scope (#5).** The `f_out` driver switches at the count clock
   (`2 MHz` R1, `20 MHz` R2) inside the block, on the rail the integrating node
-  shares. It is in scope of #5's floor bench (target-spec Rows 5 and 6, strobe
-  and counter clocks running) as a possible aggressor, and is not excluded from
-  the floor.
+  shares. It is in scope of the floor bench (target-spec Rows 5 and 6, `sim/floor/`,
+  strobe and counter clocks running; a schematic result, no extracted figure)
+  as a possible aggressor, and is not excluded from the floor.
 - **A load or edge rate.** The `20 MHz ± 1 %` and `2 MHz ± 1 %` rates are at
   the block boundary, before any pad, ESD structure, package or board (the
   disclaimer §2.1 gives `i_in`); no load or edge-rate figure is stated, and none is assumed with a source (an allowance is open).
@@ -147,12 +147,16 @@ Not guaranteed at the pin:
   wiring and is open (`gf180-ws-run3#17`). The block-side count and pin have RTL and a bench
   (`rtl/current_adc_ctrl.sv:109`; `tb/test_current_adc_ctrl.py`; recorded PASS in
   `tb/reports/20261208-064001-7c9e6d9e/record.md`, `35/35` mutants killed). That bench
-  is a digital model of the trip. The record stays proposed because the analog trip
-  path (#3, #5) and the die-side gate and reader are open.
+  is a digital model of the trip. The analog trip path is built and simulated
+  (`design/current_adc_macro.spice`; `sim/transfer/`, 225 corners;
+  `sim/mixed-check/` feeds its trip times into the counter and checks `f_out`
+  pulses = `count`), but there is no extracted or silicon run of it, and the
+  100 pA end of R1 is extrapolated. The record stays proposed because it is
+  unratified and the die-side gate and reader are open.
 - **Behaviour on R3.** `range[1:0]` = `10` (and `11`) selects DRAFT R3; the pin's
   behaviour there is not specified.
 - **A prescaled pin.** At the block boundary each pulse is one full `clk` high
-  phase, about 50 % duty: on R1 5 `clk` periods high (about 247 ns at `20.2 MHz`),
+  phase, about 50 % duty on R2; on R1 5 `clk` periods high (about 247 ns at `20.2 MHz`),
   on R2 half a `clk` period (about 24.75 ns at `20.2 MHz`;
   `rtl/current_adc_ctrl.sv:93-107`; the bench counts edges and does not measure
   widths, so these are design intent). The reader must count every pulse, up to
