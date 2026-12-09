@@ -124,7 +124,7 @@ Not guaranteed at the pin:
   (`gf180-ws-run3#17`), not this record.
 - **A load or edge rate.** The `20 MHz ± 1 %` and `2 MHz ± 1 %` rates are at
   the block boundary, before any pad, ESD structure, package or board (the
-  disclaimer §2.1 gives `i_in`); no load or edge-rate figure is stated.
+  disclaimer §2.1 gives `i_in`); no load or edge-rate figure is stated, and none is assumed with a source (an allowance is open).
 - **A standalone readout.** `ovf` is on the parallel bus only. A reader taking
   only `f_out` sees 32,768 pulses on overflow (it needs at least 16 bits to
   hold that; a 15-bit reader wraps it to 0), but cannot tell an in-range
@@ -137,6 +137,11 @@ Not guaranteed at the pin:
   RTL or bench yet and stay proposed until #3 and #7 provide them.
 - **Behaviour on R3.** `range[1:0]` = `10` (and `11`) selects DRAFT R3; the pin's
   behaviour there is not specified.
+- **A prescaled pin.** The reader must count every pulse, up to `20.2 MHz` on
+  R2, which is above the ~12.5 MHz a two-flop sampler on the 25 MHz `CLK` passes
+  with this input asynchronous (`gf180-ws-run3#17`); a counter clocked by the pin
+  is open. A prescaler divides the count and coarsens the step beyond Row 3's
+  1-count resolution, so it is not permitted.
 - **Alignment to the die's `CLK`.** The pulses are on the block's `20 MHz ± 1 %`
   count clock, not on the 25 MHz `CLK` of `gf180-ws-run3#7`; the die's
   counter treats its input as asynchronous to `CLK` (`gf180-ws-run3#17`).
