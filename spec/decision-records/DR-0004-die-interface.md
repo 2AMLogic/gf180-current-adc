@@ -135,18 +135,30 @@ Not guaranteed at the pin:
   hold that; a 15-bit reader wraps it to 0), but cannot tell an in-range
   high-`K` count of 10,000 to 16,271 from an out-of-range one; that takes
   `done`, `range` and the corner. The 16,271 is Row 10's; `DR-0002-calc.py`
-  gives 16,479 with the DRAFT 0.77 pF and 15 mV comparator-offset terms.
+  gives 16,479 with the DRAFT 0.77 pF and 15 mV comparator-offset terms. A count
+  at or above the zero-input count for the same range and temperature is below
+  floor too (§2.1 `i_in`, target-spec §2): where the 125 °C floor exceeds the
+  overflow level, a zero-input conversion trips with a finite `N_0` and `ovf` low,
+  so a count in the out-of-range band is not a value.
 - **A gate.** At the block, `start` to `done` gives a gate that spans whole
   conversions, and any looser gate containing only whole conversions still
   returns the exact count. `start` and `done` are not on the two-pin die
   interface (§1), so no pin of the die interface provides it; its source is die
-  wiring and is open (`gf180-ws-run3#17`). Exact pulse count and gating have no
-  RTL or bench yet and stay proposed until #3 and #7 provide them.
+  wiring and is open (`gf180-ws-run3#17`). The block-side count and pin have RTL and a bench
+  (`rtl/current_adc_ctrl.sv:109`; `tb/test_current_adc_ctrl.py`; recorded PASS in
+  `tb/reports/20261208-064001-7c9e6d9e/record.md`, `35/35` mutants killed). That bench
+  is a digital model of the trip. The record stays proposed because the analog trip
+  path (#3, #5) and the die-side gate and reader are open.
 - **Behaviour on R3.** `range[1:0]` = `10` (and `11`) selects DRAFT R3; the pin's
   behaviour there is not specified.
-- **A prescaled pin.** The reader must count every pulse, up to `20.2 MHz` on
-  R2, which is above the ~12.5 MHz a two-flop sampler on the 25 MHz `CLK` passes
-  with this input asynchronous (`gf180-ws-run3#17`); a counter clocked by the pin
+- **A prescaled pin.** At the block boundary each pulse is one full `clk` high
+  phase, about 50 % duty: on R1 5 `clk` periods high (about 247 ns at `20.2 MHz`),
+  on R2 half a `clk` period (about 24.75 ns at `20.2 MHz`;
+  `rtl/current_adc_ctrl.sv:93-107`; the bench counts edges and does not measure
+  widths, so these are design intent). The reader must count every pulse, up to
+  `20.2 MHz` on R2, which is above the ~12.5 MHz a two-flop sampler on the 25 MHz
+  `CLK` passes with this input asynchronous, and a 40 ns sampler period exceeds
+  R2's high phase (`gf180-ws-run3#17`); a counter clocked by the pin
   is open. A prescaler divides the count and coarsens the step beyond Row 3's
   1-count resolution, so it is not permitted.
 - **Alignment to the die's `CLK`.** The pulses are on the block's `20 MHz ± 1 %`
