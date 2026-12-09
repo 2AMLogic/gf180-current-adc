@@ -122,6 +122,11 @@ Not guaranteed at the pin:
   count taken over a gate that does not span whole conversions is not a
   reading; how the die's counter is gated is die wiring
   (`gf180-ws-run3#17`), not this record.
+- **Floor bench scope (#5).** The `f_out` driver switches at the count clock
+  (`2 MHz` R1, `20 MHz` R2) inside the block, on the rail the integrating node
+  shares. It is in scope of #5's floor bench (target-spec Rows 5 and 6, strobe
+  and counter clocks running) as a possible aggressor, and is not excluded from
+  the floor.
 - **A load or edge rate.** The `20 MHz ± 1 %` and `2 MHz ± 1 %` rates are at
   the block boundary, before any pad, ESD structure, package or board (the
   disclaimer §2.1 gives `i_in`); no load or edge-rate figure is stated, and none is assumed with a source (an allowance is open).
@@ -131,9 +136,11 @@ Not guaranteed at the pin:
   high-`K` count of 10,000 to 16,271 from an out-of-range one; that takes
   `done`, `range` and the corner. The 16,271 is Row 10's; `DR-0002-calc.py`
   gives 16,479 with the DRAFT 0.77 pF and 15 mV comparator-offset terms.
-- **A gate.** `start` and `done` are not on the two-pin die interface (§1), so
-  no pin of this block provides the gate that spans whole conversions; its
-  source is open (`gf180-ws-run3#17`). Exact pulse count and gating have no
+- **A gate.** At the block, `start` to `done` gives a gate that spans whole
+  conversions, and any looser gate containing only whole conversions still
+  returns the exact count. `start` and `done` are not on the two-pin die
+  interface (§1), so no pin of the die interface provides it; its source is die
+  wiring and is open (`gf180-ws-run3#17`). Exact pulse count and gating have no
   RTL or bench yet and stay proposed until #3 and #7 provide them.
 - **Behaviour on R3.** `range[1:0]` = `10` (and `11`) selects DRAFT R3; the pin's
   behaviour there is not specified.
