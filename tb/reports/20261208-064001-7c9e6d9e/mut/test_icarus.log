@@ -1,0 +1,35 @@
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.13.0rc1 interpreter at /home/ubuntu/.local/share/loom-worker/klt-envs/20261208T060338Z-5cdd0cf3b9dc.4fy1Tx/tools/klayout-tools/bin/python
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb                             Seeding Python random module with supplied seed 6
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from /home/ubuntu/.local/share/loom-worker/klt-envs/20261208T060338Z-5cdd0cf3b9dc.4fy1Tx/tools/klayout-tools/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.regression                  pytest not found, install it to enable better AssertionError messages
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_start_and_done_hold (1/5)
+                                                            A `start` rising edge begins a conversion (`busy` high, `done` low, previous result cleared);
+  7375.00ns INFO     cocotb.regression                  test_current_adc_ctrl.test_start_and_done_hold passed
+  7375.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_width_exact_counts (2/5)
+                                                            A trip after exactly N count clocks reports `count == N` (15-bit, unsigned) with `ovf == 0`:
+19356675.00ns INFO     cocotb.regression                  test_current_adc_ctrl.test_width_exact_counts passed
+19356675.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_overflow_and_row8_ceiling (3/5)
+                                                              With no trip, `ovf` and `done` rise on the 32,768th count clock (R2 at `clk`, R1 at `clk / 10`)
+21012994.02ns INFO     cocotb.current_adc_ctrl            MEASURE: R2 overflow at 19.8 MHz: start-to-done 1.6559 ms (Row 8 bound 20.0 ms)
+37565274.89ns INFO     cocotb.current_adc_ctrl            MEASURE: R1 overflow at 19.8 MHz (Row 8 worst case): start-to-done 16.5506 ms (Row 8 bound 20.0 ms)
+37566865.83ns INFO     cocotb.regression                  test_current_adc_ctrl.test_overflow_and_row8_ceiling passed
+37566865.83ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_restart_during_conversion (4/5)
+                                                              A `start` edge while a conversion is running abandons it: `done`, `ovf` and `count` are
+39250090.83ns INFO     cocotb.regression                  test_current_adc_ctrl.test_restart_during_conversion passed
+39250090.83ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_range_select (5/5)
+                                                              `range` is sampled on the `start` edge only: changing it mid-conversion changes nothing.
+39274515.83ns INFO     cocotb.regression                  test_current_adc_ctrl.test_range_select passed
+39274515.83ns INFO     cocotb.regression                  **************************************************************************************************************
+                                                          ** TEST                                                  STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                          **************************************************************************************************************
+                                                          ** test_current_adc_ctrl.test_start_and_done_hold         PASS        7375.00           0.01     780485.76  **
+                                                          ** test_current_adc_ctrl.test_width_exact_counts          PASS    19349300.00          13.25    1460735.46  **
+                                                          ** test_current_adc_ctrl.test_overflow_and_row8_ceiling   PASS    18210190.83          12.09    1506131.92  **
+                                                          ** test_current_adc_ctrl.test_restart_during_conversion   PASS     1683225.00           1.35    1247870.98  **
+                                                          ** test_current_adc_ctrl.test_range_select                PASS       24425.00           0.02    1331641.91  **
+                                                          **************************************************************************************************************
+                                                          ** TESTS=5 PASS=5 FAIL=0 SKIP=0                                   39274515.83          26.72    1470010.05  **
+                                                          **************************************************************************************************************

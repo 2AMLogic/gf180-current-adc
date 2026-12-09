@@ -1,0 +1,12 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="7" />
+    <testcase name="test_inputs" classname="test_mixed_check" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py" lineno="215" time="0.0003368854522705078" sim_time_ns="0.0" ratio_time="0.0" />
+    <testcase name="test_count_from_trip_time_100pA" classname="test_mixed_check" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py" lineno="242" time="117.33326959609985" sim_time_ns="218431725.0" ratio_time="1861635.0311545453" />
+    <testcase name="test_count_from_trip_time_1nA" classname="test_mixed_check" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py" lineno="248" time="11.781689167022705" sim_time_ns="22312725.0" ratio_time="1893847.705849682" />
+    <testcase name="test_count_from_trip_time_10nA" classname="test_mixed_check" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py" lineno="254" time="1.2415072917938232" sim_time_ns="2289225.0" ratio_time="1843907.8168379948" />
+    <testcase name="test_count_from_trip_time_100nA" classname="test_mixed_check" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py" lineno="260" time="1.50022554397583" sim_time_ns="2289325.0" ratio_time="1525987.2151842809" />
+    <testcase name="test_count_from_trip_time_1uA" classname="test_mixed_check" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py" lineno="266" time="0.20733165740966797" sim_time_ns="262925.0" ratio_time="1268137.2602953962" />
+    <testcase name="test_below_floor_inputs" classname="test_mixed_check" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-7/sim/mixed-check/test_mixed_check.py" lineno="272" time="29.607952117919922" sim_time_ns="50794374.99999997" ratio_time="1715565.2913008183" />
+  </testsuite>
+</testsuites>

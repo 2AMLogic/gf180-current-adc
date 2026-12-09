@@ -1,0 +1,90 @@
+--- build log (/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/reports/20261208-064001-7c9e6d9e/mut/mutants/mutant_3/build_icarus.log) ---
+
+--- test log (/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/reports/20261208-064001-7c9e6d9e/mut/mutants/mutant_3/test_icarus.log) ---
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.13.0rc1 interpreter at /home/ubuntu/.local/share/loom-worker/klt-envs/20261208T060338Z-5cdd0cf3b9dc.4fy1Tx/tools/klayout-tools/bin/python
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb                             Seeding Python random module with supplied seed 6
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from /home/ubuntu/.local/share/loom-worker/klt-envs/20261208T060338Z-5cdd0cf3b9dc.4fy1Tx/tools/klayout-tools/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.regression                  pytest not found, install it to enable better AssertionError messages
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_start_and_done_hold (1/5)
+                                                            A `start` rising edge begins a conversion (`busy` high, `done` low, previous result cleared);
+  1150.00ns WARNING  ..ne_hold.test_start_and_done_hold rst_sw=1 during RESET clk 16 of 16
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 275, in test_start_and_done_hold
+                                                            await _start(dut, R2, hold=True)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 162, in _start
+                                                            await _watch_reset(dut, range_code)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 148, in _watch_reset
+                                                            assert out.rst_sw == (0 if cyc == reset_cycles else 1), f"rst_sw={out.rst_sw} {where}"
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                        AssertionError: rst_sw=1 during RESET clk 16 of 16
+  1150.00ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_start_and_done_hold failed
+  1150.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_width_exact_counts (2/5)
+                                                            A trip after exactly N count clocks reports `count == N` (15-bit, unsigned) with `ovf == 0`:
+  2300.00ns WARNING  ..t_counts.test_width_exact_counts rst_sw=1 during RESET clk 16 of 16
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 301, in test_width_exact_counts
+                                                            run = await _start_then_trip(dut, n_expected, R2, period_ps)
+                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 231, in _start_then_trip
+                                                            await _start(dut, range_code)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 162, in _start
+                                                            await _watch_reset(dut, range_code)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 148, in _watch_reset
+                                                            assert out.rst_sw == (0 if cyc == reset_cycles else 1), f"rst_sw={out.rst_sw} {where}"
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                        AssertionError: rst_sw=1 during RESET clk 16 of 16
+  2300.00ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_width_exact_counts failed
+  2300.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_overflow_and_row8_ceiling (3/5)
+                                                            With no trip, `ovf` and `done` rise on the 32,768th count clock (R2 at `clk`, R1 at `clk / 10`)
+  3461.64ns WARNING  ..g.test_overflow_and_row8_ceiling rst_sw=1 during RESET clk 16 of 16
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 325, in test_overflow_and_row8_ceiling
+                                                            t_start_ps = await _start(dut, R2)
+                                                                         ^^^^^^^^^^^^^^^^^^^^^
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 162, in _start
+                                                            await _watch_reset(dut, range_code)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 148, in _watch_reset
+                                                            assert out.rst_sw == (0 if cyc == reset_cycles else 1), f"rst_sw={out.rst_sw} {where}"
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                        AssertionError: rst_sw=1 during RESET clk 16 of 16
+  3461.64ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_overflow_and_row8_ceiling failed
+  3461.64ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_restart_during_conversion (4/5)
+                                                            A `start` edge while a conversion is running abandons it: `done`, `ovf` and `count` are
+  4611.64ns WARNING  ..n.test_restart_during_conversion rst_sw=1 during RESET clk 16 of 16
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 364, in test_restart_during_conversion
+                                                            await _start(dut, R2)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 162, in _start
+                                                            await _watch_reset(dut, range_code)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 148, in _watch_reset
+                                                            assert out.rst_sw == (0 if cyc == reset_cycles else 1), f"rst_sw={out.rst_sw} {where}"
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                        AssertionError: rst_sw=1 during RESET clk 16 of 16
+  4611.64ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_restart_during_conversion failed
+  4611.64ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_range_select (5/5)
+                                                            `range` is sampled on the `start` edge only: changing it mid-conversion changes nothing.
+  5761.64ns WARNING  ..t_range_select.test_range_select rst_sw=1 during RESET clk 16 of 16
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 411, in test_range_select
+                                                            await _start(dut, R1)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 162, in _start
+                                                            await _watch_reset(dut, range_code)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 148, in _watch_reset
+                                                            assert out.rst_sw == (0 if cyc == reset_cycles else 1), f"rst_sw={out.rst_sw} {where}"
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                        AssertionError: rst_sw=1 during RESET clk 16 of 16
+  5761.64ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_range_select failed
+  5761.64ns INFO     cocotb.regression                  **************************************************************************************************************
+                                                        ** TEST                                                  STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        **************************************************************************************************************
+                                                        ** test_current_adc_ctrl.test_start_and_done_hold         FAIL        1150.00           0.00     431860.47  **
+                                                        ** test_current_adc_ctrl.test_width_exact_counts          FAIL        1150.00           0.00     398928.92  **
+                                                        ** test_current_adc_ctrl.test_overflow_and_row8_ceiling   FAIL        1161.64           0.00     509278.03  **
+                                                        ** test_current_adc_ctrl.test_restart_during_conversion   FAIL        1150.00           0.00     576898.65  **
+                                                        ** test_current_adc_ctrl.test_range_select                FAIL        1150.00           0.00     590964.18  **
+                                                        **************************************************************************************************************
+                                                        ** TESTS=5 PASS=0 FAIL=5 SKIP=0                                       5761.64           0.02     303750.40  **
+                                                        **************************************************************************************************************

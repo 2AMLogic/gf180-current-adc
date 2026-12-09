@@ -1,0 +1,82 @@
+{
+  "schema": "current_adc.analog_verification/2",
+  "pdk_variant": "gf180mcuD",
+  "open_pdks_commit": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "comparator_commit": "cc289f9b5237be377ef2224008f7a524d99616d4",
+  "amplifier_open_loop_fleet_report": "sim/amp-open-loop/report.json",
+  "amplifier_open_loop_fleet_job_id": "klt-sim-4eaa1ff4e301",
+  "amplifier_open_loop_7p7pf_corners": [
+    {
+      "corner_id": "typical/vcm=1.000_vdd=3.300_vtrip=1.650V/27C",
+      "dc_gain_db": 95.8,
+      "gbw_mhz": 19.62,
+      "phase_margin_deg": 76.03
+    },
+    {
+      "corner_id": "ss/vcm=1.100_vdd=2.970_vtrip=1.485V/125C",
+      "dc_gain_db": 95.25,
+      "gbw_mhz": 11.34,
+      "phase_margin_deg": 71.83
+    },
+    {
+      "corner_id": "ss/vcm=0.900_vdd=2.970_vtrip=1.485V/-40C",
+      "dc_gain_db": 97.0,
+      "gbw_mhz": 15.52,
+      "phase_margin_deg": 79.66
+    },
+    {
+      "corner_id": "ff/vcm=0.900_vdd=3.630_vtrip=1.815V/125C",
+      "dc_gain_db": 92.06,
+      "gbw_mhz": 23.93,
+      "phase_margin_deg": 70.71
+    },
+    {
+      "corner_id": "ff/vcm=1.100_vdd=3.630_vtrip=1.815V/-40C",
+      "dc_gain_db": 96.44,
+      "gbw_mhz": 33.93,
+      "phase_margin_deg": 81.06
+    },
+    {
+      "corner_id": "fs/vcm=1.100_vdd=2.970_vtrip=1.485V/125C",
+      "dc_gain_db": 94.42,
+      "gbw_mhz": 14.22,
+      "phase_margin_deg": 71.3
+    },
+    {
+      "corner_id": "sf/vcm=0.900_vdd=2.970_vtrip=1.485V/-40C",
+      "dc_gain_db": 96.68,
+      "gbw_mhz": 21.71,
+      "phase_margin_deg": 78.75
+    }
+  ],
+  "closed_loop_nominal_only_tt_3p3V_27C": {
+    "condition": "typical, VDD=3.30 V, vbias=1.00 V, T=27 C (single nominal point; Rows 4 & 7 remain DRAFT)",
+    "R1_2MHz_0p7706pF": {
+      "ref_3nA_counts": 331,
+      "top_10nA": {
+        "counts": 100,
+        "cal_error_pct": -0.7,
+        "vin_dev_mv": 0.9002
+      },
+      "antifuse_1p25nA": {
+        "counts": 792,
+        "cal_error_pct": 0.303,
+        "vin_dev_mv": 0.7413
+      }
+    },
+    "R2_20MHz_7p7058pF": {
+      "ref_300nA_counts": 331,
+      "top_1uA": {
+        "counts": 98,
+        "cal_error_pct": 1.327,
+        "vin_dev_mv": -0.1767
+      },
+      "mid_50nA": {
+        "counts": 1999,
+        "cal_error_pct": -0.65,
+        "vin_dev_mv": 0.9539
+      }
+    }
+  },
+  "status": "pass"
+}

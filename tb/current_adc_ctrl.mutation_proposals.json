@@ -1,0 +1,323 @@
+{
+  "schema": "klt.functional_verification.mutation_proposals/1",
+  "scope": [
+    "../rtl/current_adc_ctrl.sv"
+  ],
+  "proposals": [
+    {
+      "index": 1,
+      "category": "start",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 151,
+      "original_code": "state          <= ST_RESET;",
+      "mutated_code": "state          <= ST_IDLE;",
+      "detectability_argument": "The `start` edge begins no conversion: the controller stays idle and `done` never rises. Killed by `_start` (`busy` must be high on the edge) in every test."
+    },
+    {
+      "index": 2,
+      "category": "start",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 149,
+      "original_code": "rst_cnt        <= 8'(RESET_CYCLES);",
+      "mutated_code": "rst_cnt        <= 8'd0;",
+      "detectability_argument": "The RESET phase collapses to one clk: the integrator is released before it has discharged. Killed by `_watch_reset`, which demands `rst_sw` high on every one of the RESET_CYCLES clks."
+    },
+    {
+      "index": 3,
+      "category": "start",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 170,
+      "original_code": "if (rst_cnt <= 8'd1) begin",
+      "mutated_code": "if (rst_cnt <= 8'd0) begin",
+      "detectability_argument": "The RESET phase lasts one clk longer than RESET_CYCLES before releasing the integrator. Killed by `_watch_reset`, which demands `rst_sw` low on the last RESET clk (first: test_start_and_done_hold)."
+    },
+    {
+      "index": 4,
+      "category": "done",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 204,
+      "original_code": "done        <= 1'b1;",
+      "mutated_code": "done        <= 1'b0;",
+      "detectability_argument": "A trip on R2 never completes: `done` stays low. Killed by every R2 trip (first: test_start_and_done_hold)."
+    },
+    {
+      "index": 5,
+      "category": "done",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 228,
+      "original_code": "done   <= 1'b1;",
+      "mutated_code": "done   <= 1'b0;",
+      "detectability_argument": "A trip on R1 never completes: `done` stays low. Killed by test_width_exact_counts (R1 trip at N = 1)."
+    },
+    {
+      "index": 6,
+      "category": "done",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 158,
+      "original_code": "rst_comp_clr_q <= 1'b0;",
+      "mutated_code": "rst_comp_clr_q <= 1'b0; done <= 1'b0;",
+      "detectability_argument": "`done` is cleared one clk after the conversion ends instead of holding until the next `start` edge. Killed by `_hold` (first: test_start_and_done_hold)."
+    },
+    {
+      "index": 7,
+      "category": "done",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 158,
+      "original_code": "rst_comp_clr_q <= 1'b0;",
+      "mutated_code": "rst_comp_clr_q <= 1'b0; count <= 15'd0;",
+      "detectability_argument": "`count` is cleared one clk after the conversion ends instead of holding until the next `start` edge. Killed by `_hold` (first: test_start_and_done_hold)."
+    },
+    {
+      "index": 8,
+      "category": "done",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 209,
+      "original_code": "count <= count + 15'd1;",
+      "mutated_code": "count <= count + 15'd1; done <= 1'b1;",
+      "detectability_argument": "`done` rises on the first count clock of an R2 run instead of waiting for the trip or the overflow. Killed by test_start_and_done_hold (done with count = 1 instead of 30)."
+    },
+    {
+      "index": 9,
+      "category": "overflow",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 192,
+      "original_code": "if (count == 15'd32767) begin",
+      "mutated_code": "if (count == 15'd32766) begin",
+      "detectability_argument": "R2 saturates on the 32,767th count clock: a real trip at 32,767 is reported as an overflow. Killed by test_width_exact_counts (N = 32767 must read `ovf` low)."
+    },
+    {
+      "index": 10,
+      "category": "overflow",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 196,
+      "original_code": "ovf         <= 1'b1;",
+      "mutated_code": "ovf         <= 1'b0;",
+      "detectability_argument": "R2 overflow is unflagged: it reads exactly like a real 32,767 trip, and the count would be taken as a current. Killed by test_overflow_and_row8_ceiling."
+    },
+    {
+      "index": 11,
+      "category": "overflow",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 195,
+      "original_code": "count       <= 15'd32767;",
+      "mutated_code": "count       <= count + 15'd1;",
+      "detectability_argument": "On R2 overflow `count` wraps to 0 instead of saturating. Killed by test_overflow_and_row8_ceiling."
+    },
+    {
+      "index": 12,
+      "category": "overflow",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 197,
+      "original_code": "done        <= 1'b1;",
+      "mutated_code": "done        <= 1'b0;",
+      "detectability_argument": "An R2 overflow never completes: `done` stays low and the user waits forever. Killed by test_overflow_and_row8_ceiling (bounded wait)."
+    },
+    {
+      "index": 13,
+      "category": "overflow",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 219,
+      "original_code": "if (count == 15'd32767) begin",
+      "mutated_code": "if (count == 15'd32766) begin",
+      "detectability_argument": "R1 saturates on the 32,767th count clock. Killed by test_width_exact_counts (R1 trip at N = 32767 must read `ovf` low)."
+    },
+    {
+      "index": 14,
+      "category": "overflow",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 221,
+      "original_code": "ovf    <= 1'b1;",
+      "mutated_code": "ovf    <= 1'b0;",
+      "detectability_argument": "R1 overflow is unflagged. Killed by test_overflow_and_row8_ceiling."
+    },
+    {
+      "index": 15,
+      "category": "overflow",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 220,
+      "original_code": "count  <= 15'd32767;",
+      "mutated_code": "count  <= count + 15'd1;",
+      "detectability_argument": "On R1 overflow `count` wraps to 0. Killed by test_overflow_and_row8_ceiling."
+    },
+    {
+      "index": 16,
+      "category": "overflow",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 222,
+      "original_code": "done   <= 1'b1;",
+      "mutated_code": "done   <= 1'b0;",
+      "detectability_argument": "An R1 overflow never completes. Killed by test_overflow_and_row8_ceiling (bounded by the Row 8 budget)."
+    },
+    {
+      "index": 17,
+      "category": "overflow",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 158,
+      "original_code": "rst_comp_clr_q <= 1'b0;",
+      "mutated_code": "rst_comp_clr_q <= 1'b0; ovf <= 1'b0;",
+      "detectability_argument": "`ovf` is cleared one clk after the conversion ends: an overflow reading does not hold until the next `start` edge. Killed by `_hold` after the R2 overflow in test_overflow_and_row8_ceiling."
+    },
+    {
+      "index": 18,
+      "category": "overflow",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 203,
+      "original_code": "ovf         <= 1'b0;",
+      "mutated_code": "ovf         <= 1'b1;",
+      "detectability_argument": "An in-range R2 trip is flagged as overflow: a valid reading is reported as below floor. Killed by every trip, first in test_start_and_done_hold (`ovf` must be low on a trip)."
+    },
+    {
+      "index": 19,
+      "category": "overflow",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 216,
+      "original_code": "end else if (div_cnt == 4'd9) begin",
+      "mutated_code": "end else if (div_cnt == 4'd15) begin",
+      "detectability_argument": "The R1 divider counts /16 instead of /10, so the R1 overflow takes about 26 ms at 19.8 MHz, past the Row 8 bound. Killed by test_width_exact_counts (R1 count clocks no longer land on the /10 grid); test_overflow_and_row8_ceiling would also fail it, on its Row 8 bounded wait."
+    },
+    {
+      "index": 20,
+      "category": "width",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 202,
+      "original_code": "count       <= count + 15'd1;",
+      "mutated_code": "count       <= count;",
+      "detectability_argument": "An R2 trip reports N - 1. Killed by every R2 trip, first in test_start_and_done_hold."
+    },
+    {
+      "index": 21,
+      "category": "width",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 209,
+      "original_code": "count <= count + 15'd1;",
+      "mutated_code": "count <= count + 15'd2;",
+      "detectability_argument": "The R2 counter steps by two. Killed by every R2 trip, first in test_start_and_done_hold (30 reads 60)."
+    },
+    {
+      "index": 22,
+      "category": "width",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 189,
+      "original_code": "if (div_cnt == 4'(R2_HEADSTART - 1)) r2_active_q <= 1'b1;",
+      "mutated_code": "if (div_cnt == 4'(R2_HEADSTART)) r2_active_q <= 1'b1;",
+      "detectability_argument": "The R2 head start is one clk late: the comparator latency is no longer cancelled and every R2 trip reads N - 1. Killed by every R2 trip, first in test_start_and_done_hold."
+    },
+    {
+      "index": 23,
+      "category": "width",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 226,
+      "original_code": "count  <= count + 15'd1;",
+      "mutated_code": "count  <= count;",
+      "detectability_argument": "An R1 trip reports N - 1. Killed by test_width_exact_counts (R1 trip at N = 1)."
+    },
+    {
+      "index": 24,
+      "category": "width",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 232,
+      "original_code": "count <= count + 15'd1;",
+      "mutated_code": "count <= count + 15'd2;",
+      "detectability_argument": "The R1 counter steps by two. Killed by test_width_exact_counts and test_range_select."
+    },
+    {
+      "index": 25,
+      "category": "restart",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 136,
+      "original_code": "if (start_rise) begin",
+      "mutated_code": "if (start_rise && (state == ST_IDLE)) begin",
+      "detectability_argument": "A `start` edge is honoured only when idle: a mid-conversion restart is ignored and the abandoned run goes on. Killed by test_restart_during_conversion (restart from INTEGRATE and from RESET)."
+    },
+    {
+      "index": 26,
+      "category": "restart",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 142,
+      "original_code": "done           <= 1'b0;",
+      "mutated_code": "done           <= done;",
+      "detectability_argument": "The restart edge keeps the previous `done`: the old result still reads as complete while the new conversion runs. Killed by test_start_and_done_hold and every `_start` after a completed conversion."
+    },
+    {
+      "index": 27,
+      "category": "restart",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 143,
+      "original_code": "ovf            <= 1'b0;",
+      "mutated_code": "ovf            <= ovf;",
+      "detectability_argument": "The restart edge keeps the previous `ovf`: a saturated reading (`ovf = 1`) survives into the next conversion. Killed by test_overflow_and_row8_ceiling and test_restart_during_conversion, which check `ovf` on the start edge and on every RESET clk after a held overflow (the pre-hardening bench only saw `ovf` after a new trip, which cleared it)."
+    },
+    {
+      "index": 28,
+      "category": "restart",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 144,
+      "original_code": "count          <= 15'd0;",
+      "mutated_code": "count          <= count;",
+      "detectability_argument": "The restart edge keeps the previous `count`: a new conversion starts from the old reading. Killed by test_start_and_done_hold and `_start` after any completed conversion."
+    },
+    {
+      "index": 29,
+      "category": "restart",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 145,
+      "original_code": "rst_sw         <= 1'b1;",
+      "mutated_code": "rst_sw         <= 1'b0;",
+      "detectability_argument": "The restart edge does not close the integrator switch: `rst_sw` glitches low for one clk. Killed by `_start`, which demands `rst_sw` high on the start edge."
+    },
+    {
+      "index": 30,
+      "category": "restart",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 146,
+      "original_code": "r1_pulse_q     <= 1'b0;",
+      "mutated_code": "r1_pulse_q     <= r1_pulse_q;",
+      "detectability_argument": "An abandoned R1 count clock runs on for one clk past the restart edge. Killed by test_restart_during_conversion, which restarts R1 on the high phase of a count clock and demands `f_out` low on the edge."
+    },
+    {
+      "index": 31,
+      "category": "restart",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 147,
+      "original_code": "r2_active_q    <= 1'b0;",
+      "mutated_code": "r2_active_q    <= r2_active_q;",
+      "detectability_argument": "An abandoned R2 count clock runs on past the restart edge: `r2_active_q` stays set, so `f_out` is still high one clk into the new RESET phase. Killed by `_watch_reset` (no count clock during RESET) in test_restart_during_conversion."
+    },
+    {
+      "index": 32,
+      "category": "range_select",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 141,
+      "original_code": "range_r2       <= (range != 2'b00);",
+      "mutated_code": "range_r2       <= (range == 2'b01);",
+      "detectability_argument": "Reserved R3 encodings (`10`, `11`) fall back to clk/10 instead of behaving like R2. Killed by `_start` in test_restart_during_conversion, which restarts onto `11` and demands `range_r2` high on the edge."
+    },
+    {
+      "index": 33,
+      "category": "range_select",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 190,
+      "original_code": "end else if (range_r2) begin",
+      "mutated_code": "end else if (!range_r2) begin",
+      "detectability_argument": "The count-clock select is inverted: R2 divides by 10 and R1 runs at clk. Killed by the first R2 conversion in test_start_and_done_hold."
+    },
+    {
+      "index": 34,
+      "category": "range_select",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 216,
+      "original_code": "end else if (div_cnt == 4'd9) begin",
+      "mutated_code": "end else if (div_cnt == 4'd8) begin",
+      "detectability_argument": "The R1 divider counts /9 instead of /10. Killed by test_width_exact_counts (R1 trip at N = 32767 leaves the /10 grid); test_range_select would also fail it, on the 10-clk count-clock period."
+    },
+    {
+      "index": 35,
+      "category": "range_select",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 184,
+      "original_code": "rst_comp_clr_q <= 1'b0;",
+      "mutated_code": "rst_comp_clr_q <= 1'b0; range_r2 <= (range != 2'b00);",
+      "detectability_argument": "`range` is re-sampled during INTEGRATE instead of only on the `start` edge: changing it mid-conversion switches the count clock. Killed by test_range_select."
+    }
+  ]
+}

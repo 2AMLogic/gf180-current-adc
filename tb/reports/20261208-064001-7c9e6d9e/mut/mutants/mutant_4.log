@@ -1,0 +1,88 @@
+--- build log (/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/reports/20261208-064001-7c9e6d9e/mut/mutants/mutant_4/build_icarus.log) ---
+
+--- test log (/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/reports/20261208-064001-7c9e6d9e/mut/mutants/mutant_4/test_icarus.log) ---
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.13.0rc1 interpreter at /home/ubuntu/.local/share/loom-worker/klt-envs/20261208T060338Z-5cdd0cf3b9dc.4fy1Tx/tools/klayout-tools/bin/python
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb                             Seeding Python random module with supplied seed 6
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from /home/ubuntu/.local/share/loom-worker/klt-envs/20261208T060338Z-5cdd0cf3b9dc.4fy1Tx/tools/klayout-tools/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.regression                  pytest not found, install it to enable better AssertionError messages
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_start_and_done_hold (1/5)
+                                                            A `start` rising edge begins a conversion (`busy` high, `done` low, previous result cleared);
+  4575.00ns WARNING  ..ne_hold.test_start_and_done_hold done did not rise within 38 clk (trip on count clock 30 (clk))
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 276, in test_start_and_done_hold
+                                                            run = await _trip_after_n_clk(dut, n, period_ps)
+                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 210, in _trip_after_n_clk
+                                                            return await _run_to_done(dut, pulses, n + 8, period_ps, f"trip on count clock {n} (clk)")
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 178, in _run_to_done
+                                                            raise AssertionError(f"done did not rise within {max_cycles} clk ({where})") from None
+                                                        AssertionError: done did not rise within 38 clk (trip on count clock 30 (clk))
+  4575.00ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_start_and_done_hold failed
+  4575.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_width_exact_counts (2/5)
+                                                            A trip after exactly N count clocks reports `count == N` (15-bit, unsigned) with `ovf == 0`:
+  6250.00ns WARNING  ..t_counts.test_width_exact_counts done did not rise within 9 clk (trip on count clock 1 (clk))
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 301, in test_width_exact_counts
+                                                            run = await _start_then_trip(dut, n_expected, R2, period_ps)
+                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 232, in _start_then_trip
+                                                            return await _trip_after_n_clk(dut, n, period_ps)
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 210, in _trip_after_n_clk
+                                                            return await _run_to_done(dut, pulses, n + 8, period_ps, f"trip on count clock {n} (clk)")
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 178, in _run_to_done
+                                                            raise AssertionError(f"done did not rise within {max_cycles} clk ({where})") from None
+                                                        AssertionError: done did not rise within 9 clk (trip on count clock 1 (clk))
+  6250.00ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_width_exact_counts failed
+  6250.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_overflow_and_row8_ceiling (3/5)
+                                                            With no trip, `ovf` and `done` rise on the 32,768th count clock (R2 at `clk`, R1 at `clk / 10`)
+1662569.02ns INFO     cocotb.current_adc_ctrl            MEASURE: R2 overflow at 19.8 MHz: start-to-done 1.6559 ms (Row 8 bound 20.0 ms)
+18214849.89ns INFO     cocotb.current_adc_ctrl            MEASURE: R1 overflow at 19.8 MHz (Row 8 worst case): start-to-done 16.5506 ms (Row 8 bound 20.0 ms)
+18216440.83ns INFO     cocotb.regression                  test_current_adc_ctrl.test_overflow_and_row8_ceiling passed
+18216440.83ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_restart_during_conversion (4/5)
+                                                              A `start` edge while a conversion is running abandons it: `done`, `ovf` and `count` are
+19858715.83ns WARNING  ..n.test_restart_during_conversion done did not rise within 13 clk (trip on count clock 5 (clk))
+                                                          Traceback (most recent call last):
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 368, in test_restart_during_conversion
+                                                              run = await _start_then_trip(dut, 5, R2, period_ps)
+                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 232, in _start_then_trip
+                                                              return await _trip_after_n_clk(dut, n, period_ps)
+                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 210, in _trip_after_n_clk
+                                                              return await _run_to_done(dut, pulses, n + 8, period_ps, f"trip on count clock {n} (clk)")
+                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 178, in _run_to_done
+                                                              raise AssertionError(f"done did not rise within {max_cycles} clk ({where})") from None
+                                                          AssertionError: done did not rise within 13 clk (trip on count clock 5 (clk))
+19858715.83ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_restart_during_conversion failed
+19858715.83ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_range_select (5/5)
+                                                              `range` is sampled on the `start` edge only: changing it mid-conversion changes nothing.
+19876215.83ns WARNING  ..t_range_select.test_range_select done did not rise within 33 clk (trip on count clock 25 (clk))
+                                                          Traceback (most recent call last):
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 423, in test_range_select
+                                                              run = await _trip_after_n_clk(dut, n, period_ps)
+                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 210, in _trip_after_n_clk
+                                                              return await _run_to_done(dut, pulses, n + 8, period_ps, f"trip on count clock {n} (clk)")
+                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                            File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-23/tb/test_current_adc_ctrl.py", line 178, in _run_to_done
+                                                              raise AssertionError(f"done did not rise within {max_cycles} clk ({where})") from None
+                                                          AssertionError: done did not rise within 33 clk (trip on count clock 25 (clk))
+19876215.83ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_range_select failed
+19876215.83ns INFO     cocotb.regression                  **************************************************************************************************************
+                                                          ** TEST                                                  STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                          **************************************************************************************************************
+                                                          ** test_current_adc_ctrl.test_start_and_done_hold         FAIL        4575.00           0.01     877168.62  **
+                                                          ** test_current_adc_ctrl.test_width_exact_counts          FAIL        1675.00           0.00     706786.64  **
+                                                          ** test_current_adc_ctrl.test_overflow_and_row8_ceiling   PASS    18210190.83          12.37    1472414.26  **
+                                                          ** test_current_adc_ctrl.test_restart_during_conversion   FAIL     1642275.00           1.32    1244370.98  **
+                                                          ** test_current_adc_ctrl.test_range_select                FAIL       17500.00           0.02     911850.53  **
+                                                          **************************************************************************************************************
+                                                          ** TESTS=5 PASS=1 FAIL=4 SKIP=0                                   19876215.83          13.72    1448568.75  **
+                                                          **************************************************************************************************************

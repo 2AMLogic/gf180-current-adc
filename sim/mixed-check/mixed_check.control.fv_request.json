@@ -1,0 +1,24 @@
+{
+  "schema": "klt.functional_verification.request/1",
+  "engine": "icarus",
+  "sources": [
+    "../../rtl/current_adc_ctrl.sv"
+  ],
+  "hdl_toplevel": "current_adc_ctrl",
+  "testbench": {
+    "module": "test_mixed_check",
+    "search_path": [
+      ".",
+      "../../tb"
+    ]
+  },
+  "env": {
+    "MIXED_CHECK_CONTROL": "trip_late_by_2_counts"
+  },
+  "options": {
+    "build_args": [
+      "-g2012"
+    ],
+    "random_seed": 7
+  }
+}

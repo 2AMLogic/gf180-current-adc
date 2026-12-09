@@ -1,0 +1,22 @@
+* Integrating amplifier open-loop AC gain, GBW, and phase-margin bench
+* (loaded by the 10-unit 7.7 pF Option-B MIM integration bank + comparator_dut).
+* Corner (process sections, supply_v, temperature_c) comes from amp-ac.request.json;
+* the model library sections are added by klt sim.
+.include "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice"
+.include "../../layout/build/current_adc_macro.spice"
+
+Vdd sup 0 3.30
+Vss gnd_n 0 0
+Vcm vbias 0 1.00
+Vtrip vtrip 0 1.65
+Vclk cclk 0 0
+
+Xbias p_bias comp_ibias sup gnd_n current_adc_bias
+Xamp vbias fb_in p_bias amp_out sup gnd_n current_adc_amp
+R_fb amp_out fb_in 100G
+Vin_ac fb_in_ac 0 DC 0 AC -1
+Vref_ac ac_pos 0 DC 0 AC 1
+C_ac fb_in_ac fb_in 1
+Xcl0 amp_out gnd_n cap_mim_2f0_m4m5_noshield c_length=19.44u c_width=19.44u m=10
+Xcomp amp_out vtrip cclk comp_ibias dout doutb sup gnd_n comparator_dut
+.end

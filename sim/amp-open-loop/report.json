@@ -1,0 +1,767 @@
+{
+  "schema_version": 3,
+  "netlist": {
+    "path": "sim/amp-open-loop/amp-ac.spice",
+    "scope": "repo"
+  },
+  "status": "pass",
+  "corner_count": 7,
+  "passed": 7,
+  "failed": 0,
+  "errored": 0,
+  "inconclusive": 0,
+  "diagnostic_counts": {
+    "by_code": {
+      "dc_homotopy_recovery": 4
+    },
+    "by_severity": {
+      "info": 4
+    },
+    "corners_with_diagnostics": 4
+  },
+  "metrics": {
+    "sim__corner__count": 7,
+    "sim__corner__passed_count": 7,
+    "sim__corner__failed_count": 0,
+    "sim__corner__errored_count": 0,
+    "sim__corner__inconclusive_count": 0
+  },
+  "environment": {
+    "engine": "ngspice",
+    "engine_version": "47",
+    "ngspice_binary": "/usr/local/bin/ngspice",
+    "engine_build": {
+      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******",
+      "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314",
+      "probe": "ok",
+      "reason": null
+    },
+    "ngspice_init": {
+      "source": "runner",
+      "lines": null,
+      "sha256": null
+    },
+    "models_lib": {
+      "path": null,
+      "scope": "external"
+    },
+    "models_lib_sha256": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+    "models_lib_sha256_scope": "client",
+    "netlist_sha256": "ca36cf936becfe8b86fd23104b35e2992af6c01af8fd069232a5aff04e708ea1",
+    "netlist_sha256_scope": "staged",
+    "netlist_closure": [
+      {
+        "path": "sim/amp-open-loop/amp-ac.spice",
+        "scope": "repo",
+        "sha256": "ca36cf936becfe8b86fd23104b35e2992af6c01af8fd069232a5aff04e708ea1"
+      },
+      {
+        "path": "layout/build/current_adc_macro.spice",
+        "scope": "repo",
+        "sha256": "994b841c148f82538261ee8c15813c927cca634f38685f7ca865021728db0d41"
+      },
+      {
+        "target": "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+        "sha256": null,
+        "unhashed_reason": "env_var"
+      }
+    ],
+    "netlist_closure_scope": "staged",
+    "netlist_identity": null,
+    "netlist_identity_error": "include(s) resolved by the executing host are not hashable: $PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+    "device_multiplier": {
+      "findings": [],
+      "note": "1 instance(s) pass m=/mult= to a subcircuit whose text is not in the scanned include closure (models supplied outside it): Xcl0 (cap_mim_2f0_m4m5_noshield). Their vendor-mult/m= pair was not cross-checked.",
+      "not_scanned": [
+        {
+          "target": "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+          "reason": "env_var"
+        }
+      ]
+    },
+    "remote": {
+      "provider": "aws-batch-fleet",
+      "job_id": "klt-sim-4eaa1ff4e301",
+      "image_profile": "sim",
+      "region": "us-east-1",
+      "instance_id": "i-08f0931cb2e34061c",
+      "instance_type": "c7i.4xlarge",
+      "availability_zone": "us-east-1c",
+      "ami_id": "ami-01b98ef0fd8bb0910",
+      "lifecycle": "spot",
+      "spot": true,
+      "state": "done",
+      "exit_code": "0",
+      "concurrency": "1",
+      "physical_cores": "8",
+      "elapsed_seconds": 12,
+      "client_submitted_at": "2026-12-07T23:38:41.453383Z",
+      "client_launched_at": "2026-12-07T23:38:59.753236Z",
+      "client_status_terminal_at": "2026-12-07T23:39:31.112886Z",
+      "client_collected_at": "2026-12-07T23:39:31.990280Z",
+      "runner_netlist_closure": [
+        {
+          "sha256": "b8f4e2a8d77602547b3031c400f2671c20775595e234354eca85c8a9694c57e2"
+        },
+        {
+          "sha256": "994b841c148f82538261ee8c15813c927cca634f38685f7ca865021728db0d41"
+        },
+        {
+          "target": "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+          "sha256": null,
+          "unhashed_reason": "env_var"
+        }
+      ],
+      "netlist_closure_verified_by": "worker",
+      "runner_klt_version": "0.10.0",
+      "client_klt_version": "0.10.0",
+      "runner_compatibility": "match",
+      "runner_request_features": {
+        "required": [
+          "transfer",
+          "options.ngspice_init",
+          "corners.units"
+        ],
+        "missing": [],
+        "status": "supported"
+      },
+      "worker_environment": {
+        "capture": "ok",
+        "simulator": {
+          "requested_binary": "ngspice",
+          "binary_source": "PATH",
+          "selected_path": "/usr/local/bin/ngspice",
+          "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+          "version_probe": "ok",
+          "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
+        },
+        "pdk": {
+          "variant": "gf180mcuD",
+          "root": "/opt/pdk",
+          "stamp_scheme": "sources-sha256",
+          "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
+          "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+          "models_staged": false,
+          "stamp_scope": "executed",
+          "install": null,
+          "store_layout": "flat"
+        },
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+        "omp_num_threads": null,
+        "image_manifest": null,
+        "model_inputs": null,
+        "diagnostics": [],
+        "pdk_stamp_comparison": {
+          "status": "match"
+        },
+        "ngspice_init": {
+          "source": "request",
+          "lines": [
+            "set num_threads=1",
+            "set num_threads=1",
+            "set measureprec=12",
+            "set numdgt=12"
+          ],
+          "sha256": "sha256:88b96d55cb5cc94c15ab7a014023a0039b7717b9128681dca1766f732c0294f8"
+        },
+        "threads_per_worker": 1,
+        "engine_build_comparison": {
+          "status": "mismatch",
+          "warning": "the worker's ngspice --version banner differs from the local binary's; build options (e.g. FFT linkage) may differ, so results derived from them can differ from a local run",
+          "digest": "mismatch"
+        }
+      },
+      "runner_model_inputs": null,
+      "runner_models_lib_sha256": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+      "runner_corner_section_libs": null,
+      "runner_osdi_preload": null,
+      "job_ceiling": {
+        "basis": "conservative_serial_bound",
+        "unit_count": 7,
+        "job_unit_count": 7,
+        "per_unit_timeout_s": 120,
+        "overhead_s": 120.0,
+        "job_bound_s": 960.0,
+        "max_job_seconds": 3600.0,
+        "max_job_seconds_source": "fleet_config",
+        "exceeds_ceiling": false,
+        "check": "warn",
+        "max_units_per_job": 29,
+        "recommended_hosts": 1,
+        "image_profile": "sim"
+      },
+      "models_lib_comparison": {
+        "status": "match"
+      }
+    },
+    "engine_host": "worker",
+    "client_engine_build": {
+      "version_banner": "******\n** ngspice-46 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2025, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n******",
+      "binary_sha256": "4f076ec866c69842d3a9e93376ac17b3ae0e1709b4ddb05890e0e6488a900b10",
+      "probe": "ok",
+      "reason": null
+    },
+    "backend": {
+      "resolved": "batch",
+      "source": "flag",
+      "requested": "batch"
+    }
+  },
+  "coverage": {
+    "corners_simulated": 7,
+    "measurements_declared": 3,
+    "measurements_with_limits": 3,
+    "unrecognized_limit_keys": [],
+    "schema_version": 1,
+    "known": true,
+    "checked": [
+      "limit:[0,\"typical/vcm=1.000_vdd=3.300_vtrip=1.650V/27C\",\"dc_gain_db\",\"min\"]",
+      "limit:[0,\"typical/vcm=1.000_vdd=3.300_vtrip=1.650V/27C\",\"gbw_hz\",\"min\"]",
+      "limit:[0,\"typical/vcm=1.000_vdd=3.300_vtrip=1.650V/27C\",\"phase_margin_deg\",\"min\"]",
+      "limit:[1,\"ss/vcm=1.100_vdd=2.970_vtrip=1.485V/125C\",\"dc_gain_db\",\"min\"]",
+      "limit:[1,\"ss/vcm=1.100_vdd=2.970_vtrip=1.485V/125C\",\"gbw_hz\",\"min\"]",
+      "limit:[1,\"ss/vcm=1.100_vdd=2.970_vtrip=1.485V/125C\",\"phase_margin_deg\",\"min\"]",
+      "limit:[2,\"ss/vcm=0.900_vdd=2.970_vtrip=1.485V/-40C\",\"dc_gain_db\",\"min\"]",
+      "limit:[2,\"ss/vcm=0.900_vdd=2.970_vtrip=1.485V/-40C\",\"gbw_hz\",\"min\"]",
+      "limit:[2,\"ss/vcm=0.900_vdd=2.970_vtrip=1.485V/-40C\",\"phase_margin_deg\",\"min\"]",
+      "limit:[3,\"ff/vcm=0.900_vdd=3.630_vtrip=1.815V/125C\",\"dc_gain_db\",\"min\"]",
+      "limit:[3,\"ff/vcm=0.900_vdd=3.630_vtrip=1.815V/125C\",\"gbw_hz\",\"min\"]",
+      "limit:[3,\"ff/vcm=0.900_vdd=3.630_vtrip=1.815V/125C\",\"phase_margin_deg\",\"min\"]",
+      "limit:[4,\"ff/vcm=1.100_vdd=3.630_vtrip=1.815V/-40C\",\"dc_gain_db\",\"min\"]",
+      "limit:[4,\"ff/vcm=1.100_vdd=3.630_vtrip=1.815V/-40C\",\"gbw_hz\",\"min\"]",
+      "limit:[4,\"ff/vcm=1.100_vdd=3.630_vtrip=1.815V/-40C\",\"phase_margin_deg\",\"min\"]",
+      "limit:[5,\"fs/vcm=1.100_vdd=2.970_vtrip=1.485V/125C\",\"dc_gain_db\",\"min\"]",
+      "limit:[5,\"fs/vcm=1.100_vdd=2.970_vtrip=1.485V/125C\",\"gbw_hz\",\"min\"]",
+      "limit:[5,\"fs/vcm=1.100_vdd=2.970_vtrip=1.485V/125C\",\"phase_margin_deg\",\"min\"]",
+      "limit:[6,\"sf/vcm=0.900_vdd=2.970_vtrip=1.485V/-40C\",\"dc_gain_db\",\"min\"]",
+      "limit:[6,\"sf/vcm=0.900_vdd=2.970_vtrip=1.485V/-40C\",\"gbw_hz\",\"min\"]",
+      "limit:[6,\"sf/vcm=0.900_vdd=2.970_vtrip=1.485V/-40C\",\"phase_margin_deg\",\"min\"]"
+    ],
+    "skipped": [],
+    "inapplicable": [],
+    "unknown": [],
+    "nothing_checked": false,
+    "nothing_checked_reasons": []
+  },
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "gf180mcuD",
+      "source": "PDK_ROOT environment variable",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "ambiguous_sources": [
+        "search root: ~/.volare"
+      ],
+      "install": null,
+      "store_layout": "manager_family"
+    },
+    "deck": {
+      "name": "sm141064.ngspice",
+      "content_hash": "sha256:f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:ca36cf936becfe8b86fd23104b35e2992af6c01af8fd069232a5aff04e708ea1",
+      "role": "netlist"
+    }
+  },
+  "measurements": [
+    {
+      "name": "dc_gain_db",
+      "unit": "dB",
+      "limits": {
+        "min": 60.0
+      },
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "ff/vcm=0.900_vdd=3.630_vtrip=1.815V/125C",
+        "value": 92.05705776589,
+        "margin": 32.057057765889994
+      },
+      "min": {
+        "corner_id": "ff/vcm=0.900_vdd=3.630_vtrip=1.815V/125C",
+        "value": 92.05705776589
+      },
+      "max": {
+        "corner_id": "ss/vcm=0.900_vdd=2.970_vtrip=1.485V/-40C",
+        "value": 96.99685243914
+      }
+    },
+    {
+      "name": "gbw_hz",
+      "unit": "Hz",
+      "limits": {
+        "min": 10000000.0
+      },
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "ss/vcm=1.100_vdd=2.970_vtrip=1.485V/125C",
+        "value": 11338019.26230806,
+        "margin": 1338019.2623080593
+      },
+      "min": {
+        "corner_id": "ss/vcm=1.100_vdd=2.970_vtrip=1.485V/125C",
+        "value": 11338019.26230806
+      },
+      "max": {
+        "corner_id": "ff/vcm=1.100_vdd=3.630_vtrip=1.815V/-40C",
+        "value": 33927984.40935074
+      }
+    },
+    {
+      "name": "phase_margin_deg",
+      "unit": "deg",
+      "limits": {
+        "min": 60.0
+      },
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "ff/vcm=0.900_vdd=3.630_vtrip=1.815V/125C",
+        "value": 70.71446273029505,
+        "margin": 10.714462730295054
+      },
+      "min": {
+        "corner_id": "ff/vcm=0.900_vdd=3.630_vtrip=1.815V/125C",
+        "value": 70.71446273029505
+      },
+      "max": {
+        "corner_id": "ff/vcm=1.100_vdd=3.630_vtrip=1.815V/-40C",
+        "value": 81.06128418941444
+      }
+    }
+  ],
+  "corners": [
+    {
+      "corner_id": "typical/vcm=1.000_vdd=3.300_vtrip=1.650V/27C",
+      "process": "typical",
+      "supply_v": {
+        "vdd": 3.3,
+        "vcm": 1.0,
+        "vtrip": 1.65
+      },
+      "temperature_c": 27,
+      "status": "pass",
+      "runtime_s": 0.218,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "dc_gain_db",
+          "value": 95.80086757083,
+          "unit": "dB",
+          "status": "pass",
+          "margin": 35.80086757082999
+        },
+        {
+          "name": "gbw_hz",
+          "value": 19618932.844834942,
+          "unit": "Hz",
+          "status": "pass",
+          "margin": 9618932.844834942,
+          "transfer": {
+            "num": "v(amp_out)",
+            "den": "v(ac_pos)",
+            "metric": "unity_crossing_hz"
+          }
+        },
+        {
+          "name": "phase_margin_deg",
+          "value": 76.03399054170119,
+          "unit": "deg",
+          "status": "pass",
+          "margin": 16.033990541701186,
+          "transfer": {
+            "num": "v(amp_out)",
+            "den": "v(ac_pos)",
+            "metric": "phase_margin_deg"
+          }
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ss/vcm=1.100_vdd=2.970_vtrip=1.485V/125C",
+      "process": "ss",
+      "supply_v": {
+        "vdd": 2.97,
+        "vcm": 1.1,
+        "vtrip": 1.485
+      },
+      "temperature_c": 125,
+      "status": "pass",
+      "runtime_s": 0.22,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "dc_gain_db",
+          "value": 95.24918273369,
+          "unit": "dB",
+          "status": "pass",
+          "margin": 35.249182733690006
+        },
+        {
+          "name": "gbw_hz",
+          "value": 11338019.26230806,
+          "unit": "Hz",
+          "status": "pass",
+          "margin": 1338019.2623080593,
+          "transfer": {
+            "num": "v(amp_out)",
+            "den": "v(ac_pos)",
+            "metric": "unity_crossing_hz"
+          }
+        },
+        {
+          "name": "phase_margin_deg",
+          "value": 71.8288055132937,
+          "unit": "deg",
+          "status": "pass",
+          "margin": 11.828805513293702,
+          "transfer": {
+            "num": "v(amp_out)",
+            "den": "v(ac_pos)",
+            "metric": "phase_margin_deg"
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "dc_homotopy_recovery",
+          "recovered_via": "dynamic_gmin_stepping",
+          "message": "DC operating point recovered via dynamic gmin stepping"
+        }
+      ],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ss/vcm=0.900_vdd=2.970_vtrip=1.485V/-40C",
+      "process": "ss",
+      "supply_v": {
+        "vdd": 2.97,
+        "vcm": 0.9,
+        "vtrip": 1.485
+      },
+      "temperature_c": -40,
+      "status": "pass",
+      "runtime_s": 0.218,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "dc_gain_db",
+          "value": 96.99685243914,
+          "unit": "dB",
+          "status": "pass",
+          "margin": 36.99685243914
+        },
+        {
+          "name": "gbw_hz",
+          "value": 15519988.112462884,
+          "unit": "Hz",
+          "status": "pass",
+          "margin": 5519988.112462884,
+          "transfer": {
+            "num": "v(amp_out)",
+            "den": "v(ac_pos)",
+            "metric": "unity_crossing_hz"
+          }
+        },
+        {
+          "name": "phase_margin_deg",
+          "value": 79.66369759349585,
+          "unit": "deg",
+          "status": "pass",
+          "margin": 19.663697593495854,
+          "transfer": {
+            "num": "v(amp_out)",
+            "den": "v(ac_pos)",
+            "metric": "phase_margin_deg"
+          }
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/vcm=0.900_vdd=3.630_vtrip=1.815V/125C",
+      "process": "ff",
+      "supply_v": {
+        "vdd": 3.63,
+        "vcm": 0.9,
+        "vtrip": 1.815
+      },
+      "temperature_c": 125,
+      "status": "pass",
+      "runtime_s": 0.216,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "dc_gain_db",
+          "value": 92.05705776589,
+          "unit": "dB",
+          "status": "pass",
+          "margin": 32.057057765889994
+        },
+        {
+          "name": "gbw_hz",
+          "value": 23933006.027887385,
+          "unit": "Hz",
+          "status": "pass",
+          "margin": 13933006.027887385,
+          "transfer": {
+            "num": "v(amp_out)",
+            "den": "v(ac_pos)",
+            "metric": "unity_crossing_hz"
+          }
+        },
+        {
+          "name": "phase_margin_deg",
+          "value": 70.71446273029505,
+          "unit": "deg",
+          "status": "pass",
+          "margin": 10.714462730295054,
+          "transfer": {
+            "num": "v(amp_out)",
+            "den": "v(ac_pos)",
+            "metric": "phase_margin_deg"
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "dc_homotopy_recovery",
+          "recovered_via": "dynamic_gmin_stepping",
+          "message": "DC operating point recovered via dynamic gmin stepping"
+        }
+      ],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/vcm=1.100_vdd=3.630_vtrip=1.815V/-40C",
+      "process": "ff",
+      "supply_v": {
+        "vdd": 3.63,
+        "vcm": 1.1,
+        "vtrip": 1.815
+      },
+      "temperature_c": -40,
+      "status": "pass",
+      "runtime_s": 0.216,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "dc_gain_db",
+          "value": 96.44350086077,
+          "unit": "dB",
+          "status": "pass",
+          "margin": 36.44350086077
+        },
+        {
+          "name": "gbw_hz",
+          "value": 33927984.40935074,
+          "unit": "Hz",
+          "status": "pass",
+          "margin": 23927984.409350738,
+          "transfer": {
+            "num": "v(amp_out)",
+            "den": "v(ac_pos)",
+            "metric": "unity_crossing_hz"
+          }
+        },
+        {
+          "name": "phase_margin_deg",
+          "value": 81.06128418941444,
+          "unit": "deg",
+          "status": "pass",
+          "margin": 21.061284189414437,
+          "transfer": {
+            "num": "v(amp_out)",
+            "den": "v(ac_pos)",
+            "metric": "phase_margin_deg"
+          }
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "fs/vcm=1.100_vdd=2.970_vtrip=1.485V/125C",
+      "process": "fs",
+      "supply_v": {
+        "vdd": 2.97,
+        "vcm": 1.1,
+        "vtrip": 1.485
+      },
+      "temperature_c": 125,
+      "status": "pass",
+      "runtime_s": 0.216,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "dc_gain_db",
+          "value": 94.42345535477,
+          "unit": "dB",
+          "status": "pass",
+          "margin": 34.42345535477
+        },
+        {
+          "name": "gbw_hz",
+          "value": 14221747.33248381,
+          "unit": "Hz",
+          "status": "pass",
+          "margin": 4221747.332483809,
+          "transfer": {
+            "num": "v(amp_out)",
+            "den": "v(ac_pos)",
+            "metric": "unity_crossing_hz"
+          }
+        },
+        {
+          "name": "phase_margin_deg",
+          "value": 71.30355003450104,
+          "unit": "deg",
+          "status": "pass",
+          "margin": 11.303550034501043,
+          "transfer": {
+            "num": "v(amp_out)",
+            "den": "v(ac_pos)",
+            "metric": "phase_margin_deg"
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "dc_homotopy_recovery",
+          "recovered_via": "dynamic_gmin_stepping",
+          "message": "DC operating point recovered via dynamic gmin stepping"
+        }
+      ],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "sf/vcm=0.900_vdd=2.970_vtrip=1.485V/-40C",
+      "process": "sf",
+      "supply_v": {
+        "vdd": 2.97,
+        "vcm": 0.9,
+        "vtrip": 1.485
+      },
+      "temperature_c": -40,
+      "status": "pass",
+      "runtime_s": 0.22,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "dc_gain_db",
+          "value": 96.68221833251,
+          "unit": "dB",
+          "status": "pass",
+          "margin": 36.682218332510004
+        },
+        {
+          "name": "gbw_hz",
+          "value": 21713795.115591273,
+          "unit": "Hz",
+          "status": "pass",
+          "margin": 11713795.115591273,
+          "transfer": {
+            "num": "v(amp_out)",
+            "den": "v(ac_pos)",
+            "metric": "unity_crossing_hz"
+          }
+        },
+        {
+          "name": "phase_margin_deg",
+          "value": 78.74676773233689,
+          "unit": "deg",
+          "status": "pass",
+          "margin": 18.74676773233689,
+          "transfer": {
+            "num": "v(amp_out)",
+            "den": "v(ac_pos)",
+            "metric": "phase_margin_deg"
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "dc_homotopy_recovery",
+          "recovered_via": "dynamic_gmin_stepping",
+          "message": "DC operating point recovered via dynamic gmin stepping"
+        }
+      ],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "batch_ngspice_init_unverified",
+      "severity": "warning",
+      "feature": "options.ngspice_init",
+      "simulator_application": "unverified",
+      "jobs": [
+        {
+          "job_id": "klt-sim-4eaa1ff4e301",
+          "fleet_index": null,
+          "request_identity": "digest_reported"
+        }
+      ],
+      "message": "Worker reports do not confirm that ngspice applied options.ngspice_init. Jobs marked digest_reported reported the requested init contents. For jobs marked unverified, the request identity is also unknown."
+    }
+  ]
+}
