@@ -12,6 +12,14 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ### 2026-12-08
 
+- **PR #30**: feat(flow): wire synthesize and place-and-route requests for current_adc_ctrl
+- **Issue #3** (closed): Harness bootstrap: integrator, comparator and counter benches
+- **PR #29**: test(sim): add mixed check: trip time into the counter model
+- **Issue #7** (closed): Harness bootstrap: Mixed check: trip time into counter model
+- **PR #28**: docs(sim): correct stale comments and claims in the bench records
+- **Issue #27** (closed): sim benches: stale deck header thresholds, a dead node, summary output ordering, and two unpinned constants
+- **PR #26**: test(sim): add the floor, transfer, input-node and comparator fleet benches
+- **Issue #5** (closed): Harness bootstrap: Analog benches: floor, transfer, input voltage, comparator
 - **PR #24**: fix(tb): keep the run artifacts the fv/mutation records name
 - **Issue #23** (closed): tb/run_functional.py: committed mutation records reference deleted mutant logs
 - **PR #22**: test(tb): harden the ctrl bench against stale-result restarts
