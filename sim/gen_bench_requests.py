@@ -9,12 +9,13 @@ so the cross-process spread check must fail). Run from the repository root:
 import json
 import pathlib
 
+from nominal_values import C_R1
+
 HERE = pathlib.Path(__file__).resolve().parent
 MODELS = {"pdk": "gf180mcuD", "lib": "libs.tech/ngspice/sm141064.ngspice"}
 OPTS = {"ngspice_init": ["set num_threads=1", "set measureprec=12", "set numdgt=12"]}
 TEMPS = [-40, 27, 125]
 VDDS = [2.97, 3.3, 3.63]
-C_R1 = 0.7702e-12  # nominal R1 integration capacitance (one 19.44 x 19.44 um MIM unit), F; equals C_R1 in summarize_benches.py
 
 
 def sections(p, typical=False):
