@@ -67,7 +67,7 @@ does.
 | Record | Units | What it records |
 |---|---|---|
 | [`sim/amp-open-loop/`](../../sim/amp-open-loop/README.md) | 7 corners, 7 pass | Amplifier open-loop, loaded by the 7.7 pF bank and `comparator_dut`: DC gain 92.06 .. 97.00 dB, unity-gain bandwidth 11.34 .. 33.93 MHz, phase margin 70.71° .. 81.06°. It runs on `layout/build/current_adc_macro.spice`, whose non-comment statements are the same 97 as the schematic with its include expanded |
-| [`sim/floor/`](../../sim/floor/README.md) | 90 units, 90 pass | Zero-input floor on R1, 45 corners with the strobe clock stopped and running. 27 °C: stopped, below floor at 15 of 15 points (the bench resolves 8 fA); running, 22 fA .. 189 fA. 125 °C: 0.346 .. 0.421 pA stopped, 0.363 .. 0.550 pA running. −40 °C: stopped, below floor at 15 of 15; running, 4.4 fA .. 213 fA |
+| [`sim/floor/`](../../sim/floor/README.md) | 90 units, 90 pass | Zero-input floor on R1, 45 corners with the strobe clock stopped and running. 27 °C: stopped, below floor at 15 of 15 points (the bench resolves 8 fA); running, 22 fA .. 189 fA. 125 °C: 0.346 .. 0.421 pA stopped, 0.363 .. 0.550 pA running. −40 °C: stopped, below floor at 15 of 15; running, 1 of 15 below floor (never a value), the other 14 8.7 fA .. 213 fA |
 | [`sim/transfer/`](../../sim/transfer/README.md) | 225 units, all pass; request `pass_partial` | Ramp rate and trip time, 100 pA to 1 µA over 45 corners. Trip at 333 .. 686 µs (1 nA, R1), 35.2 .. 70.5 µs (10 nA, R1), 35.4 .. 70.9 µs (100 nA, R2) and 5.13 .. 8.78 µs (1 µA, R2). At 100 pA the run ends first; the trip is extrapolated, 3.24 .. 6.72 ms |
 | [`sim/input-node/`](../../sim/input-node/README.md) | 150 units, 150 pass | `v(i_in) − vbias` on the steady-state ramp, 100 pA to 1 µA at `vbias` 0.9 V and 1.1 V, 3 processes at 5 temperature-supply points: within 1.5 mV at every unit (−1.486 .. +0.158 mV) |
 | [`sim/comparator/`](../../sim/comparator/README.md) | 75 units, 75 pass | Offset +0.004 .. +0.044 mV at each of five supply-`V_trip` points over 15 corners, with no device mismatch (the bench resolves 0.04 mV). Delay 0.509 .. 1.266 ns; at a band edge, 1.485 V or 1.815 V, within 0.17 % of its value at the pinned 1.65 V |
@@ -178,8 +178,25 @@ on an extracted netlist (§2.1). `silicon` is not reached either:
 - **Floor record warnings.** `sim/floor/report.json` carries simulator
   warnings on 18 units, all at −40 °C: 14 "singular matrix" and 18 "Dynamic
   gmin stepping failed", on the same nine process-supply points with the clock
-  stopped and running. The 27 °C and 125 °C units carry none. The bench README
-  does not mention them, and this record does not interpret them.
+  stopped and running. The 27 °C and 125 °C units carry no warnings; they carry
+  only info-level `dc_homotopy_recovery` notes (74 such diagnostics across the
+  report, 88 of its 90 corners with a diagnostic of either severity). The bench
+  README does not mention them, and this record does not interpret them.
+- **Floor resolution.** The 8 fA bench resolution is one `vntol` (1 µV) over the
+  100 µs window across `C_R1` (0.7702 pF). ngspice's convergence band on the
+  1.005 V readout node is `reltol`·|V| + `vntol`, about 1 mV, which over the
+  same window and capacitor is about 7.7 pA. A floor figure below that is the
+  simulator's own difference between two nodes at one operating point, not a
+  resolution the band guarantees; it is read with that limit, and the "below
+  floor" rule is applied at 8 fA only as the bench defines it.
+- **Market comparison lines.** The market lines of `target-spec.md` §7 for
+  Rows 5, 6 and 7 ("~100x above DDC112's 0.1 pA typ", "~25x above 2 pA typ",
+  "looser than DDC112's 2 mV") were written against candidates, not records,
+  and are read with the recorded figures (0.022–0.189 pA at 27 °C,
+  0.363–0.550 pA at 125 °C, 1.5 mV) from here. Those figures are whole-block
+  schematic floors including strobe-running kickback, nominal devices, R1, one
+  window, no extraction and no Monte Carlo; the comps are production-tested
+  static DC input-bias specifications, so the two are not like-for-like.
 - **DRC coverage.** The committed DRC report is the `klt` deck, with the limits
   quoted in §2.3. The foundry-deck pass that `layout/README.md` states (0
   violations, `decks=all,-cup`) has no committed report of its own;

@@ -29,7 +29,9 @@ Design stage: layout-DRC-LVS-clean
      LVS-matched layout, as a number with units (e.g. 1.059 mm²), taken from
      this repo's own committed measurement. Never a target, a plan, or an
      estimate — the ratified bound is the AREA row of the target-specification
-     table below. Until a layout exists, the literal "not yet measured".
+     table below. The AREA row's budget covers the whole block, so a layout of only
+     part of it (e.g. the analog macro) does not set the field. Until a layout
+     of the whole block exists, the literal "not yet measured".
 
      Design stage: exactly one token, from this ladder, in order —
      spec | schematic-sim | layout-DRC-LVS-clean | extracted-verified | silicon
