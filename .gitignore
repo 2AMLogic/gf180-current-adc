@@ -21,8 +21,6 @@ sim/*/_selftest/
 flow/build/
 # cocotb / klt runner scratch
 .klt/
-verification/sim_build/
-verification/results.xml
 # local klt install, created by the setup script
 .venv/
 # >>> loom-managed (do not edit) >>>
