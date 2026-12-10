@@ -124,9 +124,14 @@ Not guaranteed at the pin:
   (`gf180-ws-run3#17`), not this record.
 - **Floor bench scope (#5).** The `f_out` driver switches at the count clock
   (`2 MHz` R1, `20 MHz` R2) inside the block, on the rail the integrating node
-  shares. It is in scope of the floor bench (target-spec Rows 5 and 6, `sim/floor/`,
-  strobe and counter clocks running; a schematic result, no extracted figure)
-  as a possible aggressor, and is not excluded from the floor.
+  shares. Its effect on the floor is **not yet measured**. The floor bench (target-spec
+  Rows 5 and 6, `sim/floor/`) covers the internal `2 MHz` count-clock strobe on
+  R1 at schematic level only (no extracted figure): it sets R2 off, so `20 MHz`
+  is not covered; `current_adc_macro` has no `f_out` port and the deck has no pin
+  driver or load, so no driver current is in its readings; and its supply is an
+  ideal source with no series impedance, so it cannot show a shared-rail
+  aggressor. The `f_out` driver and R2's `20 MHz` are open for #5, and the pin
+  is not excluded from the floor.
 - **A load or edge rate.** The `20 MHz ± 1 %` and `2 MHz ± 1 %` rates are at
   the block boundary, before any pad, ESD structure, package or board (the
   disclaimer §2.1 gives `i_in`); no load or edge-rate figure is stated, and none is assumed with a source (an allowance is open).
