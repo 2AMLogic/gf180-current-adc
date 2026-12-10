@@ -16,13 +16,14 @@ cover a conducting cell and a nearly open one.
 
 ```
 Area (measured, post-layout): not yet measured
-Design stage: spec
+Design stage: layout-DRC-LVS-clean
 ```
 
-<!-- The two fields above are correct as they stand for a repo where nothing is
-     built yet, so there is nothing to fill in here — only to keep current. They
-     are a fixed-location summary a chip-level integrator reads without parsing
-     the prose below, so the keys, their spelling, and their order do not change.
+<!-- The two fields above state what the committed records support; what
+     supports them is in DR-0006, and they move only with a record that says
+     why. They are a fixed-location summary a chip-level integrator reads
+     without parsing the prose below, so the keys, their spelling, and their
+     order do not change.
 
      Area (measured, post-layout): the as-built area of a DRC-clean,
      LVS-matched layout, as a number with units (e.g. 1.059 mm²), taken from
@@ -35,12 +36,21 @@ Design stage: spec
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Specification phase.** Nothing is designed yet, nothing has been taped out,
-and nothing has been measured.
+**Designed and simulated, not taped out, and nothing measured in silicon.**
+The analog macro has a schematic ([`design/`](design/README.md)) simulated
+across PVT corners, with its records under [`sim/`](sim/README.md), and a
+DRC-clean, LVS-matched layout ([`layout/`](layout/README.md)) of
+224.0 × 196.0 µm (0.043904 mm²). The controller is RTL
+([`rtl/`](rtl/README.md)) with a cocotb bench and mutation record under
+[`tb/`](tb/README.md); its synthesis and place-and-route requests are wired in
+[`flow/`](flow/README.md), with first-run responses recorded and no layout
+signoff. Every analog bench runs on the schematic: nothing has been
+re-simulated on an extracted netlist. What each record shows against each spec
+row is restated in
+[DR-0006](spec/decision-records/DR-0006-recorded-evidence-and-status.md).
 
-There is no schematic, no testbench, no RTL and no layout. The target
-specification is in [`spec/target-spec.md`](spec/target-spec.md), taken through
-issue #2.
+The target specification is in [`spec/target-spec.md`](spec/target-spec.md),
+taken through issue #2.
 
 Deliberately out of scope until the single-range converter is verified: a
 voltage-input mode, an on-chip reference current, a serial interface of its
@@ -69,11 +79,16 @@ scope. The top range extension R3 (`1 µA to 100 µA`), worst-case low-`K`
 quantization (`≤ 2.2 %`, Row 3), accuracy after and before calibration (Rows
 4/4a/4b), 27 °C and 125 °C zero-input floor candidates (`≤ 10 pA` and `≤ 50 pA`,
 Rows 5/6), input-node voltage (Row 7) and area (`0.05 mm²`, Row 13) remain
-**DRAFT** pending issue #3/#5/#6 simulation and layout verification. Each row states its status, commercial comparable, what it
-was tested against and how it departed from the draft that stood here until
-issue #2; the reasoning is in the decision records under [`spec/`](spec/README.md).
-No row is measured yet: the rows are design-to bounds, and issue #3 and its
-split issues measure the design against them.
+**DRAFT**. The benches that were to test them are built and their records
+committed (issues #3, #5, #6 and #7 are closed); what those records show
+against each row, and what still keeps it DRAFT, is in
+[DR-0006](spec/decision-records/DR-0006-recorded-evidence-and-status.md). As
+built, the analog macro and the controller together take more area than the
+Row 13 candidate (DR-0006, Row 13). Each row states its status, commercial
+comparable, what it was tested against and how it departed from the draft that
+stood here until issue #2; the reasoning is in the decision records under
+[`spec/`](spec/README.md). No row is measured yet: the rows are design-to
+bounds.
 
 The table's status line says whether it is ratified. Ratification is a merged
 PR. A separate EE reviewer and a separate market reviewer, neither the author
