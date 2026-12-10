@@ -160,9 +160,11 @@ Not guaranteed at the pin:
   unratified and the die-side gate and reader are open.
 - **Behaviour on R3.** `range[1:0]` = `10` (and `11`) selects DRAFT R3; the pin's
   behaviour there is not specified.
-- **A prescaled pin.** At the block boundary each pulse is one full `clk` high
-  phase, about 50 % duty on R2; on R1 5 `clk` periods high (about 247 ns at `20.2 MHz`),
-  on R2 half a `clk` period (about 24.75 ns at `20.2 MHz`;
+- **A prescaled pin.** At the block boundary each pulse is one high phase of the
+  count clock, not one `clk` high phase on both ranges: on R1 five `clk` periods
+  high (about 247 ns at `20.2 MHz`; the count clock is `clk` divided by 10), on R2
+  one `clk` high phase, half a `clk` period (about 24.75 ns at `20.2 MHz`, about
+  50 % duty;
   `rtl/current_adc_ctrl.sv:93-107`; the bench counts edges and does not measure
   widths, so these are design intent). The reader must count every pulse, up to
   `20.2 MHz` on R2, which is above the ~12.5 MHz a two-flop sampler on the 25 MHz
@@ -228,7 +230,8 @@ a figure here.
   §4 in PR #10, which lists a parallel count with `done` and `ovf`. This
   record is the pin's definition; the row is added to §4 once PR #10 is on
   `main`. With it the port list is 24 signals, two of them analog, and the
-  pad table stays the integrator's.
+  pad table stays the integrator's. The 24 does not count `rst_n` and `busy`
+  proposed by [DR-0005](DR-0005-ctrl-ports.md); if both are bonded it is 26.
 - **The die's gate and clock.** How the shared counter is gated over a
   conversion, and where the block's 20 MHz count clock comes from on a die
   whose `CLK` is 25 MHz, are for `gf180-ws-run3`.
