@@ -15,5 +15,3 @@ Canonical digital functional-verification and mutation-testing harness for `rtl/
 ## Bench hardening (2026-12-08)
 
 The first bench (record `20261207-235104-6ce20e9d`, 7/7 killed) could not fail for a `start` edge that kept a stale `ovf`: `rtl/current_adc_ctrl.sv:143` mutated to `ovf <= ovf` survived it, because the bench only read `ovf` after a new trip, which cleared it. The bench now checks `done`, `ovf` and `count` on every `start` edge itself and on every `clk` of the RESET phase that follows, holds each result against the reading taken on the `done` edge, bounds every wait, and derives the R1 overflow wait from the Row 8 budget. The RTL is unchanged.
-
-> **Relationship to `verification/`**: `tb/` is the canonical `klt functional-verification` digital controller bench prescribed by `CLAUDE.md` and issue #6 (`hdl_toplevel: "current_adc_ctrl"`). `verification/` is an auxiliary mixed-signal SystemVerilog behavioral-integrator smoke wrapper (`tb_current_adc.sv` + `test_current_adc.py`).
