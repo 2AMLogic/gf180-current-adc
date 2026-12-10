@@ -39,7 +39,9 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent.parent
+sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(REPO_ROOT / "tb"))
+from nominal_values import C_R1, C_R2  # noqa: E402
 from run_functional import (  # noqa: E402
     _git,
     _keep_artifacts,
@@ -58,6 +60,7 @@ INPUTS = {
     "sim/floor/values.json": HERE.parent / "floor" / "values.json",
     "rtl/current_adc_ctrl.sv": REPO_ROOT / "rtl" / "current_adc_ctrl.sv",
     "sim/mixed-check/test_mixed_check.py": BENCH,
+    "sim/nominal_values.py": HERE.parent / "nominal_values.py",
     "tb/test_current_adc_ctrl.py": REPO_ROOT / "tb" / "test_current_adc_ctrl.py",
     "sim/mixed-check/mixed_check.fv_request.json": REQUEST,
     "sim/mixed-check/mixed_check.control.fv_request.json": CONTROL_REQUEST,
@@ -264,7 +267,7 @@ def main() -> int:
         "inputs": {name: {"path": name, "sha256": digest} for name, digest in input_hashes.items()},
         "t_release_s": 2.0e-6,
         "t_count_s": {"R1": 5.0e-7, "R2": 5.0e-8},
-        "c_nominal_f": {"R1": 0.7702e-12, "R2": 7.702e-12},
+        "c_nominal_f": {"R1": C_R1, "R2": C_R2},
         "expected_count": "t_trip / T_count, t_trip measured from the rst_sw release",
         "offset_counts": {
             "tau": "t_trip / T_clk",

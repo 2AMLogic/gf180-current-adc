@@ -6,8 +6,9 @@ import json
 import pathlib
 import collections
 
+from nominal_values import C_R1, C_R2
+
 HERE = pathlib.Path(__file__).resolve().parent
-C_R1 = 0.7702e-12  # nominal R1 integration capacitance; must equal C_R1 in gen_bench_requests.py (floor i_in_floor)
 FLOOR_RES_A = 8e-15  # one ngspice vntol (1 uV) over the 100 us window across C_R1
 
 
@@ -53,7 +54,7 @@ def transfer():
     by = collections.defaultdict(list)
     for r in rows:
         s = r["supply_v"]; v = r["values"]
-        c = C_R1 * (10 if s["vr2sel"] else 1)
+        c = C_R2 if s["vr2sel"] else C_R1
         ieff = c * v["ramp_v_per_s"]
         ideal_ratio = ieff / (s["viin_na"] * 1e-9)
         pred = v["t_a"] + (s["vdd"] / 2 - s["vbias"] - 0.05) / v["ramp_v_per_s"]  # 0.05: thr_a - vbias in transfer.spice

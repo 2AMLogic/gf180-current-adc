@@ -78,3 +78,9 @@ e11f797e29bc91ecd57176d573bf503aa33e0147a34c71e75b1eacd09189134b  reports/202612
 49516ea5e8c380b0b20a4cb7acee56e63b57058633a3a980cd29c788319c97f2  reports/20261208-122108-0dd3233b/control/results_icarus.xml
 e5c5511dfcf7594d975a1c8636475373c30a5aba122710bad7af9c79d9f92840  reports/20261208-122108-0dd3233b/control/test_icarus.log
 ```
+
+## Supersession (bench scripts, 2026-12-10)
+
+`reports/20261208-122108-0dd3233b/` is append-only: the SHA-256 block above and `record.md` pin `test_mixed_check.py` and `run_mixed_check.py` as they were run, `c6ba35e5539abcf5c1eccc61693853f56c1e9da0f9f20948a2cd7ba005829bb0` and `5a928dd9b0c2b8bdf29bafed3946954bf27f077f67d4abeb69a366c3626882a6`. Both then held the nominal capacitance as their own literal. They now import it from `sim/nominal_values.py` (issue #41), where `C_R1` and the R2 unit count are defined once for every sim script; the committed files are now `b8b950a0eea7c149a40dbb29bcdc65da9e855fdf00536cfe124e19ff02fe3c6f` and `325544160d83c41914fa16a6cac7b67136eec364001be3a52d2bfd1566a30e0f`.
+
+No recorded value can move: `C_R1` is the same number, and `C_R2` is ten times it, bit for bit the `7.702e-12` the scripts held before, so every `i_from_count` is computed from the same two numbers. As a check, the runner was run locally with the changed scripts and its record directed to scratch (`klt 0.10.2.dev16+g0836c1ddaae3`, Icarus 13.0, cocotb 2.0.1): 7 of 7 tests pass, the control fails 5 of 7 each by exactly +2 counts, and all 229 readings and `c_nominal_f` equal those of the committed `values.json`. Outside `record` and `inputs` the two files are equal: a record written from now on also hashes `sim/nominal_values.py`, since the bench reads it. The record was not re-run for the repository, that local run is a check and not a record, and the SHA-256 block keeps the as-run hashes.
