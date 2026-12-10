@@ -40,8 +40,7 @@ and nothing has been measured.
 
 There is no schematic, no testbench, no RTL and no layout. The target
 specification is in [`spec/target-spec.md`](spec/target-spec.md), taken through
-issue #2; design and simulation wait on issue #3 (the simulation harness) and
-its split issues #5 to #7.
+issue #2.
 
 Deliberately out of scope until the single-range converter is verified: a
 voltage-input mode, an on-chip reference current, a serial interface of its
