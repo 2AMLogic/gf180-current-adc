@@ -26,7 +26,7 @@ Bench resolution: 8 fA (one ngspice `vntol`, 1 uV, over the 100 us window across
 
 | T | Clocks stopped (leakage) | Clocks running (leakage + kickback) | Kickback (running - stopped) |
 |---|---|---|---|
-| -40 C | below floor, 15 of 15 points (<= 5.0 aA) | 4.4 fA .. 213 fA; 1 of 15 below floor | 4.4 fA .. 213 fA |
+| -40 C | below floor, 15 of 15 points (<= 5.0 aA) | 1 of 15 below floor (never a value); the other 14, 8.7 fA .. 213 fA | 1 of 15 below floor; the other 14, 8.7 fA .. 213 fA |
 | 27 C | below floor, 15 of 15 points (<= 3.4 aA) | 22 fA .. 189 fA | 22 fA .. 189 fA |
 | 125 C | 0.346 .. 0.421 pA | 0.363 .. 0.550 pA | 11 fA .. 204 fA |
 
@@ -43,6 +43,7 @@ The three repo-side `environment.netlist_closure` entries (the deck, `design/cur
 ## Notes
 
 - **gmin.** With ngspice's default `gmin` (1e-12 S) the first fleet run read 1.8 .. 2.6 pA at every corner and temperature with clocks stopped. A local probe at `typical`, 125 C, clocks stopped read 2.38 pA at the default and 0.38 pA at `gmin = 1e-16`, so that figure was the simulator's own shunt, not leakage. That run was replaced (superseded, not edited in place: the deck now sets `gmin = 1e-18`); its report is not kept in this directory.
+- **Superseded, 2026-12-10.** The -40 C running and kickback cells of the Results table earlier gave a range whose lower bound was the one clocks-running unit that reads below floor (4.352e-15 A, under the 8 fA bench resolution). A below-floor reading is not a number, so that bound was wrong. The cells now span only the 14 readings (8.679e-15 A .. 2.130e-13 A, from `values.json`, which is unchanged). Restated in DR-0006 (PR #39).
 - Accuracy claims apply only after calibration against the external reference current; none is made here. `C_R1` is the nominal capacitance, so the conversion carries the MIM corner spread (about +/-10 %, see the transfer bench) on the 125 C values.
 - One window of 100 us at R1 only. R2 (larger `C`) and the amplifier input offset's effect on the leakage operating point are not covered.
 - The comparator sits on `amp_out`, not `i_in`; its kickback reaches `i_in` through the integration capacitor and the amplifier's correction, which is why it is read as drift of `amp_out` rather than as a direct `i_in` current.
