@@ -46,8 +46,10 @@ the two statements that are comparisons rather than readings.
 3. **Every DRAFT row stays DRAFT**: Rows 1 and 2 for R3, and Rows 3, 4, 4a, 4b,
    5, 6, 7 and 13. §3 states for each what the committed records show against
    it and which condition `target-spec.md` names for it is still open. For
-   Row 5 the condition its own row names is met at schematic level; its
-   ratification is left to a later record.
+   Row 5 the bench ran the condition its own row names (strobe and clocks
+   running) at schematic level, but its readings sit below what the recorded
+   solver tolerances can resolve (§5, "Floor resolution"), so this record does
+   not call the gate met; its ratification is left to a later record.
 4. **No row value, bound or status changes.** `spec/target-spec.md` is a
    ratified record and is not edited. Where its preamble names issues #3, #5
    and #6 as the pending gate, this record says what those issues left.
@@ -109,7 +111,16 @@ views.
   "does not establish the DRM DF.13/DF.14 every-point-within-distance form".
 - **LVS**: `layout/reports/current_adc_macro.lvs.json`, `klt lvs --deck
   gf180mcu`: `status: match`, `error_count: 0`; 80 of 80 devices, 34 of 34
-  nets, 9 of 9 pins. The reference is `layout/build/current_adc_macro.spice`,
+  nets, 9 of 9 pins. The report also carries `mismatch_count: 6`, all
+  warnings, and the match is qualified by them: the 13 MIM capacitors were
+  compared on `A` and `P` only, `C` being excluded because the reference
+  conversion gives it a placeholder 0, so the two sides were paired on
+  topology alone (layout `C` 770.6 fF each, not checked against the
+  schematic's); the 9 polysilicon resistors' `A` and `P` were not compared;
+  MOS `AS`/`AD`/`PS`/`PD` were not compared; the reference was flattened and
+  the 9 top-level pins anchored by name. `C` sets `i·t = C·V_trip`, so
+  "LVS-matched" here means topology, device count, W/L and resistor R/L/W,
+  not capacitance. The reference is `layout/build/current_adc_macro.spice`,
   whose non-comment statements are the same 97 as the simulated schematic.
 - **Area**: `layout/build/manifest.json`: 224.0 × 196.0 µm, `area_mm2`
   0.043904.
@@ -160,7 +171,7 @@ bound is met. What is recorded against them, short of silicon:
 | 3 | Comparator offset and delay across the `V_trip` band (§2.1). At the top of each range the mixed check counts 67 .. 138 on R1 and 62 .. 135 on R2 over 45 corners | Random offset and noise (no record runs Monte Carlo); the `±1 %` trip-divider ratio (no bench measures it). The mixed check does not grade quantization |
 | 4 | After calibration, at one operating point: −0.7 %, +0.303 % (R1), +1.327 %, −0.65 % (R2) (§2.1) | Its gates (a) to (c): comparator noise, Monte Carlo, the reset-injection and offset-drift transients, and the low-`K` budget. Of gate (a), only offset and decision time across the band are recorded |
 | 4a, 4b | Nothing as an accuracy figure. The mixed check's uncalibrated `i_from_count / i_in` is not one, and it leaves out the supply tracking of `V_trip` that Row 4b is about | With Rows 4, 5 and 6 |
-| 5 | At 27 °C with the strobe clock running, 22 fA .. 189 fA over 15 corners on R1, against the 10 pA candidate (§2.1) | The gate the row names, "#5 measures with strobe and clocks running", is met at schematic level. A ratifying record has to weigh that the floor is taken on the schematic only, on R1 only, in one 100 µs window, with a nominal capacitance and an amplifier without mismatch; and that Row 11's comparator gate also lists this row, and its characterization covers systematic offset and delay only |
+| 5 | At 27 °C with the strobe clock running, 22 fA .. 189 fA over 15 corners on R1, against the 10 pA candidate (§2.1) | The bench ran the gate's condition, "#5 measures with strobe and clocks running", at schematic level, but all 90 floor readings (8.7 fA .. 0.550 pA) are below ngspice's default `abstol` (1 pA) and well inside the ~7.7 pA band of §5; `floor.spice` sets only `gmin`, and no tolerance or init content is recorded (§5). The gate is therefore not called met. A ratifying record has to resolve that, and weigh that the floor is taken on the schematic only, on R1 only, in one 100 µs window, with a nominal capacitance and an amplifier without mismatch; and that Row 11's comparator gate also lists this row, and its characterization covers systematic offset and delay only |
 | 6 | At 125 °C with the strobe clock running, 0.363 .. 0.550 pA, schematic (§2.1) | The gate the row names: the `≤ 10 pA` extracted-simulation reading, and silicon for the depletion-generation lifetime the PDK does not model |
 | 7 | Steady-state ramp within 1.5 mV of `vbias` at 150 units (§2.1) | The row's own list: amplifier input offset (no run has mismatch), reset-switch charge injection and the strobe-time transients on `i_in` (the input-node record does not measure them), and the R3 divider input circuit |
 | 13 | The analog macro measures 0.043904 mm², DRC-clean and LVS-matched (§2.3), so the analog allowances are now a placed area. The controller has a synthesized cell area of 0.0074 mm² and a first-run place-and-route die of 0.0234 mm², with no signoff (§2.4) | The macro alone is 88 % of the 0.05 mm² candidate and above the 0.0416 mm² R1/R2 core budget. With the controller the block comes to 0.0513 mm² by synthesized cell area or 0.0673 mm² by place-and-route die: as built it is larger than the candidate under either figure. R3 is unresolved. Ratifying Row 13 takes a later record that revises the candidate or the design |
@@ -182,6 +193,14 @@ on an extracted netlist (§2.1). `silicon` is not reached either:
   only info-level `dc_homotopy_recovery` notes (74 such diagnostics across the
   report, 88 of its 90 corners with a diagnostic of either severity). The bench
   README does not mention them, and this record does not interpret them.
+- **Solver tolerances not recorded.** All five analog benches carry the
+  `batch_ngspice_init_unverified` diagnostic, and `ngspice_init.lines` and
+  `ngspice_init.sha256` are null in their reports. `sim/floor/floor.spice`
+  sets only `.options gmin=1e-18`; no `reltol`, `vntol` or `abstol` is set.
+  The figures below assume ngspice's defaults (`reltol` 1e-3, `vntol` 1 µV,
+  `abstol` 1 pA), which the records cannot establish. The 90 floor readings
+  are all below the default `abstol`. Closing this takes tightened,
+  recorded tolerances and a re-run, which this record does not do.
 - **Floor resolution.** The 8 fA bench resolution is one `vntol` (1 µV) over the
   100 µs window across `C_R1` (0.7702 pF). ngspice's convergence band on the
   1.005 V readout node is `reltol`·|V| + `vntol`, about 1 mV, which over the
@@ -198,7 +217,10 @@ on an extracted netlist (§2.1). `silicon` is not reached either:
   window, no extraction and no Monte Carlo; the comps are production-tested
   static DC input-bias specifications, so the two are not like-for-like.
 - **DRC coverage.** The committed DRC report is the `klt` deck, with the limits
-  quoted in §2.3. The foundry-deck pass that `layout/README.md` states (0
+  quoted in §2.3. Its provenance records `pdk: null`, the deck as
+  `released: false`, and `klayout_version_mismatch: true` (the report ran KLayout 0.30.14, which the tool
+  flags as not the version it expects), so the deck is not tied to a
+  released PDK version. The foundry-deck pass that `layout/README.md` states (0
   violations, `decks=all,-cup`) has no committed report of its own;
   `layout/verify_current_adc.py` regenerates it.
 - **LVS reference hash.** The LVS report names the reference netlist at
