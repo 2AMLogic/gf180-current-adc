@@ -1,6 +1,6 @@
 # sim
 
-Testbenches and PVT corner results (ngspice). `harness/` carries the generic sim-harness-core scaffold (see `harness/README.md`); it is not the executor for the benches below.
+Testbenches and PVT corner results (ngspice).
 
 Each bench is a committed `klt sim` request run on the batch fleet; its `report.json` is the evidence record (append-only), with a README stating the client version and the job ids, and a negative-control request whose process-axis check must fail.
 
