@@ -2,7 +2,7 @@
   "schema": "gf180-current-adc/foundry-drc-record/1",
   "tool": "klayout -b -r <PDK_ROOT>/gf180mcuD/libs.tech/klayout/tech/drc/gf180mcu.drc (native foundry runset, not klt)",
   "klayout_version": "0.30.12",
-  "klayout_version_note": "layout/toolchain.json pins klayout==0.30.14 for generation/klt; this standalone binary is the host's /usr/bin/klayout and differs",
+  "klayout_version_note": "the klt reports were generated under a resolved klayout 0.30.14 (layout/toolchain.json sets only the floor klayout_package_min \"0.30\"; klayout-tools uv.lock pins 0.30.13); this standalone binary is the host's /usr/bin/klayout and differs",
   "pdk": {
     "variant": "gf180mcuD",
     "ciel_version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
@@ -26,7 +26,7 @@
     "rule_executions_logged": 766,
     "decks_completed": 176,
     "lyrdb_items": 0,
-    "lyrdb_sha256": "f979c3e87ea183b7c6af4558ae72d4f60c62e449d3040075e0508aac59db349e"
+    "lyrdb_note": "the lyrdb was written to a discarded temp dir and is not committed; its XML category order follows parallel-worker completion order, so its hash is not byte-reproducible (two re-runs gave different hashes, differing only by line order). Reproducible invariants: 0 violation items, 139602 bytes, 762 rule categories."
   },
   "not_checked": "decks excludes 'cup' (pad/bump); passivation (37,0) shape count is asserted separately by verify_current_adc.py and was not re-run here",
   "produced_by": "direct invocation of the verifier's foundry-deck command; verify_current_adc.py itself was not re-run (it discards this result after asserting it)"
