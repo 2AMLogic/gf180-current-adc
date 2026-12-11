@@ -35,7 +35,7 @@ the two statements that are comparisons rather than readings.
    the controller RTL (§2.1, §2.2), and a layout of the analog macro that
    passes DRC and LVS (§2.3). The token is carried by the analog macro: the
    controller is RTL with a first-run synthesis and place-and-route response
-   and no DRC or LVS record (§2.4). `extracted-verified` is not reached (§4).
+   and no DRC or LVS record (§2.4); the README defines this rung as set by the part of the block that has the evidence, unlike Area. `extracted-verified` is not reached (§4).
 2. **`Area (measured, post-layout)` stays `not yet measured`.** The field is
    defined against the AREA row, and Row 13's budget covers the counter and
    control as well as the analog parts ([DR-0003](DR-0003-reuse.md) §6). The
@@ -72,7 +72,7 @@ does.
 | [`sim/floor/`](../../sim/floor/README.md) | 90 units, 90 pass | Zero-input floor on R1, 45 corners with the strobe clock stopped and running. 27 °C: stopped, below floor at 15 of 15 points (the bench resolves 8 fA); running, 22 fA .. 189 fA. 125 °C: 0.346 .. 0.421 pA stopped, 0.363 .. 0.550 pA running. −40 °C: stopped, below floor at 15 of 15; running, 1 of 15 below floor (never a value), the other 14 8.7 fA .. 213 fA |
 | [`sim/transfer/`](../../sim/transfer/README.md) | 225 units, all pass; request `pass_partial` | Ramp rate and trip time, 100 pA to 1 µA over 45 corners. Trip at 333 .. 686 µs (1 nA, R1), 35.2 .. 70.5 µs (10 nA, R1), 35.4 .. 70.9 µs (100 nA, R2) and 5.13 .. 8.78 µs (1 µA, R2). At 100 pA the run ends first; the trip is extrapolated, 3.24 .. 6.72 ms |
 | [`sim/input-node/`](../../sim/input-node/README.md) | 150 units, 150 pass | `v(i_in) − vbias` on the steady-state ramp, 100 pA to 1 µA at `vbias` 0.9 V and 1.1 V, 3 processes at 5 temperature-supply points: within 1.5 mV at every unit (−1.486 .. +0.158 mV) |
-| [`sim/comparator/`](../../sim/comparator/README.md) | 75 units, 75 pass | Offset +0.004 .. +0.044 mV at each of five supply-`V_trip` points over 15 corners, with no device mismatch (the bench resolves 0.04 mV). Delay 0.509 .. 1.266 ns; at a band edge, 1.485 V or 1.815 V, within 0.17 % of its value at the pinned 1.65 V |
+| [`sim/comparator/`](../../sim/comparator/README.md) | 75 units, 75 pass | Offset at each of five supply-`V_trip` points over 15 corners, with no device mismatch: every reading is inside one or two 0.04 mV strobe steps of zero, so the systematic offset is below the bench resolution and no offset value is reported here. Delay 0.509 .. 1.266 ns; at a band edge, 1.485 V or 1.815 V, within 0.17 % of its value at the pinned 1.65 V |
 | [`sim/reports/analog_verification.json`](../../sim/reports/analog_verification.json) | one operating point | Closed-loop probe at typical, 3.3 V, `vbias` 1.0 V, 27 °C. After calibration against a reference reading of 331 counts: −0.7 % at 10 nA and +0.303 % at 1.25 nA on R1 (3 nA reference), +1.327 % at 1 µA and −0.65 % at 50 nA on R2 (300 nA reference) |
 
 [`sim/switch-leakage/`](../../sim/switch-leakage/README.md) holds the
@@ -168,7 +168,7 @@ bound is met. What is recorded against them, short of silicon:
 | Row | Recorded against it | Still open, as `target-spec.md` names it |
 |---|---|---|
 | 1, 2 (R3) | Nothing. No divider exists in the schematic, the layout or the controller; `range` `10` selects the R2 capacitor and the undivided count clock | A divider that fits Row 13, or a record that drops R3 |
-| 3 | Comparator offset and delay across the `V_trip` band (§2.1). At the top of each range the mixed check counts 67 .. 138 on R1 and 62 .. 135 on R2 over 45 corners | Random offset and noise (no record runs Monte Carlo); the `±1 %` trip-divider ratio (no bench measures it). The mixed check does not grade quantization |
+| 3 | Comparator offset (below the bench's 0.04 mV resolution; no value) and delay across the `V_trip` band (§2.1). At the top of each range the mixed check counts 67 .. 138 on R1 and 62 .. 135 on R2 over 45 corners | Random offset and noise (no record runs Monte Carlo); the `±1 %` trip-divider ratio (no bench measures it). The mixed check does not grade quantization |
 | 4 | After calibration, at one operating point: −0.7 %, +0.303 % (R1), +1.327 %, −0.65 % (R2) (§2.1) | Its gates (a) to (c): comparator noise, Monte Carlo, the reset-injection and offset-drift transients, and the low-`K` budget. Of gate (a), only offset and decision time across the band are recorded |
 | 4a, 4b | Nothing as an accuracy figure. The mixed check's uncalibrated `i_from_count / i_in` is not one, and it leaves out the supply tracking of `V_trip` that Row 4b is about | With Rows 4, 5 and 6 |
 | 5 | At 27 °C with the strobe clock running, 22 fA .. 189 fA over 15 corners on R1, against the 10 pA candidate (§2.1) | The bench ran the gate's condition, "#5 measures with strobe and clocks running", at schematic level, but all 90 floor readings are below ngspice's default `abstol` (1 pA) and well inside the ~7.7 pA band of §5; `floor.spice` sets only `gmin`, and no tolerance is set in the deck or the recorded init (§5). The gate is therefore not called met. A ratifying record has to resolve that, and weigh that the floor is taken on the schematic only, on R1 only, in one 100 µs window, with a nominal capacitance and an amplifier without mismatch; and that Row 11's comparator gate also lists this row, and its characterization covers systematic offset and delay only |
@@ -197,7 +197,9 @@ on an extracted netlist (§2.1). `silicon` is not reached either:
   five analog benches' reports, `environment.ngspice_init` is `source: runner`
   with `lines` and `sha256` null. The requested init is recorded under
   `environment.remote.fleet[0].worker_environment.ngspice_init`
-  (`source: request`): `set num_threads=1` (twice), `set measureprec=12` and
+  (in `sim/amp-open-loop/report.json`, a single-job remote with no `fleet`
+  list, the same object is at
+  `environment.remote.worker_environment.ngspice_init`; `source: request`): `set num_threads=1` (twice), `set measureprec=12` and
   `set numdgt=12`, at `sha256:88b96d55cb5cc94c15ab7a014023a0039b7717b9128681dca1766f732c0294f8`,
   identical in all five reports and `digest_reported` by every job. None of
   those lines sets `reltol`, `vntol` or `abstol`, and `sim/floor/floor.spice`
@@ -209,6 +211,18 @@ on an extracted netlist (§2.1). `silicon` is not reached either:
   reported values span 8.7 fA .. 0.550 pA, and the other 31 are below floor.
   Closing this takes tightened, recorded tolerances and a re-run, which this
   record does not do.
+- **Tolerance band against the other restated records.** The same default
+  band limits two more records quoted in §2.1 and §3. All 75 comparator offset
+  readings (4 .. 44 µV) sit below the `reltol`·|V| band (1.49 .. 1.82 mV,
+  `V_trip` 1.485 .. 1.815 V, plus 1 µV `vntol`) at the nodes they are taken
+  at, and 136 of the 150 input-node readings (`v(i_in) − vbias`, worst
+  1.486 mV) sit below their ~1.0 mV band. Those readings are the simulator's
+  own difference between two nodes, not a resolution the band guarantees. They
+  are quoted against Rows 3, 4 and 7 only as what the bench produced; the
+  Row 7 "within 1.5 mV" and the comparator offset are not claims of that
+  precision, and the comparator offset is, besides, below its own 0.04 mV
+  strobe resolution (§2.1). Setting and recording tighter tolerances and
+  re-running would close this; this record does not do that.
 - **Floor resolution.** The 8 fA bench resolution is one `vntol` (1 µV) over the
   100 µs window across `C_R1` (0.7702 pF). ngspice's convergence band on the
   1.005 V readout node is `reltol`·|V| + `vntol`, about 1 mV, which over the
@@ -224,13 +238,17 @@ on an extracted netlist (§2.1). `silicon` is not reached either:
   schematic floors including strobe-running kickback, nominal devices, R1, one
   window, no extraction and no Monte Carlo; the comps are production-tested
   static DC input-bias specifications, so the two are not like-for-like.
-- **DRC coverage.** The committed DRC report is the `klt` deck, with the limits
-  quoted in §2.3. Its provenance records `pdk: null`, the deck as
-  `released: false`, and `klayout_version_mismatch: true` (the report ran KLayout 0.30.14, which the tool
-  flags as not the version it expects), so the deck is not tied to a
-  released PDK version. The foundry-deck pass that `layout/README.md` states (0
-  violations, `decks=all,-cup`) has no committed report of its own;
-  `layout/verify_current_adc.py` regenerates it.
+- **DRC and LVS provenance.** Both committed reports (DRC and LVS) record
+  `pdk: null`, the deck as `released: false`, and
+  `klayout_version_mismatch: true` (KLayout 0.30.14, which the tool flags as
+  not the version it expects), so neither is tied to a released PDK version.
+  DRC coverage is the `klt` deck, with the limits quoted in §2.3. The
+  foundry-deck pass that `layout/README.md` states (0 violations,
+  `decks=all,-cup`) has no committed report of its own;
+  `layout/verify_current_adc.py` regenerates it. This record does not commit
+  one (it is docs only and runs no tool), so the `layout-DRC-LVS-clean` token
+  rests on the two `klt` reports alone, and the foundry-deck report is an open
+  item for a later record.
 - **LVS reference hash.** The LVS report names the reference netlist at
   `994b841c…`; the committed file is `fdc9559f…`, changed since by its comment
   header alone, as `sim/amp-open-loop/README.md` records.

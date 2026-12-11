@@ -36,7 +36,11 @@ Design stage: layout-DRC-LVS-clean
      Design stage: exactly one token, from this ladder, in order —
      spec | schematic-sim | layout-DRC-LVS-clean | extracted-verified | silicon
      — describing what this repo has produced and recorded evidence for, never
-     what it is aiming at. One token; not a range, not a hedge, not prose. -->
+     what it is aiming at. One token; not a range, not a hedge, not prose.
+     Unlike Area, a rung is set by the part of the block that has the evidence:
+     a DRC-clean, LVS-matched layout of only part of the block (e.g. the analog
+     macro) reaches `layout-DRC-LVS-clean`, provided the prose below names what
+     is covered and what is not. -->
 
 **Designed and simulated, not taped out, and nothing measured in silicon.**
 The analog macro has a schematic ([`design/`](design/README.md)) simulated
