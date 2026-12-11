@@ -6,10 +6,9 @@ import json
 import pathlib
 import collections
 
-from nominal_values import C_R1, C_R2
+from nominal_values import C_R1, C_R2, FLOOR_RES_A
 
 HERE = pathlib.Path(__file__).resolve().parent
-FLOOR_RES_A = 8e-15  # one ngspice vntol (1 uV) over the 100 us window across C_R1
 
 
 def load(b):
