@@ -1,0 +1,33 @@
+{
+  "schema": "gf180-current-adc/foundry-drc-record/1",
+  "tool": "klayout -b -r <PDK_ROOT>/gf180mcuD/libs.tech/klayout/tech/drc/gf180mcu.drc (native foundry runset, not klt)",
+  "klayout_version": "0.30.12",
+  "klayout_version_note": "layout/toolchain.json pins klayout==0.30.14 for generation/klt; this standalone binary is the host's /usr/bin/klayout and differs",
+  "pdk": {
+    "variant": "gf180mcuD",
+    "ciel_version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+    "deck": "libs.tech/klayout/tech/drc/gf180mcu.drc",
+    "deck_sha256": "e7c7d2597890cfcb4cf0e5312f5652051a119fb3e1cc1772a6e5c04594bc65d8"
+  },
+  "input": {
+    "gds": "layout/build/current_adc_macro.gds",
+    "gds_sha256": "c7b5199bd94098502a81e1a6684e611d9450be94d4396c53261d3cafd529b38a",
+    "topcell": "current_adc_macro"
+  },
+  "rd_args": {
+    "variant": "gf180mcuD",
+    "decks": "all,-cup",
+    "run_mode": "deep",
+    "workers": "2 (verify_current_adc.py uses max; count does not depend on it)"
+  },
+  "result": {
+    "drc_result": "SUCCESS",
+    "violation_items": 0,
+    "rule_executions_logged": 766,
+    "decks_completed": 176,
+    "lyrdb_items": 0,
+    "lyrdb_sha256": "f979c3e87ea183b7c6af4558ae72d4f60c62e449d3040075e0508aac59db349e"
+  },
+  "not_checked": "decks excludes 'cup' (pad/bump); passivation (37,0) shape count is asserted separately by verify_current_adc.py and was not re-run here",
+  "produced_by": "direct invocation of the verifier's foundry-deck command; verify_current_adc.py itself was not re-run (it discards this result after asserting it)"
+}

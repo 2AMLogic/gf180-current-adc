@@ -106,6 +106,8 @@ views.
 
 - **DRC**: `layout/reports/current_adc_macro.drc.json`, `klt drc --deck
   gf180mcu`: `status: clean`, `violation_count: 0`, over 80 rules checked. The
+  foundry-deck pass is recorded separately in
+  `layout/reports/current_adc_macro.foundry_drc.json` (0 violations, §5). The
   same report records what it does not cover: 210 deck rules unmodeled, and
   the two tap-distance rules approximated, for which it says a count of 0
   "does not establish the DRM DF.13/DF.14 every-point-within-distance form".
@@ -242,13 +244,20 @@ on an extracted netlist (§2.1). `silicon` is not reached either:
   `pdk: null`, the deck as `released: false`, and
   `klayout_version_mismatch: true` (KLayout 0.30.14, which the tool flags as
   not the version it expects), so neither is tied to a released PDK version.
-  DRC coverage is the `klt` deck, with the limits quoted in §2.3. The
-  foundry-deck pass that `layout/README.md` states (0 violations,
-  `decks=all,-cup`) has no committed report of its own;
-  `layout/verify_current_adc.py` regenerates it. This record does not commit
-  one (it is docs only and runs no tool), so the `layout-DRC-LVS-clean` token
-  rests on the two `klt` reports alone, and the foundry-deck report is an open
-  item for a later record.
+  DRC coverage is the `klt` deck, with the limits quoted in §2.3, plus the
+  foundry-deck record named next. Neither report ties the result to a released
+  PDK deck, and the LVS report has no foundry-deck counterpart.
+- **Foundry-deck DRC record.** `layout/reports/current_adc_macro.foundry_drc.json`
+  records the native `gf180mcu.drc` runset (`variant=gf180mcuD`,
+  `decks=all,-cup`, `run_mode=deep`) run on the committed GDS (`c7b5199b…`):
+  `DRC RESULT: SUCCESS (0 violations)`, 176 decks completed, 0 items in the
+  KLayout report database. It names the deck by SHA-256 and the PDK build
+  (ciel `f6eeac7d…`). Limits: it was produced by running the verifier's
+  foundry-deck command directly, not `verify_current_adc.py` (which asserts
+  the result and then discards it); with `workers=2`, not `max`; and with the
+  host's standalone KLayout 0.30.12, not the 0.30.14 the `klt` reports flag.
+  It does not cover the `cup` deck, and the passivation `(37, 0)` count is
+  asserted by `verify_current_adc.py` rather than recorded in this file.
 - **LVS reference hash.** The LVS report names the reference netlist at
   `994b841c…`; the committed file is `fdc9559f…`, changed since by its comment
   header alone, as `sim/amp-open-loop/README.md` records.
@@ -330,6 +339,7 @@ fdc9559f45ad50e85e7e65faf22b0f951aa355a96e37a0e6df988623c22a9867  layout/build/c
 0f9b3f965b21335683635f07a7a2ade4baf6571727a4aaf48b6f3c11ee18e6c2  layout/build/manifest.json
 bbed91751474158ed6556b10bbb9c3dc64e363f478409cd0a2f225eb965def9e  layout/reports/current_adc_macro.drc.json
 9695b209180e29fe1dcd303ceac502880fd19ca50f5153d8be69d53275b5cf6b  layout/reports/current_adc_macro.lvs.json
+461623034427f9d0ed1b5df0fca8fe1a7a25130d5fa763dcbddf56ccdfddf17b  layout/reports/current_adc_macro.foundry_drc.json
 a2602a4f90bfb7f0442f3106aa48dc08cae0d25e952c47d98dfa6afcdba00296  flow/reports/synth.json
 39dd48d984be6ff0221a599f95aca1aad66c8d5e1eb458b3b58af1e44f4dbdfb  flow/reports/par.json
 ```
