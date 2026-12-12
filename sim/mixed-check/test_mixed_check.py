@@ -78,7 +78,7 @@ from test_current_adc_ctrl import (
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from nominal_values import C_R1, C_R2  # noqa: E402
+from nominal_values import C_R1, C_R2, FLOOR_RES_A  # noqa: E402
 
 TRANSFER = json.loads((HERE.parent / "transfer" / "values.json").read_text())
 FLOOR = json.loads((HERE.parent / "floor" / "values.json").read_text())
@@ -88,7 +88,6 @@ T_COUNT_PS = {R1: R1_DIV * T_CLK_PS, R2: T_CLK_PS}
 T_RELEASE_S = 2.0e-6
 C_NOM_F = {R1: C_R1, R2: C_R2}
 NOMINAL_SWING_V = 3.3 / 2 - 1.0
-FLOOR_RES_A = 8e-15
 CURRENTS_NA = (0.1, 1, 10, 100, 1000)
 CONTROL = os.environ.get("MIXED_CHECK_CONTROL", "")
 CONTROL_DELAY_COUNTS = 2
