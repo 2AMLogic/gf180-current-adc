@@ -1,9 +1,11 @@
 # spec/
 
-The target specification and its decision records. Nothing here is measured:
-the rows are design-to bounds, and issues #3, #5, #6 and #7 measure the design
-against them. A measured result supersedes a figure in these records only by a
-later record that says why.
+The target specification and its decision records. Nothing here is measured in
+silicon: the rows are design-to bounds. What the simulation and layout records
+show against them is restated in
+[DR-0006](decision-records/DR-0006-recorded-evidence-and-status.md). A measured
+result supersedes a figure in these records only by a later record that says
+why.
 
 ## Target specification
 
@@ -28,6 +30,8 @@ is set, changed or scoped. Each one decides a single subject and carries a
 | [`DR-0002-calc.py`](decision-records/DR-0002-calc.py) | Deterministic Python verification script reproducing every derived count, time, overflow threshold, area and error-budget figure in `target-spec.md` and DR-0001..DR-0004 |
 | [`DR-0003-reuse.md`](decision-records/DR-0003-reuse.md) | Comparator by pinned reference, integrating amplifier designed here, area budget, what issue #3 must pin |
 | [`DR-0004-die-interface.md`](decision-records/DR-0004-die-interface.md) | The block's interface to the die: the current-input and frequency-output pins, and each Run 3 user's current against the block's range and floor (proposed, ratified by its own procedure) |
+| [`DR-0005-ctrl-ports.md`](decision-records/DR-0005-ctrl-ports.md) | Digital controller reset, busy status, and mid-conversion restart |
+| [`DR-0006-recorded-evidence-and-status.md`](decision-records/DR-0006-recorded-evidence-and-status.md) | What the committed simulation and layout records show against each spec row; the `Design stage` token, the measured-area field and the DRAFT row statuses restated against them |
 
 To change a row: add a new `DR-NNNN-<slug>.md` with the next unused number,
 state what it supersedes and why, and commit it with the spec change it
