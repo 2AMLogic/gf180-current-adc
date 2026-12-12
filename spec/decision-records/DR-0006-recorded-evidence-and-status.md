@@ -1,6 +1,6 @@
 # DR-0006: Recorded evidence and status
 
-- **Status**: proposed
+- **Status**: RATIFIED
 - **Date**: 2026-12-10
 - **Decided by**: Builder agent, issue #36, reading the records that the
   harness issues #3, #5, #6 and #7 (closed 2026-12-08) and the macro build
@@ -35,7 +35,10 @@ the two statements that are comparisons rather than readings.
    the controller RTL (§2.1, §2.2), and a layout of the analog macro that
    passes DRC and LVS (§2.3). The token is carried by the analog macro: the
    controller is RTL with a first-run synthesis and place-and-route response
-   and no DRC or LVS record (§2.4); the README defines this rung as set by the part of the block that has the evidence, unlike Area. `extracted-verified` is not reached (§4).
+   and no DRC or LVS record (§2.4). The README's status prose scopes both fields
+   to the analog macro; the shared comment that defines the fields is left
+   verbatim and this record does not change that contract. `extracted-verified`
+   is not reached (§4).
 2. **`Area (measured, post-layout)` stays `not yet measured`.** The field is
    defined against the AREA row, and Row 13's budget covers the counter and
    control as well as the analog parts ([DR-0003](DR-0003-reuse.md) §6). The
@@ -140,6 +143,14 @@ slack at the 3.3 V ± 10 % corners is +21.9 ns or more; the worst of the 15
 corners is `ss_125C_1v62` at −3.59 ns. Both ran in
 `gf180mcu_fd_sc_mcu9t5v0` on the `tt_025C_1v80` deck.
 
+Two warnings in `flow/reports/par.json` `warnings[]` bear on any layout
+claim for the controller. The applied PDN connect, `-split_cuts {Metal3
+0.128}`, is recorded as *measured* DRC-dirty under `klt drc --deck gf180mcu`
+(on-grid and width rules on the PDN via stacks), and the 100 µm tapcell pitch
+exceeds that deck's 15 µm tap-reach rules (`comp.tap_distance.nwell.mv.1` and
+`comp.tap_distance.psub.mv.1`), so the placed design may fail them. No `klt
+drc` run on the routed controller is recorded.
+
 This is a first run, not a signoff. `flow/README.md` gates a digital power
 claim on three reads: the first is recorded (`power.pdn: true`) and the other
 two have not been run. No parasitic timing analysis is recorded (`spef_sta` is
@@ -170,11 +181,11 @@ bound is met. What is recorded against them, short of silicon:
 | Row | Recorded against it | Still open, as `target-spec.md` names it |
 |---|---|---|
 | 1, 2 (R3) | Nothing. No divider exists in the schematic, the layout or the controller; `range` `10` selects the R2 capacitor and the undivided count clock | A divider that fits Row 13, or a record that drops R3 |
-| 3 | Comparator offset (below the bench's 0.04 mV resolution; no value) and delay across the `V_trip` band (§2.1). At the top of each range the mixed check counts 67 .. 138 on R1 and 62 .. 135 on R2 over 45 corners | Random offset and noise (no record runs Monte Carlo); the `±1 %` trip-divider ratio (no bench measures it). The mixed check does not grade quantization |
+| 3 | Comparator offset (below the bench's 0.04 mV resolution; no value) and delay across the `V_trip` band (§2.1). At the top of each range the mixed check counts 67 .. 138 on R1 and 62 .. 135 on R2 over 45 corners, all at `vbias` 1.0 V (§5, "`vbias` scope"); the row's binding worst case (`vbias` 1.1 V, `N_top` 48) is not covered | Random offset and noise (no record runs Monte Carlo); the `±1 %` trip-divider ratio (no bench measures it). The mixed check does not grade quantization |
 | 4 | After calibration, at one operating point: −0.7 %, +0.303 % (R1), +1.327 %, −0.65 % (R2) (§2.1) | Its gates (a) to (c): comparator noise, Monte Carlo, the reset-injection and offset-drift transients, and the low-`K` budget. Of gate (a), only offset and decision time across the band are recorded |
 | 4a, 4b | Nothing as an accuracy figure. The mixed check's uncalibrated `i_from_count / i_in` is not one, and it leaves out the supply tracking of `V_trip` that Row 4b is about | With Rows 4, 5 and 6 |
 | 5 | At 27 °C with the strobe clock running, 22 fA .. 189 fA over 15 corners on R1, against the 10 pA candidate (§2.1) | The bench ran the gate's condition, "#5 measures with strobe and clocks running", at schematic level, but all 90 floor readings are below ngspice's default `abstol` (1 pA) and well inside the ~7.7 pA band of §5; `floor.spice` sets only `gmin`, and no tolerance is set in the deck or the recorded init (§5). The gate is therefore not called met. A ratifying record has to resolve that, and weigh that the floor is taken on the schematic only, on R1 only, in one 100 µs window, with a nominal capacitance and an amplifier without mismatch; and that Row 11's comparator gate also lists this row, and its characterization covers systematic offset and delay only |
-| 6 | At 125 °C with the strobe clock running, 0.363 .. 0.550 pA, schematic (§2.1) | The gate the row names: the `≤ 10 pA` extracted-simulation reading, and silicon for the depletion-generation lifetime the PDK does not model |
+| 6 | At 125 °C with the strobe clock running, 0.363 .. 0.550 pA, schematic (§2.1); below the ~7.7 pA solver band of §5, so not a resolved value | The gate the row names: the `≤ 10 pA` extracted-simulation reading, and silicon for the depletion-generation lifetime the PDK does not model |
 | 7 | Steady-state ramp within 1.5 mV of `vbias` at 150 units (§2.1) | The row's own list: amplifier input offset (no run has mismatch), reset-switch charge injection and the strobe-time transients on `i_in` (the input-node record does not measure them), and the R3 divider input circuit |
 | 13 | The analog macro measures 0.043904 mm², DRC-clean and LVS-matched (§2.3), so the analog allowances are now a placed area. The controller has a synthesized cell area of 0.0074 mm² and a first-run place-and-route die of 0.0234 mm², with no signoff (§2.4) | The macro alone is 88 % of the 0.05 mm² candidate and above the 0.0416 mm² R1/R2 core budget. With the controller the block comes to 0.0513 mm² by synthesized cell area or 0.0673 mm² by place-and-route die: as built it is larger than the candidate under either figure. R3 is unresolved. Ratifying Row 13 takes a later record that revises the candidate or the design |
 
@@ -225,6 +236,11 @@ on an extracted netlist (§2.1). `silicon` is not reached either:
   precision, and the comparator offset is, besides, below its own 0.04 mV
   strobe resolution (§2.1). Setting and recording tighter tolerances and
   re-running would close this; this record does not do that.
+- **`vbias` scope.** The floor (90 units) and transfer (225 units) grids run at
+  `vbias` = 1.0 V only; the input-node grid alone covers 0.9 V and 1.1 V, and
+  at the input node only. No grid covers Row 3's binding worst case (`vbias`
+  1.1 V, `N_top` 48) or Row 1's high-`K` overflow at 0.9 V. Counts such as 62
+  .. 135 and 6,480 .. 13,431 (§2.2, §3) are read against that 1.0 V scope.
 - **Floor resolution.** The 8 fA bench resolution is one `vntol` (1 µV) over the
   100 µs window across `C_R1` (0.7702 pF). ngspice's convergence band on the
   1.005 V readout node is `reltol`·|V| + `vntol`, about 1 mV, which over the
@@ -236,7 +252,10 @@ on an extracted netlist (§2.1). `silicon` is not reached either:
   Rows 5, 6 and 7 ("~100x above DDC112's 0.1 pA typ", "~25x above 2 pA typ",
   "looser than DDC112's 2 mV") were written against candidates, not records,
   and are read with the recorded figures (0.022–0.189 pA at 27 °C,
-  0.363–0.550 pA at 125 °C, 1.5 mV) from here. Those figures are whole-block
+  0.363–0.550 pA at 125 °C, 1.5 mV) from here. The two floor ranges are below
+  the ~7.7 pA solver band of "Floor resolution" and are bench outputs, not
+  resolved values; the 1.5 mV is likewise inside its ~1.0 mV band (see
+  "Tolerance band" above). Those figures are whole-block
   schematic floors including strobe-running kickback, nominal devices, R1, one
   window, no extraction and no Monte Carlo; the comps are production-tested
   static DC input-bias specifications, so the two are not like-for-like.
@@ -291,8 +310,10 @@ stage:` token and the README status prose change as §1 states.
 
 ## Ratification
 
-This record is ratified by the PR that carries it once the EE review and the
-market review both approve its head (`CLAUDE.md`). It carries both reviews
+This record is ratified by the PR that carries it. Its `Status` line is set to
+`RATIFIED` in that PR before the reviews are requested, as `CLAUDE.md` orders;
+the EE review and the market review then both approve that head, and the
+operator ratifies it (`2am/ratification`) before it merges. It carries both reviews
 although it changes no row value or bound, because it restates the status of
 every DRAFT row and moves the `Design stage:` token an integrator reads.
 Nothing here takes effect before that PR merges.

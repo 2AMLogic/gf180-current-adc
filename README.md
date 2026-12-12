@@ -19,30 +19,29 @@ Area (measured, post-layout): not yet measured
 Design stage: layout-DRC-LVS-clean
 ```
 
-<!-- The two fields above state what the committed records support; what
-     supports them is in DR-0006, and they move only with a record that says
-     why. They are a fixed-location summary a chip-level integrator reads
-     without parsing the prose below, so the keys, their spelling, and their
-     order do not change.
+<!-- The two fields above are correct as they stand for a repo where nothing is
+     built yet, so there is nothing to fill in here — only to keep current. They
+     are a fixed-location summary a chip-level integrator reads without parsing
+     the prose below, so the keys, their spelling, and their order do not change.
 
      Area (measured, post-layout): the as-built area of a DRC-clean,
      LVS-matched layout, as a number with units (e.g. 1.059 mm²), taken from
      this repo's own committed measurement. Never a target, a plan, or an
      estimate — the ratified bound is the AREA row of the target-specification
-     table below. The AREA row's budget covers the whole block, so a layout of only
-     part of it (e.g. the analog macro) does not set the field. Until a layout
-     of the whole block exists, the literal "not yet measured".
+     table below. Until a layout exists, the literal "not yet measured".
 
      Design stage: exactly one token, from this ladder, in order —
      spec | schematic-sim | layout-DRC-LVS-clean | extracted-verified | silicon
      — describing what this repo has produced and recorded evidence for, never
-     what it is aiming at. One token; not a range, not a hedge, not prose.
-     Unlike Area, a rung is set by the part of the block that has the evidence:
-     a DRC-clean, LVS-matched layout of only part of the block (e.g. the analog
-     macro) reaches `layout-DRC-LVS-clean`, provided the prose below names what
-     is covered and what is not. -->
+     what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
 **Designed and simulated, not taped out, and nothing measured in silicon.**
+Both status fields above are scoped by this paragraph to the analog macro:
+`Design stage` is the rung the analog macro has reached (the controller has RTL
+and a first-run synthesis and place-and-route response, and no DRC or LVS
+record), and `Area` stays `not yet measured` because the only DRC-clean,
+LVS-matched layout is the macro's, while the AREA row's budget covers the whole
+block.
 The analog macro has a schematic ([`design/`](design/README.md)) simulated
 across PVT corners, with its records under [`sim/`](sim/README.md), and a
 DRC-clean, LVS-matched layout ([`layout/`](layout/README.md)) of
