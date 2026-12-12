@@ -19,10 +19,9 @@ Area (measured, post-layout): not yet measured
 Design stage: layout-DRC-LVS-clean
 ```
 
-<!-- The two fields above are correct as they stand for a repo where nothing is
-     built yet, so there is nothing to fill in here — only to keep current. They
-     are a fixed-location summary a chip-level integrator reads without parsing
-     the prose below, so the keys, their spelling, and their order do not change.
+<!-- The two fields above are a fixed-location summary a chip-level integrator
+     reads without parsing the prose below, so the keys, their spelling, and
+     their order do not change.
 
      Area (measured, post-layout): the as-built area of a DRC-clean,
      LVS-matched layout, as a number with units (e.g. 1.059 mm²), taken from

@@ -36,8 +36,10 @@ the two statements that are comparisons rather than readings.
    passes DRC and LVS (§2.3). The token is carried by the analog macro: the
    controller is RTL with a first-run synthesis and place-and-route response
    and no DRC or LVS record (§2.4). The README's status prose scopes both fields
-   to the analog macro; the shared comment that defines the fields is left
-   verbatim and this record does not change that contract. `extracted-verified`
+   to the analog macro; the two definition paragraphs of the shared comment are
+   left verbatim and this record does not change that contract. Only the
+   comment's opening bootstrap sentence ("correct as they stand for a repo where
+   nothing is built yet") is dropped, because it is false at this rung. `extracted-verified`
    is not reached (§4).
 2. **`Area (measured, post-layout)` stays `not yet measured`.** The field is
    defined against the AREA row, and Row 13's budget covers the counter and
@@ -254,8 +256,10 @@ on an extracted netlist (§2.1). `silicon` is not reached either:
   and are read with the recorded figures (0.022–0.189 pA at 27 °C,
   0.363–0.550 pA at 125 °C, 1.5 mV) from here. The two floor ranges are below
   the ~7.7 pA solver band of "Floor resolution" and are bench outputs, not
-  resolved values; the 1.5 mV is likewise inside its ~1.0 mV band (see
-  "Tolerance band" above). Those figures are whole-block
+  resolved values; the 1.5 mV is the worst of the 150 input-node readings,
+  about 1.65× the ~0.9 mV band at `vbias` 0.9 V, with 136 of the 150 below
+  their band (see "Tolerance band" above): a bench output read against the
+  band, not a figure inside it. Those figures are whole-block
   schematic floors including strobe-running kickback, nominal devices, R1, one
   window, no extraction and no Monte Carlo; the comps are production-tested
   static DC input-bias specifications, so the two are not like-for-like.
@@ -301,7 +305,9 @@ stage:` token and the README status prose change as §1 states.
 - In `README.md`: the `Design stage: spec` token; the "Specification phase"
   paragraph; the clause that held the DRAFT rows "pending issue #3/#5/#6
   simulation and layout verification"; and the sentence that sent the
-  measuring of the rows to issue #3 and its split issues.
+  measuring of the rows to issue #3 and its split issues; and the opening
+  sentence of the status-field comment ("correct as they stand for a repo where
+  nothing is built yet").
 - In `spec/README.md`: the sentence that issues #3, #5, #6 and #7 measure the
   design against the rows.
 - In `spec/target-spec.md`, which is not edited: the preamble's "gated on
