@@ -10,8 +10,39 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-12
+
+- **PR #39**: docs: propose DR-0006; README design stage to layout-DRC-LVS-clean
+- **Issue #36** (closed): README status prose and DRAFT row statuses are stale: says nothing is designed, cites closed issues #3/#5/#6
+
+### 2026-12-11
+
+- **PR #45**: refactor(sim): single-source FLOOR_RES_A in sim/nominal_values.py
+- **Issue #44** (closed): Single-source FLOOR_RES_A in sim/nominal_values.py (duplicated floor threshold)
+
+### 2026-12-10
+
+- **PR #43**: refactor(sim): single-source nominal C_R1/C_R2 across sim scripts
+- **PR #42**: docs(sim/floor): restate -40 C running/kickback range over the 14 readings
+- **PR #38**: chore: drop dead sim/harness ignore rules from .gitignore
+- **PR #35**: chore(sim): remove the unused sim/harness scaffold
+- **PR #34**: chore: remove superseded verification/ smoke bench
+- **Issue #41** (closed): Single-source the nominal C_R1 (0.7702 pF) across sim scripts instead of 'must equal' comments
+- **Issue #40** (closed): sim/floor/README.md quotes a below-floor reading as a value (-40 C running: 4.4 fA)
+- **Issue #37** (closed): .gitignore: drop the dead sim/harness scratch rules (keep the live tb/ and sim/ reports negations)
+- **Issue #33** (closed): Remove unused sim/harness scaffold (nothing imports or executes it)
+- **Issue #32** (closed): Remove auxiliary verification/ bench superseded by tb/ and sim/mixed-check/
+
 ### 2026-12-08
 
+- **PR #30**: feat(flow): wire synthesize and place-and-route requests for current_adc_ctrl
+- **PR #29**: test(sim): add mixed check: trip time into the counter model
+- **PR #28**: docs(sim): correct stale comments and claims in the bench records
+- **PR #26**: test(sim): add the floor, transfer, input-node and comparator fleet benches
+- **Issue #27** (closed): sim benches: stale deck header thresholds, a dead node, summary output ordering, and two unpinned constants
+- **Issue #7** (closed): Harness bootstrap: Mixed check: trip time into counter model
+- **Issue #5** (closed): Harness bootstrap: Analog benches: floor, transfer, input voltage, comparator
+- **Issue #3** (closed): Harness bootstrap: integrator, comparator and counter benches
 - **PR #24**: fix(tb): keep the run artifacts the fv/mutation records name
 - **Issue #23** (closed): tb/run_functional.py: committed mutation records reference deleted mutant logs
 - **PR #22**: test(tb): harden the ctrl bench against stale-result restarts
