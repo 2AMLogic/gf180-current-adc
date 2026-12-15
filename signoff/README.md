@@ -1,0 +1,205 @@
+# signoff — T1 baseline for the current-input ADC
+
+The first reproducible, hash-bound signoff evidence for this block: a `klt signoff` block
+manifest of `kind: mixed-signal` that cites one T1 item 1 (Design sources) attestation per
+partition, graded by the repository-pinned klt. It attests presence and freshness of the design
+inputs and nothing else. No tier is awarded, no spec row is graded, and nothing under `spec/`,
+`layout/toolchain.json` or any existing check changes.
+
+Verdict of record ([`tier-report.json`](tier-report.json), rendered from
+[`block-manifest.json`](block-manifest.json)): **`tier: none`, `T1: 2/22 items met`**, 20 items
+`unmet` / `no_evidence`, T2–T4 `tier_not_supported`.
+
+## Files
+
+| File | Role |
+|---|---|
+| `block-manifest.json` | `klt signoff --manifest` input: `kind: mixed-signal`, the `partition_boundary`, and `evidence` for `1.analog` and `1.digital` only |
+| `item1-analog.inventory.json` | T1 item 1 attestation inventory, analog partition |
+| `item1-digital.inventory.json` | T1 item 1 attestation inventory, digital partition (sources, synthesis request, synthesis record) |
+| `evidence/item1-analog.json`, `evidence/item1-digital.json` | `klt signoff --attest 1` envelopes, written by the pinned klt on a passing attestation |
+| `tier-report.json` | the machine-readable `klt signoff --manifest` result (`-o`, exit `3` is the below-T1 verdict of record) |
+| `check_analog_freshness.py` | the analog inventory's freshness check: regenerate the macro views and byte-compare the SPICE view |
+| `check_synth_record.py` | the digital inventory's freshness check: the synthesis record's input hash is the committed RTL's SHA-256 |
+| `run_signoff.sh` | the reproducer and drift gate, through the pinned klt |
+| `test_signoff_gate.py` | detection test: a removed source or altered derived artifact must fail the gate |
+
+## Verdict
+
+| T1 item | Analog partition | Digital partition | Uncited evidence that exists in the tree |
+|---|---|---|---|
+| 1 Design sources | **met** | **met** | cited: the two item-1 attestations |
+| 2 Layout | unmet `no_evidence` | unmet `no_evidence` | analog: `layout/build/current_adc_macro.gds`, deterministically generated. Digital: no routed GDS is committed (`flow/build/` is scratch) |
+| 3 DRC clean | unmet `no_evidence` | unmet `no_evidence` | analog: `layout/reports/current_adc_macro.drc.json` and `.foundry_drc.json`. Digital: none on a routed controller |
+| 4 LVS clean | unmet `no_evidence` | unmet `no_evidence` | analog: `layout/reports/current_adc_macro.lvs.json`. Digital: none |
+| 5 Full corner verification vs a ratified spec | unmet `no_evidence` | unmet `no_evidence` | analog: the `sim/` bench records. Digital: `tb/` cocotb record; no gate-level STA (`sta` is null in `flow/reports/synth.json`) |
+| 6 Statistical claims carry Monte Carlo evidence | unmet `no_evidence` | unmet `no_evidence` | none: no record runs Monte Carlo (DR-0006 §5) |
+| 7 Post-layout verification | unmet `no_evidence` | unmet `no_evidence` | none: no extraction, nothing re-simulated on an extracted netlist (DR-0006 §4) |
+| 8 Characterization report | unmet `no_evidence` | unmet `no_evidence` | none |
+| 9 Testbenches shipped | unmet `no_evidence` | unmet `no_evidence` | `sim/` and `tb/` benches exist; no item 9 inventory or attestation |
+| 10 Repo hygiene | unmet `no_evidence` | unmet `no_evidence` | none: no item 10 inventory, and the repository has no CI workflow to run one |
+| 11 Power delivery (structural) | unmet `no_evidence` | unmet `no_evidence` | digital: gate 1 of `flow/README.md` (`power.pdn: true` in `flow/reports/par.json`); gates 2 and 3 not run. Analog: no `klt erc` read |
+| T2, T3, T4 | unmet `tier_not_supported` | unmet `tier_not_supported` | outside what this toolkit can check |
+
+`klt signoff` exits `3` on this report: a faithful record of a block that is not at T1.
+
+## What item 1 attests
+
+Each partition has its own inventory, its own envelope and its own `content_hash` pin in the
+manifest, so the two are tracked separately: a change on one side leaves the other partition's
+row `met` (`test_signoff_gate.py` asserts this for every mutation). Every member below is
+re-hashed at grading (`input_verified: true`); a member that moved turns that partition's row
+`unmet` / `stale_evidence`, and a member that vanished turns it `unmet` /
+`unverifiable_provenance`.
+
+**Analog partition** (`current_adc_macro`): 5 checks, set digest
+`sha256:baae078066a77408c9e8c5bebc94c88500fe0657076297ce95c98685a7df2b33`.
+
+| Member | Role | SHA-256 |
+|---|---|---|
+| `design/current_adc_macro.spice` | source | `97a3fe38f9bb3128a9101ed12433516238acbb204c66cbaab115b3b7a2efae69` |
+| `design/vendor/comparator.spice` | source | `0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a` |
+| `layout/gen_current_adc.py` | source (the generator) | `9925494eeb0b70fdc7dc7b831eae26e340e9cc562c09d316c1b4f89833058c7f` |
+| `layout/build/current_adc_macro.spice` | derived | `fdc9559f45ad50e85e7e65faf22b0f951aa355a96e37a0e6df988623c22a9867` |
+| `signoff/item1-analog.inventory.json` | the inventory | `a4b653a1d15e042a0f30980d775ff214acf92468efc0eeffd5c71c39d1cb7cab` |
+
+Freshness: `check_analog_freshness.py` regenerates the macro views from the committed sources
+with `layout/gen_current_adc.py` and byte-compares the SPICE view with the committed one. The
+generator is deterministic, so a source edit without regeneration, or an edit to the committed
+view, fails the attestation. It is declared `local_only`: it ran at mint (exit 0) and is carried,
+not re-run, under `--attest --check` on a runner without `uv` and the `klayout` package, where
+the gate lists it as a skipped check; every hash is still re-verified there.
+
+**Digital partition** (`current_adc_ctrl`): 4 checks, set digest
+`sha256:b40d2772fa2ede9de3dec3b180ba4350febe18fd9f70133221b771e8cff7b731`.
+
+| Member | Role | SHA-256 |
+|---|---|---|
+| `rtl/current_adc_ctrl.sv` | source | `9190a7b34bfea7705658ee678d6682087614399a2950ff5620a65891543197c7` |
+| `flow/request-synth.json` | source (the synthesis derivation) | `535d0b3959a344832b513153007fc5d1e6195ef92add244c74b92bf7bc57f41e` |
+| `flow/reports/synth.json` | derived (the `klt synthesize` record) | `a2602a4f90bfb7f0442f3106aa48dc08cae0d25e952c47d98dfa6afcdba00296` |
+| `signoff/item1-digital.inventory.json` | the inventory | `38052cf21a55de5cfd87c3c143695e6c1daa86d9e8d7d87202a42fe2bce45d2a` |
+
+Freshness: `check_synth_record.py` requires the record to pass on the terms `klt signoff`
+grades a `synthesize` citation (`status: ok`; no unexpected latch, combinational loop or
+multi-driven net), its `provenance.input.content_hash` to be the SHA-256 of the one RTL file the
+request names, and the request's source and output directory to agree with the record's
+`netlist_path`. It runs with the standard library only.
+
+What item 1 does **not** attest, per partition:
+
+- **Analog.** Only the SPICE view is bound. The GDS, LEF, Liberty, Verilog and socket views the
+  same generator produces are not bound here (items 2 and 11).
+- **Digital.** The gate-level netlist is not committed. It is bound only through the record's
+  `netlist_sha256` (`9ebf8e4ec550a8cb0701c42f2dd74a3b9b1ba2bfba40be1eacee48266aa7f92a`) and
+  `netlist_path`. `klt synthesize --check` (re-synthesis) was not run: it needs the PDK and
+  Yosys, and the record was produced under `klayout-tools==0.10.0` while the repository pin is
+  `0.9.3.dev6665+g7ccd86879437`, across which re-synthesis is not byte-stable. Freshness is the
+  record's own input hash against the committed RTL, not a re-derivation. An edit to the
+  record that keeps that linkage (a changed cell count, say) is caught by the committed hash pin,
+  not by the freshness check; the test records that boundary.
+- **Both.** No `provenance.regeneration` claim is made (`regeneration: not claimed`), so
+  `klt signoff` compares no regenerated hash of its own.
+
+## Detection test
+
+`python3 signoff/test_signoff_gate.py` clones the committed `HEAD` into a scratch directory,
+confirms the gate passes there, then applies six mutations, one at a time, and requires the
+gate to fail. Result on this record: `6/6 mutations detected`.
+
+| Mutation | `--attest --check` | `--manifest --check` (item 1 of that partition) | other partition | fresh `--attest 1` |
+|---|---|---|---|---|
+| remove `design/vendor/comparator.spice` | exit 3, `drifted`, `fresh_status: fail` | `unmet` / `unverifiable_provenance` | `met` | exit 3 |
+| remove `rtl/current_adc_ctrl.sv` | exit 3, `drifted`, `fresh_status: fail` | `unmet` / `unverifiable_provenance` | `met` | exit 3 |
+| alter `design/current_adc_macro.spice` | exit 3, `drifted` | `unmet` / `stale_evidence` | `met` | exit 3 (regeneration mismatch) |
+| alter `rtl/current_adc_ctrl.sv` | exit 3, `drifted`, `fresh_status: fail` | `unmet` / `stale_evidence` | `met` | exit 3 (input hash mismatch) |
+| alter `layout/build/current_adc_macro.spice` | exit 3, `drifted` | `unmet` / `stale_evidence` | `met` | exit 3 (regeneration mismatch) |
+| alter `flow/reports/synth.json` | exit 3, `drifted` | `unmet` / `stale_evidence` | `met` | exit 0 (hash pin is the detector) |
+
+A content-only edit reports `fresh_status: pass` under `--attest --check` when the re-attested
+checks themselves still pass; the status is still `drifted`, exit `3`, because a member's
+recorded hash moved. The test also checks that no run rewrote a committed record.
+
+## Reproduce
+
+From a clean checkout, with `uv` on `PATH` (the pinned klt is fetched into `uv`'s cache; the
+first run builds it):
+
+```bash
+signoff/run_signoff.sh            # verify: re-attest both inventories and re-grade the manifest (exit 0 = no drift)
+python3 signoff/test_signoff_gate.py   # the detection test above
+signoff/run_signoff.sh --mint     # regenerate the records after a design-input change
+```
+
+`run_signoff.sh` reads `klt_install` from `layout/toolchain.json`, puts that build on `PATH`
+for its own run, and refuses to continue unless `layout/toolchain_pin.py`'s capability check
+passes, `signoff` is among the build's commands, and its `git_commit` is the pinned
+`klt_last_verified_commit`. Every command below is that build:
+
+```bash
+klt signoff --attest 1 --inventory signoff/item1-analog.inventory.json  --check signoff/evidence/item1-analog.json
+klt signoff --attest 1 --inventory signoff/item1-digital.inventory.json --check signoff/evidence/item1-digital.json
+klt signoff --manifest signoff/block-manifest.json --check signoff/tier-report.json
+```
+
+`--mint` runs the two attestations with `-o`, then `--manifest ... --repin`, then
+`--manifest ... -o signoff/tier-report.json`. It is the repository owner's action after a
+design-input change; the commit that carries it states the old and new `content_hash` pins.
+Re-minting an unchanged tree rewrites nothing.
+
+The records were minted by klt `0.9.3.dev6665+g7ccd86879437`
+(`git_commit 7ccd868794371c038f08a74a40a7c06de809e774`, `grading_ruleset_id
+sha256:ec02bb4f3140a365876cfa9fe15dd2728d2bd53b9fadaab7fc942a996b24ed3f`), grading the checklist
+`docs/design-evidence-tiers.md` at `sha256:6df22f04827861ce3f33e4a8753e1bcee7c78c79fdd806e2d04802efab2f05ca`.
+`--check` excludes the build block, so another install of the same commit verifies these records;
+a different grading ruleset is a different yardstick, and `--require-grading-ruleset` pins it.
+
+## Unresolved checks
+
+Each is a gap in this baseline, named with what would close it. None is a failure of a check
+that ran; no check that ran failed.
+
+1. **Items 2–11 are uncited.** The analog DRC, LVS and bench records and the digital cocotb
+   record exist in the tree but are not cited, because each carries a limit that a citation
+   would have to disclose rather than hide: DRC with 210 deck rules unmodelled and two
+   tap-distance rules approximated, `pdk: null` and an unreleased deck; LVS matched on topology,
+   W/L and resistor R/L/W but not on MIM capacitance or diffusion areas; benches on the
+   schematic only, at nominal devices, with ngspice's default tolerances and no Monte Carlo
+   (DR-0006 §2.1, §2.3, §5). Citing them is the next item to take up, one item per change, with the
+   disclosure each needs.
+2. **No `klt synthesize --check` on the digital record.** The committed synthesis record is bound
+   by hash and by its input hash against the RTL, not re-derived. Closing this takes a re-run
+   under the pinned klt with the PDK present, and a decision on which klt build the record is
+   minted under.
+3. **The analog regeneration check is `local_only`.** Under `--attest --check` it is carried from
+   the committed envelope on a runner without `uv` and `klayout`; run a plain `--attest 1` on a
+   host that has them to re-verify it, as `--mint` does.
+4. **No CI runs the gate.** The repository has no workflow; `run_signoff.sh` and the test are run
+   by hand. Item 10 (repo hygiene) has no inventory until there is a CI run to attest.
+5. **Item 9 pins.** No testbench inventory exists. The analog benches' `klt sim --check` verdict
+   is `indeterminate` because the PDK include is resolved on the executing host (DR-0006 §5);
+   an item 9 attestation would carry that.
+6. **Items 6, 7 and 8 have no artifact at all** (no Monte Carlo, no extraction, no
+   characterization report), and **item 11** has one of the three reads `flow/README.md` gates a
+   digital power claim on.
+
+## Draft-spec measurements and validated claims
+
+**Validated by this baseline:** nothing about the block's behaviour. Item 1 attests that the
+design inputs of each partition are committed and consistent with their derived artifacts at
+the hashes above. It is a baseline for later evidence, not a measurement.
+
+**Draft-spec measurements, not validated claims:** every simulated figure in the tree stays as
+[`DR-0006`](../spec/decision-records/DR-0006-recorded-evidence-and-status.md) records it against
+[`spec/target-spec.md`](../spec/target-spec.md). Rows 1 (R1, R2), 2 (R1, R2), 8, 9, 10, 11 and
+12 are RATIFIED bounds with simulation records against them and no signoff credit; Rows 1 (R3),
+2 (R3), 3, 4, 4a, 4b, 5, 6, 7 and 13 are DRAFT candidates whose recorded readings (floor,
+comparator offset, input-node voltage, the one calibrated operating point, the placed areas) are
+bench outputs under the limits DR-0006 §5 lists, several below the solver's own tolerance band.
+Nothing here moves a row's status or reads a below-floor value as a number.
+
+**Held decisions:** the open output-port row (#15, #20) is not a pass criterion of this baseline
+and nothing under `signoff/` depends on its outcome.
+
+**Tier:** `tier: none`. A T1 claim needs all 22 items `met`; 2 are. Tier awards are separate from
+this record (`product/everyblock/grants.md`, per `docs/design-evidence-tiers.md`).

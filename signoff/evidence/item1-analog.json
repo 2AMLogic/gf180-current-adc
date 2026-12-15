@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "kind": "generic",
+  "status": "pass",
+  "t1_item": 1,
+  "summary": "T1 item 1 (Design sources): 5/5 attestation checks passed (klt signoff --attest)",
+  "source": "signoff/item1-analog.inventory.json",
+  "attestation": {
+    "producer": "klt signoff --attest",
+    "inventory_schema_version": 1,
+    "hash_algorithm": "sha256-raw-bytes",
+    "check_count": 5,
+    "passed_count": 5,
+    "checks": [
+      {
+        "check": "present",
+        "role": "source",
+        "path": "design/current_adc_macro.spice",
+        "passed": true,
+        "content_hash": "sha256:97a3fe38f9bb3128a9101ed12433516238acbb204c66cbaab115b3b7a2efae69"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "design/vendor/comparator.spice",
+        "passed": true,
+        "content_hash": "sha256:0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "layout/gen_current_adc.py",
+        "passed": true,
+        "content_hash": "sha256:9925494eeb0b70fdc7dc7b831eae26e340e9cc562c09d316c1b4f89833058c7f"
+      },
+      {
+        "check": "present",
+        "role": "derived",
+        "path": "layout/build/current_adc_macro.spice",
+        "passed": true,
+        "content_hash": "sha256:fdc9559f45ad50e85e7e65faf22b0f951aa355a96e37a0e6df988623c22a9867"
+      },
+      {
+        "check": "command",
+        "role": "freshness",
+        "target": "layout/build/current_adc_macro.spice",
+        "generator": "python -I layout/gen_current_adc.py",
+        "argv": [
+          "uv",
+          "run",
+          "--no-project",
+          "--with",
+          "klayout==0.30.14",
+          "python",
+          "-I",
+          "signoff/check_analog_freshness.py"
+        ],
+        "cwd": ".",
+        "exit_status": 0,
+        "passed": true,
+        "local_only": true
+      }
+    ],
+    "description": "Analog partition (current_adc_macro): the committed SPICE netlist and its vendored comparator, the generator, and the SPICE view the generator derives from them. Presence and freshness only; no simulation, layout or spec row is graded here."
+  },
+  "provenance": {
+    "klt_version": "0.9.3.dev6665+g7ccd86879437",
+    "klt_git_commit": "7ccd868794371c038f08a74a40a7c06de809e774",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@7ccd868794371c038f08a74a40a7c06de809e774",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "paths": [
+        {
+          "path": {
+            "path": "design/current_adc_macro.spice",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:97a3fe38f9bb3128a9101ed12433516238acbb204c66cbaab115b3b7a2efae69"
+        },
+        {
+          "path": {
+            "path": "design/vendor/comparator.spice",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a"
+        },
+        {
+          "path": {
+            "path": "layout/build/current_adc_macro.spice",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:fdc9559f45ad50e85e7e65faf22b0f951aa355a96e37a0e6df988623c22a9867"
+        },
+        {
+          "path": {
+            "path": "layout/gen_current_adc.py",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:9925494eeb0b70fdc7dc7b831eae26e340e9cc562c09d316c1b4f89833058c7f"
+        },
+        {
+          "path": {
+            "path": "signoff/item1-analog.inventory.json",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:a4b653a1d15e042a0f30980d775ff214acf92468efc0eeffd5c71c39d1cb7cab"
+        }
+      ],
+      "content_hash": "sha256:baae078066a77408c9e8c5bebc94c88500fe0657076297ce95c98685a7df2b33"
+    }
+  }
+}
