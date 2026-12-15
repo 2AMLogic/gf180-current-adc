@@ -1,0 +1,18 @@
+{
+  "block": "gf180-current-adc",
+  "kind": "mixed-signal",
+  "partition_boundary": {
+    "analog": "current_adc_macro (design/current_adc_macro.spice, layout/build/current_adc_macro.gds): integrating amplifier current_adc_amp, bias current_adc_bias, the MIM integration bank with its reset, range and park switches, the trip divider and the vendored comparator_dut; pins i_in, vbias, rst_sw, range_r2, comp_clk, comp_out, comp_outb, VDD, VSS",
+    "digital": "current_adc_ctrl (rtl/current_adc_ctrl.sv): conversion state machine and 15-bit saturating counter; drives the macro's rst_sw, range_r2 and comp_clk and samples its comp_out and comp_outb"
+  },
+  "evidence": {
+    "1.analog": {
+      "file": "signoff/evidence/item1-analog.json",
+      "content_hash": "sha256:baae078066a77408c9e8c5bebc94c88500fe0657076297ce95c98685a7df2b33"
+    },
+    "1.digital": {
+      "file": "signoff/evidence/item1-digital.json",
+      "content_hash": "sha256:b40d2772fa2ede9de3dec3b180ba4350febe18fd9f70133221b771e8cff7b731"
+    }
+  }
+}

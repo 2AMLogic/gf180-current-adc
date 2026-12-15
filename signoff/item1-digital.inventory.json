@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "kind": "t1-attestation-inventory",
+  "t1_item": 1,
+  "description": "Digital partition (current_adc_ctrl): the RTL, the synthesis request that derives the gate-level netlist from it, and the committed klt synthesize record of that derivation. The netlist itself is not committed (flow/build/ is scratch); it is bound only through the record's netlist_sha256.",
+  "sources": [
+    "rtl/current_adc_ctrl.sv",
+    "flow/request-synth.json"
+  ],
+  "derived": [
+    {
+      "path": "flow/reports/synth.json",
+      "generator": "PDK=gf180mcuD klt synthesize flow/request-synth.json",
+      "check": {
+        "argv": ["python3", "-I", "signoff/check_synth_record.py"]
+      }
+    }
+  ]
+}
