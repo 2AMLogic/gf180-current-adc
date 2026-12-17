@@ -7,7 +7,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-15T13:49:53Z (snapshot; compare against live labels)_
+_Generated: 2026-12-17T18:13:34Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -43,7 +43,6 @@ _None._
 Issues currently being built (`loom:building`).
 
 - **#15**: Add the f_out row to target-spec §4 once PR #10 is on main
-- **#46**: T1 baseline — grade the current-input ADC from a clean checkout
 
 ## PRs Awaiting Review
 
@@ -62,7 +61,6 @@ _None._
 Issues carrying `loom:curated`.
 
 - **#15**: Add the f_out row to target-spec §4 once PR #10 is on main *(curated)*
-- **#46**: T1 baseline — grade the current-input ADC from a clean checkout *(curated)*
 
 ## Proposed (Architect / Hermit)
 
@@ -80,11 +78,11 @@ _None._
 | Very important | 0 |
 | Important | 0 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 2 |
+| In Progress (`loom:building`) | 1 |
 | Held, no other bucket | 2 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 2 |
+| Curated | 1 |
 | Architect / Hermit proposals | 0 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
