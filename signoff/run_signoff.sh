@@ -3,10 +3,12 @@
 # T1-baseline gate for the current-input ADC, run through the repository's pinned klt
 # (`layout/toolchain.json`, the pin the layout/ runners check).
 #
-#   signoff/run_signoff.sh          verify: re-attest both item-1 inventories and re-grade the block
+#   signoff/run_signoff.sh          verify: re-hash the stream and deck of the cited analog DRC report,
+#                                   re-attest both item-1 inventories and re-grade the block
 #                                   manifest against the committed records; exit 0 means no drift
 #   signoff/run_signoff.sh --mint   regenerate: re-attest into signoff/evidence/, re-pin the
-#                                   manifest's content_hash pins, re-render signoff/tier-report.json
+#                                   manifest's content_hash pins, re-render signoff/tier-report.json.
+#                                   Refused while the cited DRC report's stream or deck has moved.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -63,11 +65,32 @@ gate() {
   printf '%s\n' "$out" | jq -e '.status == "match" and (.fresh_status // "pass") == "pass"' >/dev/null
 }
 
+# Item 3 (analog). `klt signoff` re-hashes the stream the cited DRC report names, but a changed
+# stream only turns the citation's `input_verified` false beside a row that stays `met`, and the
+# deck is never re-read. `klt drc --check` re-hashes both against the report; it runs in both
+# modes, so --mint cannot render a tier report over a DRC report that no longer describes the tree.
+drc_gate() {
+  local report out
+  report="$(jq -er '.evidence["3.analog"].file' signoff/block-manifest.json)" || {
+    echo "drc-report: signoff/block-manifest.json cites no 3.analog file"
+    return 1
+  }
+  out="$(klt drc --check "$report" --format json)" || true
+  if [ -z "$out" ]; then
+    echo "drc-report: no result (see the error on stderr)"
+    return 1
+  fi
+  printf '%s\n' "$out" | jq -c --arg r "$report" '{check: "drc-report", report: $r, status, moved: [.checks[] | select(.match | not) | .field]}'
+  printf '%s\n' "$out" | jq -e '.status == "match"' >/dev/null
+}
+
+drc_gate
+
 if [ "$MODE" = verify ]; then
   gate item1-analog --attest 1 "${ANALOG[@]}" --check signoff/evidence/item1-analog.json
   gate item1-digital --attest 1 "${DIGITAL[@]}" --check signoff/evidence/item1-digital.json
   gate tier-report "${MANIFEST[@]}" --check signoff/tier-report.json
-  echo "signoff: no drift, both item-1 attestations and the tier report reproduce"
+  echo "signoff: no drift, the cited DRC report's stream and deck re-hash, both item-1 attestations and the tier report reproduce"
 else
   klt signoff --attest 1 "${ANALOG[@]}" -o signoff/evidence/item1-analog.json
   klt signoff --attest 1 "${DIGITAL[@]}" -o signoff/evidence/item1-digital.json
