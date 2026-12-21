@@ -3,13 +3,15 @@
 # T1-baseline gate for the current-input ADC, run through the repository's pinned klt
 # (`layout/toolchain.json`, the pin the layout/ runners check).
 #
-#   signoff/run_signoff.sh          verify: re-hash the stream and deck of the cited analog DRC report,
-#                                   check analog LVS freshness, re-attest both item-1 inventories and
-#                                   re-grade the block manifest against the committed records; exit 0
-#                                   means no drift
+#   signoff/run_signoff.sh          verify: check analog DRC and LVS freshness, re-attest both item-1
+#                                   inventories, re-check the item-2 stream attestation as recorded,
+#                                   and re-grade the manifest; exit 0 means no drift
 #   signoff/run_signoff.sh --mint   regenerate: re-attest into signoff/evidence/, re-pin the
 #                                   manifest's content_hash pins, re-render signoff/tier-report.json.
-#                                   Refused while the cited DRC report's stream or deck has moved.
+#                                   Item 2's regeneration hash is the generator's own output, built
+#                                   fresh in a scratch directory on this host. The three envelopes,
+#                                   re-pinned manifest and tier report are installed only after
+#                                   the stream comparison, attestations and grading succeed.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -49,8 +51,15 @@ except (RuntimeError, OSError, ValueError) as exc:
 print(f"klt {ver['version']} ({ver['git_commit'][:12]}): pinned build, signoff present")
 PY
 
+sha256_of() {
+  python3 -c 'import hashlib,sys; print("sha256:" + hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$1"
+}
+
+STREAM=layout/build/current_adc_macro.gds
+GENERATOR="uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py"
 ANALOG=(--inventory signoff/item1-analog.inventory.json)
 DIGITAL=(--inventory signoff/item1-digital.inventory.json)
+ITEM2=(--attest 2 --input "$STREAM")
 MANIFEST=signoff/block-manifest.json
 
 gate() {
@@ -85,22 +94,71 @@ drc_gate() {
   printf '%s\n' "$out" | jq -e '.status == "match"' >/dev/null
 }
 
-drc_gate
+# Both reports bind the stream. Report both findings before refusing verify or mint.
+drc_status=0
+drc_gate || drc_status=$?
 
 # The manifest pins the GDS. LVS also binds the item-1 SPICE view and extraction deck.
 lvs_report="$(jq -er '.evidence["4.analog"].file' "$MANIFEST")"
 klt lvs --check "$lvs_report"
+if (( drc_status != 0 )); then
+  exit "$drc_status"
+fi
 
 if [ "$MODE" = verify ]; then
   gate item1-analog --attest 1 "${ANALOG[@]}" --check signoff/evidence/item1-analog.json
   gate item1-digital --attest 1 "${DIGITAL[@]}" --check signoff/evidence/item1-digital.json
+  gate item2-analog "${ITEM2[@]}" --check signoff/evidence/item2-analog.json
   gate tier-report --manifest "$MANIFEST" --check signoff/tier-report.json
-  echo "signoff: no drift, the cited DRC report's stream and deck re-hash, analog LVS inputs match, both item-1 attestations and the tier report reproduce"
+  echo "signoff: analog DRC and LVS inputs match, both item-1 attestations, the item-2 stream attestation and the tier report reproduce"
+  echo "signoff: item 2's regeneration claim was re-checked as recorded ($(jq -r '.provenance.regeneration.regenerated_hash' signoff/evidence/item2-analog.json)); the generator itself last ran at --mint"
 else
-  klt signoff --attest 1 "${ANALOG[@]}" -o signoff/evidence/item1-analog.json
-  klt signoff --attest 1 "${DIGITAL[@]}" -o signoff/evidence/item1-digital.json
-  klt signoff --manifest "$MANIFEST" --repin
-  klt signoff --manifest "$MANIFEST" -o signoff/tier-report.json || [ $? -eq 3 ]
+  REGEN="$WRAP/regen"
+  uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py --out "$REGEN"
+  REGENERATED="$(sha256_of "$REGEN/current_adc_macro.gds")"
+  COMMITTED="$(sha256_of "$STREAM")"
+  if [ "$REGENERATED" != "$COMMITTED" ]; then
+    echo "item2-analog: a fresh build ($REGENERATED) does not reproduce the committed stream ($COMMITTED); no signoff record was written; regenerate layout/build/, commit it, and re-run --mint" >&2
+    exit 1
+  fi
+  echo "item2-analog: a fresh build reproduces the committed stream ($COMMITTED)"
+  STAGE="$WRAP/stage"
+  ENVELOPES=(item1-analog item1-digital item2-analog)
+  mkdir "$STAGE"
+  cp -R signoff "$STAGE/"
+  klt signoff --attest 1 "${ANALOG[@]}" -o "$WRAP/item1-analog.json"
+  klt signoff --attest 1 "${DIGITAL[@]}" -o "$WRAP/item1-digital.json"
+  klt signoff "${ITEM2[@]}" --generator "$GENERATOR" --regenerated-hash "$REGENERATED" -o "$WRAP/item2-analog.json"
+  for name in "${ENVELOPES[@]}"; do
+    if [ ! -s "$WRAP/$name.json" ]; then
+      echo "$name: the attestation exited 0 but wrote no envelope; no signoff record was written" >&2
+      exit 1
+    fi
+    mv "$WRAP/$name.json" "$STAGE/signoff/evidence/$name.json"
+  done
+
+  # klt opens evidence paths relative to its working directory. Keep their recorded names
+  # while reading the new envelopes and manifest from the staged signoff directory.
+  (
+    cd "$STAGE"
+    shopt -s dotglob
+    for path in "$ROOT"/*; do
+      case "${path##*/}" in signoff|.git) continue ;; esac
+      ln -s "$path" .
+    done
+    klt signoff --repo-root "$ROOT" --manifest "$MANIFEST" --repin
+    # Exit 3 with a report is the normal below-T1 verdict.
+    klt signoff --repo-root "$ROOT" --manifest "$MANIFEST" -o "$WRAP/tier-report.json" || [ $? -eq 3 ]
+  )
+  if [ ! -s "$WRAP/tier-report.json" ]; then
+    echo "grading produced no tier report; no signoff record was written" >&2
+    exit 1
+  fi
+
+  for name in "${ENVELOPES[@]}"; do
+    cp "$STAGE/signoff/evidence/$name.json" "signoff/evidence/$name.json"
+  done
+  cp "$STAGE/$MANIFEST" "$WRAP/tier-report.json" signoff/
   git diff --stat -- signoff/ || true
   echo "signoff: records regenerated; commit signoff/ and state any moved content_hash pin in the PR"
 fi
