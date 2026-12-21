@@ -1,75 +1,199 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Detection test for the T1-baseline gate: a bound source removed, or a derived artifact altered, must turn the committed records stale.
+"""Detection test for the T1-baseline gate: a bound source removed, or a derived artifact or the bound layout stream altered, must turn the committed records stale.
 
 Clones the committed HEAD of this repository into a scratch directory (the working tree is never
 mutated), confirms `signoff/run_signoff.sh` passes there, then for each mutation applies it in
-the clone and runs three checks through the pinned klt:
+the clone and runs four checks through the pinned klt:
 
-- `--attest 1 --inventory <partition> --check <envelope>`: the committed attestation must report
-  drift (exit 3, a non-empty `drift[]`). Its `fresh_status` is `fail` when a re-run check fails and
-  `pass` when only hashed bytes moved, since under `--check` the analog regeneration check is
-  `local_only` and carried, not re-run;
+- `--attest <item> ... --check <envelope>`: the committed attestation must report drift (exit 3,
+  a non-empty `drift[]`). Its `fresh_status` is `fail` when a re-run check fails and `pass` when
+  only hashed bytes moved, since under `--check` the analog regeneration check is `local_only`
+  and carried, not re-run. A removed item-2 stream is refused before any check runs: exit 1, no
+  result, `stream not found: <the removed stream>` on stderr;
 - `--manifest signoff/block-manifest.json --check signoff/tier-report.json`: the committed tier
-  report must report drift (exit 3), that partition's item 1 `unmet`, and the other partition's
-  item 1 still `met`, which is the two partitions being tracked separately;
-- `--attest 1 --inventory <partition>` with no `-o` (a fresh attestation, nothing written): its
-  exit is 3 when the mutation breaks a presence or freshness check, and 0 when it only changes
-  bytes the freshness check does not read -- there the committed content-hash pin is what detects
-  the change, which the first two checks show.
+  report must report drift (exit 3), the mutated row `unmet` (`stale_evidence` or
+  `unverifiable_provenance`), every other cited row still `met`, and the uncited digital layout
+  row still `unmet` / `no_evidence`, which is the rows being tracked separately;
+- `--attest <item> ...` with no `-o` (a fresh attestation, nothing written): its exit is 3 when
+  the mutation breaks a presence or freshness check, 1 when the stream it attests is gone, and 0
+  when it only changes bytes the checks do not read -- there the committed content-hash pin is
+  what detects the change, which the first two checks show;
+- `signoff/run_signoff.sh`: the gate itself must exit non-zero. The analog LVS report (item 4)
+  binds the stream and the item-1 SPICE view. For the three mutations that move one of them (the
+  SPICE header edit and both stream cases), the ordinary gate must identify the LVS drift at
+  `klt lvs --check`, by exit and finding, even though the manifest grader still credits analog
+  item 4.
+
+Each case names the one result it expects from the two attestation calls (`check_exit`,
+`fresh_exit`), and only that result passes: a refusal counts for the case that removed the
+stream, and only when it names that stream. A case whose call is refused for any other reason
+(a wrong `--input`, say) fails.
+
+Last, three mints that must be refused, each run as `signoff/run_signoff.sh --mint` in the clone:
+
+- the generator is edited so that it no longer reproduces the committed stream, which is left in
+  place: the mint must exit 1 at the build comparison, naming both hashes;
+- the generator gains a comment (its hash moves, what it builds does not) and the RTL is altered
+  so that the digital freshness check fails: the mint must pass the build comparison and exit 3
+  at the attestations.
+- the generator gains the same comment and the manifest kind is misspelled. All three attestations
+  must pass and item 1 must be re-pinned before grading rejects that kind.
+
+All three cases keep item 1's analog attestation passing under a moved set digest (checked before the
+mint runs), so a mint that wrote that envelope ahead of the refusal would leave it disagreeing
+with the manifest's pin. Every file under `signoff/` must keep its original bytes, with none
+added or removed.
 
 Exit 0 only when every case meets every expectation.
-For the SPICE header edit, the ordinary gate must identify LVS reference drift
-even though the manifest grader still credits analog item 4.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
 KLT = ["uvx", "--from", json.loads((ROOT / "layout" / "toolchain.json").read_text())["klt_install"], "klt", "signoff", "--format", "json"]
 MANIFEST = "signoff/block-manifest.json"
 REPORT = "signoff/tier-report.json"
+STREAM = "layout/build/current_adc_macro.gds"
 LVS_REFERENCE = "layout/build/current_adc_macro.spice"
+CITED = {(1, "analog"), (1, "digital"), (2, "analog"), (4, "analog")}
+MISSING = "stream not found"
+GENERATOR = "layout/gen_current_adc.py"
+VSS_LABEL = 'p.label("VSS", 4_200, 98_000, L_M4_LBL)'
+NOT_REPRODUCED = re.compile(r"a fresh build \((sha256:[0-9a-f]{64})\) does not reproduce the committed stream \((sha256:[0-9a-f]{64})\)")
+REPRODUCED = "a fresh build reproduces the committed stream"
+
+
+class Case(NamedTuple):
+    label: str
+    item: int
+    partition: str
+    path: str
+    replacement: str | bytes | None
+    check_exit: int
+    fresh_exit: int
+    lvs_check: tuple[int, str] | None = None  # where the mutation moves an LVS input: the gate's exit and its `klt lvs --check` finding
+
+
+class MintCase(NamedTuple):
+    label: str
+    edits: tuple[tuple[str, str | None, str], ...]  # (path, the text to replace or None to append, the new text)
+    mint_exit: int
+    stops_at: str  # "build", "attest", or "grade"
+
+
+MINT_CASES = [
+    # Moves the VSS pin label 5 nm: the stream the generator builds changes, the SPICE view item 1 checks does not.
+    MintCase("stream not reproduced", ((GENERATOR, VSS_LABEL, VSS_LABEL.replace("4_200", "4_205")),), 1, "build"),
+    # The comment moves the generator's hash and nothing it builds; the RTL edit fails the digital freshness check.
+    MintCase(
+        "attestation fails",
+        ((GENERATOR, None, "# altered by test_signoff_gate\n"), ("rtl/current_adc_ctrl.sv", None, "// altered by test_signoff_gate\n")),
+        3,
+        "attest",
+    ),
+    MintCase(
+        "grading refuses the manifest",
+        (
+            (GENERATOR, None, "# altered by test_signoff_gate\n"),
+            (MANIFEST, '"kind": "mixed-signal"', '"kind": "mixed_signal"'),
+        ),
+        1,
+        "grade",
+    ),
+]
 
 CASES = [
-    ("remove source", "analog", "design/vendor/comparator.spice", None, 3),
-    ("remove source", "digital", "rtl/current_adc_ctrl.sv", None, 3),
-    ("alter source", "analog", "design/current_adc_macro.spice", "* altered by test_signoff_gate\n", 3),
-    ("alter source", "digital", "rtl/current_adc_ctrl.sv", "// altered by test_signoff_gate\n", 3),
-    ("alter reference header", "analog", LVS_REFERENCE, "* altered by test_signoff_gate\n", 3),
-    ("alter derived", "digital", "flow/reports/synth.json", '"instance_count": 220', 0),
+    Case("remove source", 1, "analog", "design/vendor/comparator.spice", None, 3, 3),
+    Case("remove source", 1, "digital", "rtl/current_adc_ctrl.sv", None, 3, 3),
+    Case("alter source", 1, "analog", "design/current_adc_macro.spice", "* altered by test_signoff_gate\n", 3, 3),
+    Case("alter source", 1, "digital", "rtl/current_adc_ctrl.sv", "// altered by test_signoff_gate\n", 3, 3),
+    Case("alter reference header", 1, "analog", LVS_REFERENCE, "* altered by test_signoff_gate\n", 3, 3, (3, "[DRIFTED] environment.reference_sha256")),
+    Case("alter derived", 1, "digital", "flow/reports/synth.json", '"instance_count": 220', 3, 0),
+    Case("alter stream", 2, "analog", STREAM, b"\n* altered by test_signoff_gate\n", 3, 0, (3, "[DRIFTED] environment.layout_sha256")),
+    Case("remove stream", 2, "analog", STREAM, None, 1, 1, (4, "[UNVERIFIABLE] environment.layout_sha256")),
 ]
 
 
-def klt(cwd: Path, *args: str) -> tuple[int, dict | None]:
+def klt(cwd: Path, *args: str) -> tuple[int, dict | None, str]:
     proc = subprocess.run(KLT + list(args), cwd=cwd, capture_output=True, text=True, check=False)
     try:
         payload = json.loads(proc.stdout) if proc.stdout.strip() else None
     except json.JSONDecodeError:
         payload = None
-    return proc.returncode, payload
+    return proc.returncode, payload, proc.stderr
 
 
-def item_rows(report: dict | None, item: int) -> dict[str, tuple[str, str | None]]:
+def error_message(stderr: str) -> str | None:
+    try:
+        return json.loads(stderr)["error"]["message"]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+
+
+def status_of(payload: dict | None, stderr: str = "") -> str:
+    status = (payload or {}).get("status")
+    if status:
+        return status
+    message = error_message(stderr)
+    return "refused" if message is None else "refused: " + message
+
+
+def attest_args(item: int, partition: str) -> list[str]:
+    if item == 2:
+        return ["--attest", "2", "--input", STREAM]
+    return ["--attest", "1", "--inventory", f"signoff/item1-{partition}.inventory.json"]
+
+
+def t1_rows(report: dict | None) -> dict[tuple[int, str], tuple[str, str | None]]:
     rows = {}
     for row in (report or {}).get("items", []):
-        if row.get("id") == item and row.get("tier") == "T1":
-            rows[row["partition"]] = (row["status"], row.get("reason"))
+        if row.get("tier") == "T1":
+            rows[(row["id"], row["partition"])] = (row["status"], row.get("reason"))
     return rows
 
 
-def apply(clone: Path, path: str, replacement: str | None) -> None:
+def drifted(rc: int, payload: dict | None) -> bool:
+    return rc == 3 and (payload or {}).get("status") == "drifted" and len((payload or {}).get("drift") or []) > 0
+
+
+def refused(rc: int, payload: dict | None, stderr: str, path: str) -> bool:
+    return rc == 1 and payload is None and error_message(stderr) == f"{MISSING}: {path}"
+
+
+def attested(rc: int, payload: dict | None, expected: int) -> bool:
+    return rc == expected and (payload or {}).get("status") == ("pass" if expected == 0 else "fail")
+
+
+def check_as_expected(case: Case, rc: int, payload: dict | None, stderr: str) -> bool:
+    if case.check_exit == 1:
+        return refused(rc, payload, stderr, case.path)
+    return case.check_exit == 3 and drifted(rc, payload)
+
+
+def fresh_as_expected(case: Case, rc: int, payload: dict | None, stderr: str) -> bool:
+    if case.fresh_exit == 1:
+        return refused(rc, payload, stderr, case.path)
+    return attested(rc, payload, case.fresh_exit)
+
+
+def apply(clone: Path, path: str, replacement: str | bytes | None) -> None:
     target = clone / path
     if replacement is None:
         target.unlink()
     elif path.endswith("synth.json"):
         target.write_text(target.read_text().replace('"instance_count": 221', replacement, 1))
+    elif isinstance(replacement, bytes):
+        target.write_bytes(target.read_bytes() + replacement)
     elif path == LVS_REFERENCE:
         target.write_text(replacement + target.read_text())
     else:
@@ -81,6 +205,68 @@ def restore(clone: Path) -> None:
     subprocess.run(["git", "-C", str(clone), "clean", "-fdq"], check=True)
 
 
+def sha256_of(path: Path) -> str:
+    return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def signoff_bytes(clone: Path) -> dict[str, str]:
+    return {str(path.relative_to(clone)): sha256_of(path) for path in sorted((clone / "signoff").rglob("*")) if path.is_file()}
+
+
+def edit(clone: Path, path: str, anchor: str | None, text: str) -> bool:
+    target = clone / path
+    body = target.read_text()
+    if anchor is None:
+        target.write_text(body + text)
+        return True
+    if body.count(anchor) != 1:
+        return False
+    target.write_text(body.replace(anchor, text))
+    return True
+
+
+def mint_refused(clone: Path, gate: str, case: MintCase) -> bool:
+    print(f"\nrefused mint, {case.label}: {', '.join(path for path, _, _ in case.edits)} edited, {STREAM} left as committed")
+    pinned = json.loads((clone / MANIFEST).read_text())["evidence"]["1.analog"]["content_hash"]
+    committed = sha256_of(clone / STREAM)
+    if not all(edit(clone, *change) for change in case.edits):
+        print("  FAIL an edit's anchor does not occur exactly once in its file")
+        restore(clone)
+        return False
+
+    before = signoff_bytes(clone)
+    item1_rc, item1, item1_err = klt(clone, *attest_args(1, "analog"))
+    item1_hash = ((item1 or {}).get("manifest_entry") or {}).get("content_hash")
+    mint = subprocess.run([gate, "--mint"], cwd=clone, capture_output=True, text=True, check=False)
+    after = signoff_bytes(clone)
+
+    named = NOT_REPRODUCED.search(mint.stderr)
+    if case.stops_at == "build":
+        stopped = named is not None and named.group(2) == committed and named.group(1) != committed and REPRODUCED not in mint.stdout
+    else:
+        stopped = named is None and f"{REPRODUCED} ({committed})" in mint.stdout
+        if case.stops_at == "grade":
+            stopped = (
+                stopped
+                and f"{pinned} -> {item1_hash}" in mint.stdout
+                and "block manifest 'kind'" in mint.stderr
+                and "(got 'mixed_signal')" in mint.stderr
+            )
+    changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
+    expectations = [
+        ("item 1 would re-mint under a moved digest", attested(item1_rc, item1, 0) and item1_hash not in (None, pinned)),
+        (f"mint refused at the {case.stops_at} step", mint.returncode == case.mint_exit and stopped),
+        ("every signoff file keeps its bytes", len(before) > 0 and not changed),
+    ]
+    print(f"  fresh item 1   : exit {item1_rc} status={status_of(item1, item1_err)} content_hash={item1_hash} (manifest pins {pinned})")
+    print(f"  mint           : exit {mint.returncode} (expected {case.mint_exit}) {named.group(0) if named else 'build comparison ' + ('passed' if REPRODUCED in mint.stdout else 'not reached')}")
+    print(f"  signoff/       : {len(before)} files before, {len(after)} after, changed: {', '.join(changed) or 'none'}")
+    for name, passed in expectations:
+        print(f"  {'PASS' if passed else 'FAIL'} {name}")
+    restore(clone)
+    return all(passed for _, passed in expectations)
+
+
 def main() -> int:
     head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     detected = 0
@@ -88,66 +274,71 @@ def main() -> int:
         clone = Path(scratch) / "repo"
         subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", "--no-checkout", str(ROOT), str(clone)], check=True)
         subprocess.run(["git", "-C", str(clone), "checkout", "--quiet", "--detach", head], check=True)
+        gate = str(clone / "signoff" / "run_signoff.sh")
 
-        baseline = subprocess.run(
-            [str(clone / "signoff" / "run_signoff.sh")], cwd=clone, capture_output=True, text=True, check=False
-        )
+        baseline = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False)
         print(f"clean checkout {head[:12]}: run_signoff.sh exit {baseline.returncode}")
         if baseline.returncode != 0:
             print(baseline.stdout[-2000:] + baseline.stderr[-2000:])
             return 1
 
-        for label, partition, path, replacement, fresh_exit in CASES:
-            inventory = f"signoff/item1-{partition}.inventory.json"
-            envelope = f"signoff/evidence/item1-{partition}.json"
-            apply(clone, path, replacement)
+        for case in CASES:
+            key = (case.item, case.partition)
+            envelope = f"signoff/evidence/item{case.item}-{case.partition}.json"
+            args = attest_args(case.item, case.partition)
+            apply(clone, case.path, case.replacement)
 
-            attest_rc, attest = klt(clone, "--attest", "1", "--inventory", inventory, "--check", envelope)
-            report_rc, report = klt(clone, "--manifest", MANIFEST, "--check", REPORT)
-            fresh_rc, fresh = klt(clone, "--attest", "1", "--inventory", inventory)
-
-            fresh_report = report.get("fresh") if report else None
-            rows = item_rows(fresh_report, 1)
-            other = "digital" if partition == "analog" else "analog"
-            expectations = [
-                ("attest --check", attest_rc == 3 and (attest or {}).get("status") == "drifted" and len((attest or {}).get("drift") or []) > 0),
-                (
-                    "manifest --check",
-                    report_rc == 3
-                    and (report or {}).get("status") == "drifted"
-                    and rows.get(partition, ("", None))[0] == "unmet"
-                    and rows.get(partition, ("", None))[1] in ("stale_evidence", "unverifiable_provenance")
-                    and rows.get(other) == ("met", None),
-                ),
-                ("fresh attest", fresh_rc == fresh_exit and (fresh or {}).get("status") == ("pass" if fresh_exit == 0 else "fail")),
-            ]
-            print(f"\n{label}: {path}")
-            if path == LVS_REFERENCE:
-                gate = subprocess.run(["signoff/run_signoff.sh"], cwd=clone, capture_output=True, text=True, check=False)
-                print(gate.stdout + gate.stderr)
-                reference_drift = "[DRIFTED] environment.reference_sha256" in gate.stdout
-                analog_lvs = item_rows(fresh_report, 4).get("analog")
-                expectations.append(("manifest still credits analog LVS", analog_lvs == ("met", None)))
-                expectations.append(("gate detects LVS reference drift", gate.returncode == 3 and reference_drift))
+            attest_rc, attest, attest_err = klt(clone, *args, "--check", envelope)
+            report_rc, report, _ = klt(clone, "--manifest", MANIFEST, "--check", REPORT)
+            fresh_rc, fresh, fresh_err = klt(clone, *args)
+            gate_run = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False)
+            gate_rc = gate_run.returncode
             untouched = subprocess.run(
                 ["git", "-C", str(clone), "status", "--porcelain", "--", "signoff/evidence", REPORT],
                 capture_output=True,
                 text=True,
                 check=True,
             ).stdout.strip()
-            expectations.append(("records untouched", untouched == ""))
+
+            rows = t1_rows(report.get("fresh") if report else None)
+            others = CITED - {key}
+            expectations = [
+                ("attest --check", check_as_expected(case, attest_rc, attest, attest_err)),
+                (
+                    "manifest --check",
+                    report_rc == 3
+                    and (report or {}).get("status") == "drifted"
+                    and rows.get(key, ("", None))[0] == "unmet"
+                    and rows.get(key, ("", None))[1] in ("stale_evidence", "unverifiable_provenance")
+                    and all(rows.get(other) == ("met", None) for other in others)
+                    and rows.get((2, "digital")) == ("unmet", "no_evidence"),
+                ),
+                ("fresh attest", fresh_as_expected(case, fresh_rc, fresh, fresh_err)),
+                ("gate fails", gate_rc != 0),
+                ("records untouched", untouched == ""),
+            ]
+            print(f"\n{case.label}: {case.path}")
+            if case.lvs_check is not None:
+                lvs_exit, finding = case.lvs_check
+                print(gate_run.stdout + gate_run.stderr)
+                expectations.append(("manifest still credits analog LVS", rows.get((4, "analog")) == ("met", None)))
+                expectations.append((f"gate detects LVS drift: exit {lvs_exit}, {finding}", gate_rc == lvs_exit and finding in gate_run.stdout))
             ok = all(passed for _, passed in expectations)
             detected += ok
-            print(f"  attest --check : exit {attest_rc} status={(attest or {}).get('status')} fresh_status={(attest or {}).get('fresh_status')}")
-            print(f"  manifest --check: exit {report_rc} status={(report or {}).get('status')} item1[analog]={rows.get('analog')} item1[digital]={rows.get('digital')}")
-            print(f"  fresh attest   : exit {fresh_rc} (expected {fresh_exit}) status={(fresh or {}).get('status')}")
+            print(f"  attest --check : exit {attest_rc} (expected {case.check_exit}) status={status_of(attest, attest_err)} fresh_status={(attest or {}).get('fresh_status')}")
+            print(f"  manifest --check: exit {report_rc} status={(report or {}).get('status')} item1[analog]={rows.get((1, 'analog'))} item1[digital]={rows.get((1, 'digital'))} item2[analog]={rows.get((2, 'analog'))} item2[digital]={rows.get((2, 'digital'))} item4[analog]={rows.get((4, 'analog'))}")
+            print(f"  fresh attest   : exit {fresh_rc} (expected {case.fresh_exit}) status={status_of(fresh, fresh_err)}")
+            print(f"  gate           : exit {gate_rc}")
             for name, passed in expectations:
                 print(f"  {'PASS' if passed else 'FAIL'} {name}")
             print(f"  {'detected' if ok else 'NOT DETECTED'}")
             restore(clone)
 
+        contained = sum(mint_refused(clone, gate, case) for case in MINT_CASES)
+
     print(f"\n{detected}/{len(CASES)} mutations detected")
-    return 0 if detected == len(CASES) else 1
+    print(f"{contained}/{len(MINT_CASES)} refused mints left signoff/ unchanged")
+    return 0 if detected == len(CASES) and contained == len(MINT_CASES) else 1
 
 
 if __name__ == "__main__":

@@ -9,9 +9,9 @@
   "tier": null,
   "t1_item_count": 22,
   "build_t1_item_count": 22,
-  "t1_met_count": 3,
+  "t1_met_count": 4,
   "unmet_reason_counts": {
-    "no_evidence": 19
+    "no_evidence": 18
   },
   "source_doc": "docs/design-evidence-tiers.md",
   "source_doc_content_hash": "sha256:6df22f04827861ce3f33e4a8753e1bcee7c78c79fdd806e2d04802efab2f05ca",
@@ -181,10 +181,40 @@
       "partition_boundary": "current_adc_macro (design/current_adc_macro.spice, layout/build/current_adc_macro.gds): integrating amplifier current_adc_amp, bias current_adc_bias, the MIM integration bank with its reset, range and park switches, the trip divider and the vendored comparator_dut; pins i_in, vbias, rst_sw, range_r2, comp_clk, comp_out, comp_outb, VDD, VSS",
       "text": "committed GDS/OASIS, reproducibly generated or with documented provenance.",
       "notes": [],
-      "status": "unmet",
-      "reason": "no_evidence",
+      "status": "met",
+      "reason": null,
       "graded_by_build": true,
-      "citation": null
+      "citation": {
+        "file": "signoff/evidence/item2-analog.json",
+        "command": null,
+        "kind": "generic",
+        "check_status": "pass",
+        "content_hash": "sha256:c7b5199bd94098502a81e1a6684e611d9450be94d4396c53261d3cafd529b38a",
+        "input_verified": true,
+        "exit_status": 0,
+        "artifact_binding": {
+          "t1_item": 2,
+          "path": {
+            "path": "layout/build/current_adc_macro.gds",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:c7b5199bd94098502a81e1a6684e611d9450be94d4396c53261d3cafd529b38a",
+          "input_verified": true,
+          "summary": "T1 item 2 (Layout): 3/3 attestation checks passed (klt signoff --attest)",
+          "source": "layout/build/current_adc_macro.gds",
+          "attestation": {
+            "producer": "klt signoff --attest",
+            "inventory_schema_version": null,
+            "check_count": 3,
+            "passed_count": 3
+          },
+          "regeneration": {
+            "generator": "uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py",
+            "regenerated_hash": "sha256:c7b5199bd94098502a81e1a6684e611d9450be94d4396c53261d3cafd529b38a",
+            "executed_by_klt": false
+          }
+        }
+      }
     },
     {
       "tier": "T1",
