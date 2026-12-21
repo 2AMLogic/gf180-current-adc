@@ -18,6 +18,18 @@ the clone and runs three checks through the pinned klt:
   bytes the freshness check does not read -- there the committed content-hash pin is what detects
   the change, which the first two checks show.
 
+Then, in the same clone, the analog item 3 (DRC clean) citation `3.analog`:
+
+- at the committed HEAD a fresh grade must read item 3 `met` on the analog partition and `unmet` /
+  `no_evidence` on the digital one, with a `coverage_disclosed` declaration on the citation;
+- a declaration that drops one entry the cited report states (the rule-free layer `22/4`), or that
+  claims one the report does not state, must grade analog item 3 `unmet` / `coverage_undisclosed`
+  naming exactly that entry, leave item 1 and the digital item 3 row as they were, and fail the gate
+  at the tier report;
+- a changed GDS must fail the gate at `klt drc --check` on the stream hash. The manifest grader
+  alone keeps the row `met` there and only turns the citation's `input_verified` false, so the test
+  records that boundary rather than a verdict the grader does not give.
+
 Exit 0 only when every case meets every expectation.
 """
 
@@ -30,9 +42,13 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-KLT = ["uvx", "--from", json.loads((ROOT / "layout" / "toolchain.json").read_text())["klt_install"], "klt", "signoff", "--format", "json"]
+KLT_INSTALL = json.loads((ROOT / "layout" / "toolchain.json").read_text())["klt_install"]
+KLT = ["uvx", "--from", KLT_INSTALL, "klt", "signoff", "--format", "json"]
+KLT_DRC_CHECK = ["uvx", "--from", KLT_INSTALL, "klt", "drc", "--format", "json", "--check"]
 MANIFEST = "signoff/block-manifest.json"
 REPORT = "signoff/tier-report.json"
+DRC_ENTRY = "3.analog"
+GDS = "layout/build/current_adc_macro.gds"
 
 CASES = [
     ("remove source", "analog", "design/vendor/comparator.spice", None, 3),
@@ -43,9 +59,16 @@ CASES = [
     ("alter derived", "digital", "flow/reports/synth.json", '"instance_count": 220', 0),
 ]
 
+# Mutations of the `coverage_disclosed` declaration on the analog DRC citation: the coverage field,
+# the entry, and whether the entry is dropped from the claim (`missing`) or added to it (`extra`).
+COVERAGE_CASES = [
+    ("omit a rule-free layer the report states", "layers_in_stream_without_rules", "22/4", "missing"),
+    ("claim a skipped rule the report does not state", "rules_skipped", "not.reported.1", "extra"),
+]
 
-def klt(cwd: Path, *args: str) -> tuple[int, dict | None]:
-    proc = subprocess.run(KLT + list(args), cwd=cwd, capture_output=True, text=True, check=False)
+
+def run_json(cmd: list[str], cwd: Path) -> tuple[int, dict | None]:
+    proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=False)
     try:
         payload = json.loads(proc.stdout) if proc.stdout.strip() else None
     except json.JSONDecodeError:
@@ -53,12 +76,40 @@ def klt(cwd: Path, *args: str) -> tuple[int, dict | None]:
     return proc.returncode, payload
 
 
-def item1_rows(report: dict | None) -> dict[str, tuple[str, str | None]]:
+def klt(cwd: Path, *args: str) -> tuple[int, dict | None]:
+    return run_json(KLT + list(args), cwd)
+
+
+def item_rows(report: dict | None, item: int) -> dict[str, tuple[str, str | None]]:
     rows = {}
     for row in (report or {}).get("items", []):
-        if row.get("id") == 1 and row.get("tier") == "T1":
+        if row.get("id") == item and row.get("tier") == "T1":
             rows[row["partition"]] = (row["status"], row.get("reason"))
     return rows
+
+
+def run_gate(clone: Path) -> tuple[int, dict[str, dict]]:
+    """Run the gate in the clone: its exit status and the one-line JSON result of each check it reached."""
+    proc = subprocess.run([str(clone / "signoff" / "run_signoff.sh")], cwd=clone, capture_output=True, text=True, check=False)
+    checks = {}
+    for line in proc.stdout.splitlines():
+        try:
+            result = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(result, dict) and "check" in result:
+            checks[result["check"]] = result
+    return proc.returncode, checks
+
+
+def records_untouched(clone: Path, *more: str) -> bool:
+    status = subprocess.run(
+        ["git", "-C", str(clone), "status", "--porcelain", "--", "signoff/evidence", REPORT, *more],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return status.stdout.strip() == ""
 
 
 def apply(clone: Path, path: str, replacement: str | None) -> None:
@@ -74,6 +125,98 @@ def apply(clone: Path, path: str, replacement: str | None) -> None:
 def restore(clone: Path) -> None:
     subprocess.run(["git", "-C", str(clone), "checkout", "--quiet", "--", "."], check=True)
     subprocess.run(["git", "-C", str(clone), "clean", "-fdq"], check=True)
+
+
+def report_verdict(cases: list[tuple[str, bool]]) -> bool:
+    for name, passed in cases:
+        print(f"  {'PASS' if passed else 'FAIL'} {name}")
+    ok = all(passed for _, passed in cases)
+    print(f"  {'detected' if ok else 'NOT DETECTED'}")
+    return ok
+
+
+def item3_cases(clone: Path) -> tuple[int, int]:
+    """The analog DRC citation: (mutations that met every expectation, mutations there are)."""
+    total = len(COVERAGE_CASES) + 1
+    manifest_path = clone / MANIFEST
+    committed = manifest_path.read_text()
+    entry = json.loads(committed).get("evidence", {}).get(DRC_ENTRY)
+    entry = entry if isinstance(entry, dict) else {}
+    _, graded = klt(clone, "--manifest", MANIFEST)
+    rows = item_rows(graded, 3)
+    cited = isinstance(entry.get("coverage_disclosed"), dict) and "file" in entry
+    print(f"\nitem 3 at the committed HEAD: analog={rows.get('analog')} digital={rows.get('digital')} {DRC_ENTRY} cited with a declaration={cited}")
+    if not cited or rows.get("analog") != ("met", None) or rows.get("digital") != ("unmet", "no_evidence"):
+        print(f"  FAIL {DRC_ENTRY} must cite a DRC report with a coverage_disclosed declaration and grade met, the digital row unmet / no_evidence")
+        return 0, total
+    drc_report = entry["file"]
+    detected = 0
+
+    for label, field, name, how in COVERAGE_CASES:
+        manifest = json.loads(committed)
+        declared = manifest["evidence"][DRC_ENTRY]["coverage_disclosed"].setdefault(field, [])
+        applied = (name in declared) if how == "missing" else (name not in declared)
+        if how == "missing" and name in declared:
+            declared.remove(name)
+        elif how == "extra":
+            declared.append(name)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+
+        report_rc, report = klt(clone, "--manifest", MANIFEST, "--check", REPORT)
+        fresh = (report or {}).get("fresh")
+        row = next((r for r in (fresh or {}).get("items", []) if r.get("id") == 3 and r.get("partition") == "analog"), {})
+        undisclosed = (row.get("detail") or {}).get("coverage_undisclosed")
+        want = {field: {"missing": [name] if how == "missing" else [], "extra": [name] if how == "extra" else []}}
+        gate_rc, gate = run_gate(clone)
+        print(f"\n{label}: {DRC_ENTRY} coverage_disclosed.{field} {'without' if how == 'missing' else 'with'} {name}")
+        print(f"  manifest --check: exit {report_rc} status={(report or {}).get('status')} item3={item_rows(fresh, 3)} item1={item_rows(fresh, 1)}")
+        print(f"  coverage_undisclosed: {undisclosed}")
+        print(f"  gate            : exit {gate_rc} tier-report={(gate.get('tier-report') or {}).get('status')}")
+        detected += report_verdict(
+            [
+                ("declaration mutated", applied),
+                (
+                    "manifest --check",
+                    report_rc == 3 and (report or {}).get("status") == "drifted" and item_rows(fresh, 3).get("analog") == ("unmet", "coverage_undisclosed"),
+                ),
+                ("names the entry and nothing else", undisclosed == want),
+                (
+                    "other rows unmoved",
+                    item_rows(fresh, 3).get("digital") == ("unmet", "no_evidence") and item_rows(fresh, 1) == {"analog": ("met", None), "digital": ("met", None)},
+                ),
+                ("gate fails at the tier report", gate_rc != 0 and (gate.get("tier-report") or {}).get("status") == "drifted"),
+                ("records untouched", records_untouched(clone, drc_report)),
+            ]
+        )
+        restore(clone)
+
+    with (clone / GDS).open("ab") as stream:
+        stream.write(b"\0")
+    drc_rc, drc = run_json(KLT_DRC_CHECK + [drc_report], clone)
+    moved = [check.get("field") for check in (drc or {}).get("checks", []) if not check.get("match")]
+    report_rc, report = klt(clone, "--manifest", MANIFEST, "--check", REPORT)
+    fresh = (report or {}).get("fresh")
+    row = next((r for r in (fresh or {}).get("items", []) if r.get("id") == 3 and r.get("partition") == "analog"), {})
+    input_verified = (row.get("citation") or {}).get("input_verified")
+    gate_rc, gate = run_gate(clone)
+    print(f"\nalter the stream: {GDS}")
+    print(f"  drc --check     : exit {drc_rc} status={(drc or {}).get('status')} moved={moved}")
+    print(f"  manifest --check: exit {report_rc} status={(report or {}).get('status')} item3[analog]={item_rows(fresh, 3).get('analog')} input_verified={input_verified}")
+    print(f"  gate            : exit {gate_rc} drc-report={(gate.get('drc-report') or {}).get('status')}")
+    detected += report_verdict(
+        [
+            ("drc --check", drc_rc == 3 and (drc or {}).get("status") == "drifted" and moved == ["provenance.input.content_hash"]),
+            ("gate fails at the DRC report", gate_rc != 0 and (gate.get("drc-report") or {}).get("status") == "drifted"),
+            # The boundary: the grader reports the changed stream and keeps the row met.
+            (
+                "manifest --check reports it, row stays met",
+                report_rc == 3 and (report or {}).get("status") == "drifted" and item_rows(fresh, 3).get("analog") == ("met", None) and input_verified is False,
+            ),
+            ("records untouched", records_untouched(clone, drc_report)),
+        ]
+    )
+    restore(clone)
+    return detected, total
 
 
 def main() -> int:
@@ -100,14 +243,8 @@ def main() -> int:
             attest_rc, attest = klt(clone, "--attest", "1", "--inventory", inventory, "--check", envelope)
             report_rc, report = klt(clone, "--manifest", MANIFEST, "--check", REPORT)
             fresh_rc, fresh = klt(clone, "--attest", "1", "--inventory", inventory)
-            untouched = subprocess.run(
-                ["git", "-C", str(clone), "status", "--porcelain", "--", "signoff/evidence", REPORT],
-                capture_output=True,
-                text=True,
-                check=True,
-            ).stdout.strip()
 
-            rows = item1_rows(report.get("fresh") if report else None)
+            rows = item_rows(report.get("fresh") if report else None, 1)
             other = "digital" if partition == "analog" else "analog"
             expectations = [
                 ("attest --check", attest_rc == 3 and (attest or {}).get("status") == "drifted" and len((attest or {}).get("drift") or []) > 0),
@@ -120,7 +257,7 @@ def main() -> int:
                     and rows.get(other) == ("met", None),
                 ),
                 ("fresh attest", fresh_rc == fresh_exit and (fresh or {}).get("status") == ("pass" if fresh_exit == 0 else "fail")),
-                ("records untouched", untouched == ""),
+                ("records untouched", records_untouched(clone)),
             ]
             ok = all(passed for _, passed in expectations)
             detected += ok
@@ -133,8 +270,11 @@ def main() -> int:
             print(f"  {'detected' if ok else 'NOT DETECTED'}")
             restore(clone)
 
-    print(f"\n{detected}/{len(CASES)} mutations detected")
-    return 0 if detected == len(CASES) else 1
+        item3_detected, item3_total = item3_cases(clone)
+
+    total = len(CASES) + item3_total
+    print(f"\n{detected + item3_detected}/{total} mutations detected")
+    return 0 if detected + item3_detected == total else 1
 
 
 if __name__ == "__main__":
