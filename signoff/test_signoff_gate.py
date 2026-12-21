@@ -10,7 +10,7 @@ the clone and runs four checks through the pinned klt:
   a non-empty `drift[]`). Its `fresh_status` is `fail` when a re-run check fails and `pass` when
   only hashed bytes moved, since under `--check` the analog regeneration check is `local_only`
   and carried, not re-run. A removed item-2 stream is refused before any check runs: exit 1, no
-  result, `stream not found` on stderr;
+  result, `stream not found: <the removed stream>` on stderr;
 - `--manifest signoff/block-manifest.json --check signoff/tier-report.json`: the committed tier
   report must report drift (exit 3), the mutated row `unmet` (`stale_evidence` or
   `unverifiable_provenance`), every other cited row still `met`, and the uncited digital layout
@@ -21,12 +21,32 @@ the clone and runs four checks through the pinned klt:
   what detects the change, which the first two checks show;
 - `signoff/run_signoff.sh`: the gate itself must exit non-zero.
 
+Each case names the one result it expects from the two attestation calls (`check_exit`,
+`fresh_exit`), and only that result passes: a refusal counts for the case that removed the
+stream, and only when it names that stream. A case whose call is refused for any other reason
+(a wrong `--input`, say) fails.
+
+Last, two mints that must be refused, each run as `signoff/run_signoff.sh --mint` in the clone:
+
+- the generator is edited so that it no longer reproduces the committed stream, which is left in
+  place: the mint must exit 1 at the build comparison, naming both hashes;
+- the generator gains a comment (its hash moves, what it builds does not) and the RTL is altered
+  so that the digital freshness check fails: the mint must pass the build comparison and exit 3
+  at the attestations.
+
+Both edits keep item 1's analog attestation passing under a moved set digest (checked before the
+mint runs), so a mint that wrote that envelope ahead of the refusal would leave it disagreeing
+with the manifest's pin. Every file under `signoff/` must keep its original bytes, with none
+added or removed.
+
 Exit 0 only when every case meets every expectation.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -40,6 +60,10 @@ REPORT = "signoff/tier-report.json"
 STREAM = "layout/build/current_adc_macro.gds"
 CITED = {(1, "analog"), (1, "digital"), (2, "analog")}
 MISSING = "stream not found"
+GENERATOR = "layout/gen_current_adc.py"
+VSS_LABEL = 'p.label("VSS", 4_200, 98_000, L_M4_LBL)'
+NOT_REPRODUCED = re.compile(r"a fresh build \((sha256:[0-9a-f]{64})\) does not reproduce the committed stream \((sha256:[0-9a-f]{64})\)")
+REPRODUCED = "a fresh build reproduces the committed stream"
 
 
 class Case(NamedTuple):
@@ -51,6 +75,25 @@ class Case(NamedTuple):
     check_exit: int
     fresh_exit: int
 
+
+class MintCase(NamedTuple):
+    label: str
+    edits: tuple[tuple[str, str | None, str], ...]  # (path, the text to replace or None to append, the new text)
+    mint_exit: int
+    stops_at: str  # "build": the fresh-build comparison; "attest": an attestation after it
+
+
+MINT_CASES = [
+    # Moves the VSS pin label 5 nm: the stream the generator builds changes, the SPICE view item 1 checks does not.
+    MintCase("stream not reproduced", ((GENERATOR, VSS_LABEL, VSS_LABEL.replace("4_200", "4_205")),), 1, "build"),
+    # The comment moves the generator's hash and nothing it builds; the RTL edit fails the digital freshness check.
+    MintCase(
+        "attestation fails",
+        ((GENERATOR, None, "# altered by test_signoff_gate\n"), ("rtl/current_adc_ctrl.sv", None, "// altered by test_signoff_gate\n")),
+        3,
+        "attest",
+    ),
+]
 
 CASES = [
     Case("remove source", 1, "analog", "design/vendor/comparator.spice", None, 3, 3),
@@ -73,14 +116,19 @@ def klt(cwd: Path, *args: str) -> tuple[int, dict | None, str]:
     return proc.returncode, payload, proc.stderr
 
 
+def error_message(stderr: str) -> str | None:
+    try:
+        return json.loads(stderr)["error"]["message"]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+
+
 def status_of(payload: dict | None, stderr: str = "") -> str:
     status = (payload or {}).get("status")
     if status:
         return status
-    try:
-        return "refused: " + json.loads(stderr)["error"]["message"]
-    except (json.JSONDecodeError, KeyError, TypeError):
-        return "refused"
+    message = error_message(stderr)
+    return "refused" if message is None else "refused: " + message
 
 
 def attest_args(item: int, partition: str) -> list[str]:
@@ -101,12 +149,24 @@ def drifted(rc: int, payload: dict | None) -> bool:
     return rc == 3 and (payload or {}).get("status") == "drifted" and len((payload or {}).get("drift") or []) > 0
 
 
-def refused(rc: int, payload: dict | None, stderr: str) -> bool:
-    return rc == 1 and payload is None and MISSING in stderr
+def refused(rc: int, payload: dict | None, stderr: str, path: str) -> bool:
+    return rc == 1 and payload is None and error_message(stderr) == f"{MISSING}: {path}"
 
 
 def attested(rc: int, payload: dict | None, expected: int) -> bool:
     return rc == expected and (payload or {}).get("status") == ("pass" if expected == 0 else "fail")
+
+
+def check_as_expected(case: Case, rc: int, payload: dict | None, stderr: str) -> bool:
+    if case.check_exit == 1:
+        return refused(rc, payload, stderr, case.path)
+    return case.check_exit == 3 and drifted(rc, payload)
+
+
+def fresh_as_expected(case: Case, rc: int, payload: dict | None, stderr: str) -> bool:
+    if case.fresh_exit == 1:
+        return refused(rc, payload, stderr, case.path)
+    return attested(rc, payload, case.fresh_exit)
 
 
 def apply(clone: Path, path: str, replacement: str | bytes | None) -> None:
@@ -124,6 +184,61 @@ def apply(clone: Path, path: str, replacement: str | bytes | None) -> None:
 def restore(clone: Path) -> None:
     subprocess.run(["git", "-C", str(clone), "checkout", "--quiet", "--", "."], check=True)
     subprocess.run(["git", "-C", str(clone), "clean", "-fdq"], check=True)
+
+
+def sha256_of(path: Path) -> str:
+    return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def signoff_bytes(clone: Path) -> dict[str, str]:
+    return {str(path.relative_to(clone)): sha256_of(path) for path in sorted((clone / "signoff").rglob("*")) if path.is_file()}
+
+
+def edit(clone: Path, path: str, anchor: str | None, text: str) -> bool:
+    target = clone / path
+    body = target.read_text()
+    if anchor is None:
+        target.write_text(body + text)
+        return True
+    if body.count(anchor) != 1:
+        return False
+    target.write_text(body.replace(anchor, text))
+    return True
+
+
+def mint_refused(clone: Path, gate: str, case: MintCase) -> bool:
+    print(f"\nrefused mint, {case.label}: {', '.join(path for path, _, _ in case.edits)} edited, {STREAM} left as committed")
+    pinned = json.loads((clone / MANIFEST).read_text())["evidence"]["1.analog"]["content_hash"]
+    committed = sha256_of(clone / STREAM)
+    before = signoff_bytes(clone)
+    if not all(edit(clone, *change) for change in case.edits):
+        print("  FAIL an edit's anchor does not occur exactly once in its file")
+        restore(clone)
+        return False
+
+    item1_rc, item1, item1_err = klt(clone, *attest_args(1, "analog"))
+    item1_hash = ((item1 or {}).get("manifest_entry") or {}).get("content_hash")
+    mint = subprocess.run([gate, "--mint"], cwd=clone, capture_output=True, text=True, check=False)
+    after = signoff_bytes(clone)
+
+    named = NOT_REPRODUCED.search(mint.stderr)
+    if case.stops_at == "build":
+        stopped = named is not None and named.group(2) == committed and named.group(1) != committed and REPRODUCED not in mint.stdout
+    else:
+        stopped = named is None and f"{REPRODUCED} ({committed})" in mint.stdout
+    changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
+    expectations = [
+        ("item 1 would re-mint under a moved digest", attested(item1_rc, item1, 0) and item1_hash not in (None, pinned)),
+        (f"mint refused at the {case.stops_at} step", mint.returncode == case.mint_exit and stopped),
+        ("every signoff file keeps its bytes", len(before) > 0 and not changed),
+    ]
+    print(f"  fresh item 1   : exit {item1_rc} status={status_of(item1, item1_err)} content_hash={item1_hash} (manifest pins {pinned})")
+    print(f"  mint           : exit {mint.returncode} (expected {case.mint_exit}) {named.group(0) if named else 'build comparison ' + ('passed' if REPRODUCED in mint.stdout else 'not reached')}")
+    print(f"  signoff/       : {len(before)} files before, {len(after)} after, changed: {', '.join(changed) or 'none'}")
+    for name, passed in expectations:
+        print(f"  {'PASS' if passed else 'FAIL'} {name}")
+    restore(clone)
+    return all(passed for _, passed in expectations)
 
 
 def main() -> int:
@@ -161,7 +276,7 @@ def main() -> int:
             rows = t1_rows(report.get("fresh") if report else None)
             others = CITED - {key}
             expectations = [
-                ("attest --check", drifted(attest_rc, attest) or refused(attest_rc, attest, attest_err)),
+                ("attest --check", check_as_expected(case, attest_rc, attest, attest_err)),
                 (
                     "manifest --check",
                     report_rc == 3
@@ -171,14 +286,14 @@ def main() -> int:
                     and all(rows.get(other) == ("met", None) for other in others)
                     and rows.get((2, "digital")) == ("unmet", "no_evidence"),
                 ),
-                ("fresh attest", attested(fresh_rc, fresh, case.fresh_exit) or refused(fresh_rc, fresh, fresh_err)),
+                ("fresh attest", fresh_as_expected(case, fresh_rc, fresh, fresh_err)),
                 ("gate fails", gate_rc != 0),
                 ("records untouched", untouched == ""),
             ]
             ok = all(passed for _, passed in expectations)
             detected += ok
             print(f"\n{case.label}: {case.path}")
-            print(f"  attest --check : exit {attest_rc} status={status_of(attest, attest_err)} fresh_status={(attest or {}).get('fresh_status')}")
+            print(f"  attest --check : exit {attest_rc} (expected {case.check_exit}) status={status_of(attest, attest_err)} fresh_status={(attest or {}).get('fresh_status')}")
             print(f"  manifest --check: exit {report_rc} status={(report or {}).get('status')} item1[analog]={rows.get((1, 'analog'))} item1[digital]={rows.get((1, 'digital'))} item2[analog]={rows.get((2, 'analog'))} item2[digital]={rows.get((2, 'digital'))}")
             print(f"  fresh attest   : exit {fresh_rc} (expected {case.fresh_exit}) status={status_of(fresh, fresh_err)}")
             print(f"  gate           : exit {gate_rc}")
@@ -187,8 +302,11 @@ def main() -> int:
             print(f"  {'detected' if ok else 'NOT DETECTED'}")
             restore(clone)
 
+        contained = sum(mint_refused(clone, gate, case) for case in MINT_CASES)
+
     print(f"\n{detected}/{len(CASES)} mutations detected")
-    return 0 if detected == len(CASES) else 1
+    print(f"{contained}/{len(MINT_CASES)} refused mints left signoff/ unchanged")
+    return 0 if detected == len(CASES) and contained == len(MINT_CASES) else 1
 
 
 if __name__ == "__main__":

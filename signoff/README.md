@@ -25,7 +25,7 @@ Verdict of record ([`tier-report.json`](tier-report.json), rendered from
 | `check_analog_freshness.py` | the analog inventory's freshness check: regenerate the macro views and byte-compare the SPICE view |
 | `check_synth_record.py` | the digital inventory's freshness check: the synthesis record's input hash is the committed RTL's SHA-256 |
 | `run_signoff.sh` | the reproducer and drift gate, through the pinned klt; `--mint` also builds the stream in a scratch directory for item 2's regeneration hash |
-| `test_signoff_gate.py` | detection test: a removed source or stream, or an altered derived artifact or stream, must fail the gate |
+| `test_signoff_gate.py` | detection test: a removed source or stream, or an altered derived artifact or stream, must fail the gate; a refused `--mint` must leave every file under `signoff/` unchanged |
 
 ## Verdict
 
@@ -170,12 +170,36 @@ on one row leaves the others `met`, which is the rows being tracked separately. 
 reads `unmet` / `no_evidence` under every mutation. For every mutation `signoff/run_signoff.sh`
 itself exits non-zero.
 
+The two attestation columns are asserted per mutation, not as alternatives: each case passes only
+on the result its row names. A refusal is accepted for the removed-stream case alone, and only
+with the message `stream not found: layout/build/current_adc_macro.gds`, the stream that case
+removed. Control: with the two direct item-2 calls pointed at a nonexistent `wrong-input.gds`,
+both stream cases are refused for the wrong reason and the test reports `0/2 mutations detected`,
+exit 1.
+
 A content-only edit reports `fresh_status: pass` under `--attest --check` when the re-attested
 checks themselves still pass; the status is still `drifted`, exit `3`, because a bound file's
 recorded hash moved. The appended-bytes stream edit is that case for item 2. A stream corrupted
 past reading fails the three checks outright (a fresh `--attest 2` exits `3`, `fresh_status:
 fail`, the row still `stale_evidence`); a removed stream is refused before any check runs. The
 test also checks that no run rewrote a committed record.
+
+Last, the test runs two mints that must be refused, each as `signoff/run_signoff.sh --mint` in
+the clone with the committed GDS left in place:
+
+| Refused mint | Edit in the clone | The mint must | `signoff/` |
+|---|---|---|---|
+| stream not reproduced | the VSS pin label in `layout/gen_current_adc.py` moved 5 nm | exit 1 at the build comparison, naming the fresh and the committed hash | all 12 files unchanged |
+| attestation fails | a comment appended to `layout/gen_current_adc.py`; `rtl/current_adc_ctrl.sv` altered | pass the build comparison, then exit 3 at the digital attestation | all 12 files unchanged |
+
+Both edits change the generator's bytes but not the SPICE view, so item 1's analog attestation
+still passes, under a moved set digest; the test confirms that before each mint, since it is
+what makes a write ahead of the refusal visible. Every file under `signoff/` must hash as it did
+before the run, with none added or removed. Result on this record: `2/2 refused mints left
+signoff/ unchanged`. Control: against the mint at `8e8532a`, which wrote each envelope as it went
+and built the stream after item 1, both cases report `signoff/evidence/item1-analog.json` changed
+(`0/2`); that envelope then disagreed with the manifest's unchanged pin, and the verify gate
+failed even with the edit reverted.
 
 ## Reproduce
 
@@ -205,18 +229,23 @@ it re-checks the committed claim as recorded, so the verify run keeps no second 
 in sync with the envelope. Passing the flags instead would cross-check them against the committed
 claim and report a difference as drift.
 
-`--mint` runs the two item-1 attestations with `-o`; builds the stream afresh in a scratch
-directory with `uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py
---out <scratch>`, and runs the item-2 attestation with `--generator` and that build's hash as
-`--regenerated-hash`; then `--manifest ... --repin`, then `--manifest ... -o
-signoff/tier-report.json`. It is the repository owner's action after a design-input change and
-needs `uv` and the `klayout` package for the build; the commit that carries it states the old and
-new `content_hash` pins. Re-minting an unchanged tree rewrites nothing.
+`--mint` first builds the stream afresh in a scratch directory with `uv run --no-project --with
+klayout==0.30.14 python -I layout/gen_current_adc.py --out <scratch>` and compares its hash with
+the committed stream's. It then runs the two item-1 attestations and the item-2 attestation (with
+`--generator` and that build's hash as `--regenerated-hash`), each with `-o` into the scratch
+directory, and copies the three envelopes into `signoff/evidence/` only once all three have
+passed; then `--manifest ... --repin`, then `--manifest ... -o signoff/tier-report.json`. It is
+the repository owner's action after a design-input change and needs `uv` and the `klayout`
+package for the build; the commit that carries it states the old and new `content_hash` pins.
+Re-minting an unchanged tree rewrites nothing.
 
-The mint is fail-closed for item 2, as it is for item 1: if the fresh build does not reproduce
-the committed stream byte-for-byte, it names both hashes on stderr and exits non-zero before
-writing the item-2 envelope, so no committed record ever carries a `regenerated_hash` the mint
-did not see reproduce. That is the same gate item 1's freshness check applies to the SPICE view.
+The mint is fail-closed: if the fresh build does not reproduce the committed stream
+byte-for-byte, it names both hashes on stderr and exits non-zero before any attestation runs, and
+a failing attestation (exit `3`, for which the pinned klt writes no envelope) stops it before any
+envelope is installed. Either way no file under `signoff/` is written, so no committed record
+carries a `regenerated_hash` the mint did not see reproduce, and no envelope is left carrying a
+digest the manifest does not pin. The comparison is the same gate item 1's freshness check applies
+to the SPICE view. The detection test's two refused-mint cases cover both refusals.
 `--repin` updates an existing pin and never adds one: a new evidence entry is added to the
 manifest by hand with the `content_hash` the attestation's `manifest_entry` reports.
 
@@ -283,5 +312,5 @@ Nothing here moves a row's status or reads a below-floor value as a number.
 **Held decisions:** the open output-port row (#15, #20) is not a pass criterion of this baseline
 and nothing under `signoff/` depends on its outcome.
 
-**Tier:** `tier: none`. A T1 claim needs all 22 items `met`; 2 are. Tier awards are separate from
+**Tier:** `tier: none`. A T1 claim needs all 22 items `met`; 3 are. Tier awards are separate from
 this record (`product/everyblock/grants.md`, per `docs/design-evidence-tiers.md`).
