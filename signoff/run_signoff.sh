@@ -3,8 +3,8 @@
 # T1-baseline gate for the current-input ADC, run through the repository's pinned klt
 # (`layout/toolchain.json`, the pin the layout/ runners check).
 #
-#   signoff/run_signoff.sh          verify: re-attest both item-1 inventories and re-grade the block
-#                                   manifest against the committed records; exit 0 means no drift
+#   signoff/run_signoff.sh          verify: check analog LVS freshness, re-attest both item-1
+#                                   inventories and re-grade the manifest; exit 0 means no drift
 #   signoff/run_signoff.sh --mint   regenerate: re-attest into signoff/evidence/, re-pin the
 #                                   manifest's content_hash pins, re-render signoff/tier-report.json
 set -euo pipefail
@@ -48,7 +48,7 @@ PY
 
 ANALOG=(--inventory signoff/item1-analog.inventory.json)
 DIGITAL=(--inventory signoff/item1-digital.inventory.json)
-MANIFEST=(--manifest signoff/block-manifest.json)
+MANIFEST=signoff/block-manifest.json
 
 gate() {
   local name="$1"
@@ -63,16 +63,20 @@ gate() {
   printf '%s\n' "$out" | jq -e '.status == "match" and (.fresh_status // "pass") == "pass"' >/dev/null
 }
 
+# The manifest pins the GDS. LVS also binds the item-1 SPICE view and extraction deck.
+lvs_report="$(jq -er '.evidence["4.analog"].file' "$MANIFEST")"
+klt lvs --check "$lvs_report"
+
 if [ "$MODE" = verify ]; then
   gate item1-analog --attest 1 "${ANALOG[@]}" --check signoff/evidence/item1-analog.json
   gate item1-digital --attest 1 "${DIGITAL[@]}" --check signoff/evidence/item1-digital.json
-  gate tier-report "${MANIFEST[@]}" --check signoff/tier-report.json
-  echo "signoff: no drift, both item-1 attestations and the tier report reproduce"
+  gate tier-report --manifest "$MANIFEST" --check signoff/tier-report.json
+  echo "signoff: analog LVS inputs match, both item-1 attestations and the tier report reproduce"
 else
   klt signoff --attest 1 "${ANALOG[@]}" -o signoff/evidence/item1-analog.json
   klt signoff --attest 1 "${DIGITAL[@]}" -o signoff/evidence/item1-digital.json
-  klt signoff "${MANIFEST[@]}" --repin
-  klt signoff "${MANIFEST[@]}" -o signoff/tier-report.json || [ $? -eq 3 ]
+  klt signoff --manifest "$MANIFEST" --repin
+  klt signoff --manifest "$MANIFEST" -o signoff/tier-report.json || [ $? -eq 3 ]
   git diff --stat -- signoff/ || true
   echo "signoff: records regenerated; commit signoff/ and state any moved content_hash pin in the PR"
 fi

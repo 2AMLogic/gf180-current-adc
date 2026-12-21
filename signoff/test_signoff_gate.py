@@ -19,6 +19,8 @@ the clone and runs three checks through the pinned klt:
   the change, which the first two checks show.
 
 Exit 0 only when every case meets every expectation.
+For the SPICE header edit, the ordinary gate must identify LVS reference drift
+even though the manifest grader still credits analog item 4.
 """
 
 from __future__ import annotations
@@ -33,13 +35,14 @@ ROOT = Path(__file__).resolve().parent.parent
 KLT = ["uvx", "--from", json.loads((ROOT / "layout" / "toolchain.json").read_text())["klt_install"], "klt", "signoff", "--format", "json"]
 MANIFEST = "signoff/block-manifest.json"
 REPORT = "signoff/tier-report.json"
+LVS_REFERENCE = "layout/build/current_adc_macro.spice"
 
 CASES = [
     ("remove source", "analog", "design/vendor/comparator.spice", None, 3),
     ("remove source", "digital", "rtl/current_adc_ctrl.sv", None, 3),
     ("alter source", "analog", "design/current_adc_macro.spice", "* altered by test_signoff_gate\n", 3),
     ("alter source", "digital", "rtl/current_adc_ctrl.sv", "// altered by test_signoff_gate\n", 3),
-    ("alter derived", "analog", "layout/build/current_adc_macro.spice", "* altered by test_signoff_gate\n", 3),
+    ("alter reference header", "analog", LVS_REFERENCE, "* altered by test_signoff_gate\n", 3),
     ("alter derived", "digital", "flow/reports/synth.json", '"instance_count": 220', 0),
 ]
 
@@ -53,10 +56,10 @@ def klt(cwd: Path, *args: str) -> tuple[int, dict | None]:
     return proc.returncode, payload
 
 
-def item1_rows(report: dict | None) -> dict[str, tuple[str, str | None]]:
+def item_rows(report: dict | None, item: int) -> dict[str, tuple[str, str | None]]:
     rows = {}
     for row in (report or {}).get("items", []):
-        if row.get("id") == 1 and row.get("tier") == "T1":
+        if row.get("id") == item and row.get("tier") == "T1":
             rows[row["partition"]] = (row["status"], row.get("reason"))
     return rows
 
@@ -67,6 +70,8 @@ def apply(clone: Path, path: str, replacement: str | None) -> None:
         target.unlink()
     elif path.endswith("synth.json"):
         target.write_text(target.read_text().replace('"instance_count": 221', replacement, 1))
+    elif path == LVS_REFERENCE:
+        target.write_text(replacement + target.read_text())
     else:
         target.write_text(target.read_text() + replacement)
 
@@ -100,14 +105,9 @@ def main() -> int:
             attest_rc, attest = klt(clone, "--attest", "1", "--inventory", inventory, "--check", envelope)
             report_rc, report = klt(clone, "--manifest", MANIFEST, "--check", REPORT)
             fresh_rc, fresh = klt(clone, "--attest", "1", "--inventory", inventory)
-            untouched = subprocess.run(
-                ["git", "-C", str(clone), "status", "--porcelain", "--", "signoff/evidence", REPORT],
-                capture_output=True,
-                text=True,
-                check=True,
-            ).stdout.strip()
 
-            rows = item1_rows(report.get("fresh") if report else None)
+            fresh_report = report.get("fresh") if report else None
+            rows = item_rows(fresh_report, 1)
             other = "digital" if partition == "analog" else "analog"
             expectations = [
                 ("attest --check", attest_rc == 3 and (attest or {}).get("status") == "drifted" and len((attest or {}).get("drift") or []) > 0),
@@ -120,11 +120,24 @@ def main() -> int:
                     and rows.get(other) == ("met", None),
                 ),
                 ("fresh attest", fresh_rc == fresh_exit and (fresh or {}).get("status") == ("pass" if fresh_exit == 0 else "fail")),
-                ("records untouched", untouched == ""),
             ]
+            print(f"\n{label}: {path}")
+            if path == LVS_REFERENCE:
+                gate = subprocess.run(["signoff/run_signoff.sh"], cwd=clone, capture_output=True, text=True, check=False)
+                print(gate.stdout + gate.stderr)
+                reference_drift = "[DRIFTED] environment.reference_sha256" in gate.stdout
+                analog_lvs = item_rows(fresh_report, 4).get("analog")
+                expectations.append(("manifest still credits analog LVS", analog_lvs == ("met", None)))
+                expectations.append(("gate detects LVS reference drift", gate.returncode == 3 and reference_drift))
+            untouched = subprocess.run(
+                ["git", "-C", str(clone), "status", "--porcelain", "--", "signoff/evidence", REPORT],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout.strip()
+            expectations.append(("records untouched", untouched == ""))
             ok = all(passed for _, passed in expectations)
             detected += ok
-            print(f"\n{label}: {path}")
             print(f"  attest --check : exit {attest_rc} status={(attest or {}).get('status')} fresh_status={(attest or {}).get('fresh_status')}")
             print(f"  manifest --check: exit {report_rc} status={(report or {}).get('status')} item1[analog]={rows.get('analog')} item1[digital]={rows.get('digital')}")
             print(f"  fresh attest   : exit {fresh_rc} (expected {fresh_exit}) status={(fresh or {}).get('status')}")
