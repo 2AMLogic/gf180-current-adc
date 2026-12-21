@@ -3,10 +3,15 @@
 # T1-baseline gate for the current-input ADC, run through the repository's pinned klt
 # (`layout/toolchain.json`, the pin the layout/ runners check).
 #
-#   signoff/run_signoff.sh          verify: re-attest both item-1 inventories and re-grade the block
-#                                   manifest against the committed records; exit 0 means no drift
+#   signoff/run_signoff.sh          verify: re-attest both item-1 inventories, re-check the item-2
+#                                   stream attestation as recorded, and re-grade the block manifest
+#                                   against the committed records; exit 0 means no drift
 #   signoff/run_signoff.sh --mint   regenerate: re-attest into signoff/evidence/, re-pin the
-#                                   manifest's content_hash pins, re-render signoff/tier-report.json
+#                                   manifest's content_hash pins, re-render signoff/tier-report.json.
+#                                   Item 2's regeneration hash is the generator's own output, built
+#                                   fresh in a scratch directory on this host; the mint refuses to
+#                                   write the item-2 envelope unless that build reproduces the
+#                                   committed stream
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -46,8 +51,15 @@ except (RuntimeError, OSError, ValueError) as exc:
 print(f"klt {ver['version']} ({ver['git_commit'][:12]}): pinned build, signoff present")
 PY
 
+sha256_of() {
+  python3 -c 'import hashlib,sys; print("sha256:" + hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$1"
+}
+
+STREAM=layout/build/current_adc_macro.gds
+GENERATOR="uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py"
 ANALOG=(--inventory signoff/item1-analog.inventory.json)
 DIGITAL=(--inventory signoff/item1-digital.inventory.json)
+ITEM2=(--attest 2 --input "$STREAM")
 MANIFEST=(--manifest signoff/block-manifest.json)
 
 gate() {
@@ -66,11 +78,23 @@ gate() {
 if [ "$MODE" = verify ]; then
   gate item1-analog --attest 1 "${ANALOG[@]}" --check signoff/evidence/item1-analog.json
   gate item1-digital --attest 1 "${DIGITAL[@]}" --check signoff/evidence/item1-digital.json
+  gate item2-analog "${ITEM2[@]}" --check signoff/evidence/item2-analog.json
   gate tier-report "${MANIFEST[@]}" --check signoff/tier-report.json
-  echo "signoff: no drift, both item-1 attestations and the tier report reproduce"
+  echo "signoff: no drift, both item-1 attestations, the item-2 stream attestation and the tier report reproduce"
+  echo "signoff: item 2's regeneration claim was re-checked as recorded ($(jq -r '.provenance.regeneration.regenerated_hash' signoff/evidence/item2-analog.json)); the generator itself last ran at --mint"
 else
   klt signoff --attest 1 "${ANALOG[@]}" -o signoff/evidence/item1-analog.json
   klt signoff --attest 1 "${DIGITAL[@]}" -o signoff/evidence/item1-digital.json
+  REGEN="$WRAP/regen"
+  uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py --out "$REGEN"
+  REGENERATED="$(sha256_of "$REGEN/current_adc_macro.gds")"
+  COMMITTED="$(sha256_of "$STREAM")"
+  if [ "$REGENERATED" != "$COMMITTED" ]; then
+    echo "item2-analog: a fresh build ($REGENERATED) does not reproduce the committed stream ($COMMITTED); regenerate layout/build/, commit it, and re-run --mint" >&2
+    exit 1
+  fi
+  echo "item2-analog: a fresh build reproduces the committed stream ($COMMITTED)"
+  klt signoff "${ITEM2[@]}" --generator "$GENERATOR" --regenerated-hash "$REGENERATED" -o signoff/evidence/item2-analog.json
   klt signoff "${MANIFEST[@]}" --repin
   klt signoff "${MANIFEST[@]}" -o signoff/tier-report.json || [ $? -eq 3 ]
   git diff --stat -- signoff/ || true

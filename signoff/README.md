@@ -1,35 +1,38 @@
 # signoff — T1 baseline for the current-input ADC
 
-The first reproducible, hash-bound signoff evidence for this block: a `klt signoff` block
-manifest of `kind: mixed-signal` that cites one T1 item 1 (Design sources) attestation per
-partition, graded by the repository-pinned klt. It attests presence and freshness of the design
-inputs and nothing else. No tier is awarded, no spec row is graded, and nothing under `spec/`,
-`layout/toolchain.json` or any existing check changes.
+The repository's reproducible, hash-bound signoff evidence: a `klt signoff` block manifest of
+`kind: mixed-signal` that cites one T1 item 1 (Design sources) attestation per partition and one
+T1 item 2 (Layout) attestation for the analog stream, graded by the repository-pinned klt. Item 1
+attests presence and freshness of the design inputs; item 2 attests that the committed analog GDS
+is a readable stream whose bytes the generator reproduced at mint. Nothing else is attested. No
+tier is awarded, no spec row is graded, and nothing under `spec/`, `layout/toolchain.json` or any
+existing check changes.
 
 Verdict of record ([`tier-report.json`](tier-report.json), rendered from
-[`block-manifest.json`](block-manifest.json)): **`tier: none`, `T1: 2/22 items met`**, 20 items
+[`block-manifest.json`](block-manifest.json)): **`tier: none`, `T1: 3/22 items met`**, 19 items
 `unmet` / `no_evidence`, T2–T4 `tier_not_supported`.
 
 ## Files
 
 | File | Role |
 |---|---|
-| `block-manifest.json` | `klt signoff --manifest` input: `kind: mixed-signal`, the `partition_boundary`, and `evidence` for `1.analog` and `1.digital` only |
+| `block-manifest.json` | `klt signoff --manifest` input: `kind: mixed-signal`, the `partition_boundary`, and `evidence` for `1.analog`, `1.digital` and `2.analog` only |
 | `item1-analog.inventory.json` | T1 item 1 attestation inventory, analog partition |
 | `item1-digital.inventory.json` | T1 item 1 attestation inventory, digital partition (sources, synthesis request, synthesis record) |
 | `evidence/item1-analog.json`, `evidence/item1-digital.json` | `klt signoff --attest 1` envelopes, written by the pinned klt on a passing attestation |
+| `evidence/item2-analog.json` | `klt signoff --attest 2` envelope for the analog GDS, written by the pinned klt on a passing attestation |
 | `tier-report.json` | the machine-readable `klt signoff --manifest` result (`-o`, exit `3` is the below-T1 verdict of record) |
 | `check_analog_freshness.py` | the analog inventory's freshness check: regenerate the macro views and byte-compare the SPICE view |
 | `check_synth_record.py` | the digital inventory's freshness check: the synthesis record's input hash is the committed RTL's SHA-256 |
-| `run_signoff.sh` | the reproducer and drift gate, through the pinned klt |
-| `test_signoff_gate.py` | detection test: a removed source or altered derived artifact must fail the gate |
+| `run_signoff.sh` | the reproducer and drift gate, through the pinned klt; `--mint` also builds the stream in a scratch directory for item 2's regeneration hash |
+| `test_signoff_gate.py` | detection test: a removed source or stream, or an altered derived artifact or stream, must fail the gate |
 
 ## Verdict
 
 | T1 item | Analog partition | Digital partition | Uncited evidence that exists in the tree |
 |---|---|---|---|
 | 1 Design sources | **met** | **met** | cited: the two item-1 attestations |
-| 2 Layout | unmet `no_evidence` | unmet `no_evidence` | analog: `layout/build/current_adc_macro.gds`, deterministically generated. Digital: no routed GDS is committed (`flow/build/` is scratch) |
+| 2 Layout | **met** | unmet `no_evidence` | analog: cited, the item-2 stream attestation. Digital: no routed GDS is committed (`flow/build/` is scratch) |
 | 3 DRC clean | unmet `no_evidence` | unmet `no_evidence` | analog: `layout/reports/current_adc_macro.drc.json` and `.foundry_drc.json`. Digital: none on a routed controller |
 | 4 LVS clean | unmet `no_evidence` | unmet `no_evidence` | analog: `layout/reports/current_adc_macro.lvs.json`. Digital: none |
 | 5 Full corner verification vs a ratified spec | unmet `no_evidence` | unmet `no_evidence` | analog: the `sim/` bench records. Digital: `tb/` cocotb record; no gate-level STA (`sta` is null in `flow/reports/synth.json`) |
@@ -88,8 +91,9 @@ request names, and the request's source and output directory to agree with the r
 
 What item 1 does **not** attest, per partition:
 
-- **Analog.** Only the SPICE view is bound. The GDS, LEF, Liberty, Verilog and socket views the
-  same generator produces are not bound here (items 2 and 11).
+- **Analog.** Only the SPICE view is bound here. The GDS is bound by the item-2 attestation
+  below; the LEF, Liberty, Verilog and socket views the same generator produces are not bound
+  anywhere (item 11).
 - **Digital.** The gate-level netlist is not committed. It is bound only through the record's
   `netlist_sha256` (`9ebf8e4ec550a8cb0701c42f2dd74a3b9b1ba2bfba40be1eacee48266aa7f92a`) and
   `netlist_path`. `klt synthesize --check` (re-synthesis) was not run: it needs the PDK and
@@ -101,24 +105,77 @@ What item 1 does **not** attest, per partition:
 - **Both.** No `provenance.regeneration` claim is made (`regeneration: not claimed`), so
   `klt signoff` compares no regenerated hash of its own.
 
+## What item 2 attests
+
+**Analog partition** (`current_adc_macro`), one bound artifact: `layout/build/current_adc_macro.gds`,
+SHA-256 `c7b5199bd94098502a81e1a6684e611d9450be94d4396c53261d3cafd529b38a`, the value
+`layout/build/manifest.json` records as `gds_sha256`. The manifest pins that same hash on
+`2.analog`. The envelope was minted by `klt signoff --attest 2 --input
+layout/build/current_adc_macro.gds --generator "uv run --no-project --with klayout==0.30.14
+python -I layout/gen_current_adc.py" --regenerated-hash sha256:c7b5199b…`, with no inventory: a
+stream attestation needs none, so `inventory_schema_version` is `null` and the envelope carries
+no `description`.
+
+`klt signoff --attest 2` ran three checks on the committed stream (3/3 passed): `stream_readable`
+(the stream loads under KLayout 0.30.14), `top_cell_non_empty` (one top cell,
+`current_adc_macro`, with a non-empty bounding box) and `dbu_on_grid` (`dbu = 0.001`). It bound
+the stream's raw-byte hash and recorded a regeneration claim: the generator, and the hash a fresh
+run of it produced. The grader renders `2.analog` `met` with `input_verified: true` and echoes
+`regeneration: {generator, regenerated_hash, executed_by_klt: false}`.
+
+The regenerated hash is derived, not typed in. `run_signoff.sh --mint` runs the generator with
+`--out <scratch>`, hashes the GDS it writes, and passes that hash as `--regenerated-hash`. At this
+mint the fresh build was byte-identical to the committed stream. The generator is echoed, never
+run by klt; the claim rests on the mint having run it, which the mint output records.
+
+What the ordinary verify run rechecks, and what it does not:
+
+| Question | Verify (`run_signoff.sh`) | How |
+|---|---|---|
+| Does the stream still load, with a non-empty top cell and an on-grid dbu? | re-run | `--attest 2 --check` re-attests the three checks |
+| Does the committed envelope still reproduce? | re-run | `--attest 2 --check`: `status: match`, empty `drift[]` |
+| Do the stream's bytes still hash to the pinned `content_hash`? | re-run | `--manifest --check` re-hashes the bound artifact |
+| Does the recorded `regenerated_hash` equal that hash? | re-run | the grader compares the two; a difference is `stale_artifact` |
+| Does the generator still produce those bytes? | **not re-run** | the regeneration claim is re-checked *as recorded*: the flag-less `--check` reads it back out of the envelope, so it never contributes drift on its own. The generator last ran at `--mint` |
+
+So an edit to the generator or to its sources that leaves the committed GDS untouched keeps
+`2.analog` `met` until the next `--mint`, when the fresh build is compared and a difference stops
+the mint. Item 1 catches the source edit on its own row, not item 2; the detection test's item-1
+cases show `2.analog` staying `met` under them. The verify run prints the recorded hash beside
+that statement.
+
+The digital partition has no item-2 attestation: no routed GDS is committed (`flow/build/` is
+scratch), so `2.digital` stays `unmet` / `no_evidence`. Item 2 says nothing about whether the
+layout is DRC-clean, LVS-matched or extracted (items 3, 4 and 7).
+
 ## Detection test
 
 `python3 signoff/test_signoff_gate.py` clones the committed `HEAD` into a scratch directory,
-confirms the gate passes there, then applies six mutations, one at a time, and requires the
-gate to fail. Result on this record: `6/6 mutations detected`.
+confirms the gate passes there, then applies eight mutations, one at a time, and requires the
+gate to fail. Result on this record: `8/8 mutations detected`.
 
-| Mutation | `--attest --check` | `--manifest --check` (item 1 of that partition) | other partition | fresh `--attest 1` |
+| Mutation | `--attest --check` | `--manifest --check` (the mutated row) | every other cited row | fresh `--attest` |
 |---|---|---|---|---|
-| remove `design/vendor/comparator.spice` | exit 3, `drifted`, `fresh_status: fail` | `unmet` / `unverifiable_provenance` | `met` | exit 3 |
-| remove `rtl/current_adc_ctrl.sv` | exit 3, `drifted`, `fresh_status: fail` | `unmet` / `unverifiable_provenance` | `met` | exit 3 |
-| alter `design/current_adc_macro.spice` | exit 3, `drifted` | `unmet` / `stale_evidence` | `met` | exit 3 (regeneration mismatch) |
-| alter `rtl/current_adc_ctrl.sv` | exit 3, `drifted`, `fresh_status: fail` | `unmet` / `stale_evidence` | `met` | exit 3 (input hash mismatch) |
-| alter `layout/build/current_adc_macro.spice` | exit 3, `drifted` | `unmet` / `stale_evidence` | `met` | exit 3 (regeneration mismatch) |
-| alter `flow/reports/synth.json` | exit 3, `drifted` | `unmet` / `stale_evidence` | `met` | exit 0 (hash pin is the detector) |
+| remove `design/vendor/comparator.spice` | exit 3, `drifted`, `fresh_status: fail` | `1.analog` `unmet` / `unverifiable_provenance` | `met` | exit 3 |
+| remove `rtl/current_adc_ctrl.sv` | exit 3, `drifted`, `fresh_status: fail` | `1.digital` `unmet` / `unverifiable_provenance` | `met` | exit 3 |
+| alter `design/current_adc_macro.spice` | exit 3, `drifted` | `1.analog` `unmet` / `stale_evidence` | `met` | exit 3 (regeneration mismatch) |
+| alter `rtl/current_adc_ctrl.sv` | exit 3, `drifted`, `fresh_status: fail` | `1.digital` `unmet` / `stale_evidence` | `met` | exit 3 (input hash mismatch) |
+| alter `layout/build/current_adc_macro.spice` | exit 3, `drifted` | `1.analog` `unmet` / `stale_evidence` | `met` | exit 3 (regeneration mismatch) |
+| alter `flow/reports/synth.json` | exit 3, `drifted` | `1.digital` `unmet` / `stale_evidence` | `met` | exit 0 (hash pin is the detector) |
+| alter `layout/build/current_adc_macro.gds` (append bytes) | exit 3, `drifted` | `2.analog` `unmet` / `stale_evidence` | `met` | exit 0 (the stream still loads; the hash pin is the detector) |
+| remove `layout/build/current_adc_macro.gds` | exit 1, refused: `stream not found` | `2.analog` `unmet` / `unverifiable_provenance` | `met` | exit 1, refused: `stream not found` |
+
+"Every other cited row" is the two item-1 rows and `2.analog` less the mutated one: a mutation
+on one row leaves the others `met`, which is the rows being tracked separately. `2.digital`
+reads `unmet` / `no_evidence` under every mutation. For every mutation `signoff/run_signoff.sh`
+itself exits non-zero.
 
 A content-only edit reports `fresh_status: pass` under `--attest --check` when the re-attested
-checks themselves still pass; the status is still `drifted`, exit `3`, because a member's
-recorded hash moved. The test also checks that no run rewrote a committed record.
+checks themselves still pass; the status is still `drifted`, exit `3`, because a bound file's
+recorded hash moved. The appended-bytes stream edit is that case for item 2. A stream corrupted
+past reading fails the three checks outright (a fresh `--attest 2` exits `3`, `fresh_status:
+fail`, the row still `stale_evidence`); a removed stream is refused before any check runs. The
+test also checks that no run rewrote a committed record.
 
 ## Reproduce
 
@@ -126,7 +183,7 @@ From a clean checkout, with `uv` on `PATH` (the pinned klt is fetched into `uv`'
 first run builds it):
 
 ```bash
-signoff/run_signoff.sh            # verify: re-attest both inventories and re-grade the manifest (exit 0 = no drift)
+signoff/run_signoff.sh            # verify: re-attest both inventories, re-check the item-2 stream attestation, re-grade the manifest (exit 0 = no drift)
 python3 signoff/test_signoff_gate.py   # the detection test above
 signoff/run_signoff.sh --mint     # regenerate the records after a design-input change
 ```
@@ -139,13 +196,29 @@ passes, `signoff` is among the build's commands, and its `git_commit` is the pin
 ```bash
 klt signoff --attest 1 --inventory signoff/item1-analog.inventory.json  --check signoff/evidence/item1-analog.json
 klt signoff --attest 1 --inventory signoff/item1-digital.inventory.json --check signoff/evidence/item1-digital.json
+klt signoff --attest 2 --input layout/build/current_adc_macro.gds --check signoff/evidence/item2-analog.json
 klt signoff --manifest signoff/block-manifest.json --check signoff/tier-report.json
 ```
 
-`--mint` runs the two attestations with `-o`, then `--manifest ... --repin`, then
-`--manifest ... -o signoff/tier-report.json`. It is the repository owner's action after a
-design-input change; the commit that carries it states the old and new `content_hash` pins.
-Re-minting an unchanged tree rewrites nothing.
+The item-2 `--check` carries no `--generator` / `--regenerated-hash` / `--hash-kind`: flag-less,
+it re-checks the committed claim as recorded, so the verify run keeps no second copy of the hash
+in sync with the envelope. Passing the flags instead would cross-check them against the committed
+claim and report a difference as drift.
+
+`--mint` runs the two item-1 attestations with `-o`; builds the stream afresh in a scratch
+directory with `uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py
+--out <scratch>`, and runs the item-2 attestation with `--generator` and that build's hash as
+`--regenerated-hash`; then `--manifest ... --repin`, then `--manifest ... -o
+signoff/tier-report.json`. It is the repository owner's action after a design-input change and
+needs `uv` and the `klayout` package for the build; the commit that carries it states the old and
+new `content_hash` pins. Re-minting an unchanged tree rewrites nothing.
+
+The mint is fail-closed for item 2, as it is for item 1: if the fresh build does not reproduce
+the committed stream byte-for-byte, it names both hashes on stderr and exits non-zero before
+writing the item-2 envelope, so no committed record ever carries a `regenerated_hash` the mint
+did not see reproduce. That is the same gate item 1's freshness check applies to the SPICE view.
+`--repin` updates an existing pin and never adds one: a new evidence entry is added to the
+manifest by hand with the `content_hash` the attestation's `manifest_entry` reports.
 
 The records were minted by klt `0.9.3.dev6665+g7ccd86879437`
 (`git_commit 7ccd868794371c038f08a74a40a7c06de809e774`, `grading_ruleset_id
@@ -159,14 +232,15 @@ a different grading ruleset is a different yardstick, and `--require-grading-rul
 Each is a gap in this baseline, named with what would close it. None is a failure of a check
 that ran; no check that ran failed.
 
-1. **Items 2–11 are uncited.** The analog DRC, LVS and bench records and the digital cocotb
-   record exist in the tree but are not cited, because each carries a limit that a citation
-   would have to disclose rather than hide: DRC with 210 deck rules unmodelled and two
-   tap-distance rules approximated, `pdk: null` and an unreleased deck; LVS matched on topology,
-   W/L and resistor R/L/W but not on MIM capacitance or diffusion areas; benches on the
-   schematic only, at nominal devices, with ngspice's default tolerances and no Monte Carlo
-   (DR-0006 §2.1, §2.3, §5). Citing them is the next item to take up, one item per change, with the
-   disclosure each needs.
+1. **Items 3–11 are uncited, and item 2 is cited for the analog partition only.** The analog
+   DRC, LVS and bench records and the digital cocotb record exist in the tree but are not cited,
+   because each carries a limit that a citation would have to disclose rather than hide: DRC
+   with 210 deck rules unmodelled and two tap-distance rules approximated, `pdk: null` and an
+   unreleased deck; LVS matched on topology, W/L and resistor R/L/W but not on MIM capacitance or
+   diffusion areas; benches on the schematic only, at nominal devices, with ngspice's default
+   tolerances and no Monte Carlo (DR-0006 §2.1, §2.3, §5). Citing them is the next item to take
+   up, one item per change, with the disclosure each needs. The digital layout row waits on a
+   committed routed GDS.
 2. **No `klt synthesize --check` on the digital record.** The committed synthesis record is bound
    by hash and by its input hash against the RTL, not re-derived. Closing this takes a re-run
    under the pinned klt with the PDK present, and a decision on which klt build the record is
@@ -182,12 +256,20 @@ that ran; no check that ran failed.
 6. **Items 6, 7 and 8 have no artifact at all** (no Monte Carlo, no extraction, no
    characterization report), and **item 11** has one of the three reads `flow/README.md` gates a
    digital power claim on.
+7. **Item 2's regeneration is re-run at mint only.** The verify gate re-checks the claim as
+   recorded and does not build the stream, and the item-2 envelope binds the GDS alone, not the
+   generator or its sources. Closing that takes either a `checks` entry in an item-2 inventory
+   that rebuilds and byte-compares under klt (the shape item 1's freshness check has, with the
+   same `klayout`-version match it needs), or an `inputs` list binding the generator and sources
+   so an edit turns the row `stale_evidence` before the next mint; the latter moves the manifest
+   pin to a set digest.
 
 ## Draft-spec measurements and validated claims
 
 **Validated by this baseline:** nothing about the block's behaviour. Item 1 attests that the
 design inputs of each partition are committed and consistent with their derived artifacts at
-the hashes above. It is a baseline for later evidence, not a measurement.
+the hashes above; item 2, that the committed analog GDS is a readable stream whose bytes the
+generator reproduced at mint. It is a baseline for later evidence, not a measurement.
 
 **Draft-spec measurements, not validated claims:** every simulated figure in the tree stays as
 [`DR-0006`](../spec/decision-records/DR-0006-recorded-evidence-and-status.md) records it against
