@@ -19,7 +19,11 @@ the clone and runs four checks through the pinned klt:
   the mutation breaks a presence or freshness check, 1 when the stream it attests is gone, and 0
   when it only changes bytes the checks do not read -- there the committed content-hash pin is
   what detects the change, which the first two checks show;
-- `signoff/run_signoff.sh`: the gate itself must exit non-zero.
+- `signoff/run_signoff.sh`: the gate itself must exit non-zero. The analog LVS report (item 4)
+  binds the stream and the item-1 SPICE view. For the three mutations that move one of them (the
+  SPICE header edit and both stream cases), the ordinary gate must identify the LVS drift at
+  `klt lvs --check`, by exit and finding, even though the manifest grader still credits analog
+  item 4.
 
 Each case names the one result it expects from the two attestation calls (`check_exit`,
 `fresh_exit`), and only that result passes: a refusal counts for the case that removed the
@@ -58,7 +62,8 @@ KLT = ["uvx", "--from", json.loads((ROOT / "layout" / "toolchain.json").read_tex
 MANIFEST = "signoff/block-manifest.json"
 REPORT = "signoff/tier-report.json"
 STREAM = "layout/build/current_adc_macro.gds"
-CITED = {(1, "analog"), (1, "digital"), (2, "analog")}
+LVS_REFERENCE = "layout/build/current_adc_macro.spice"
+CITED = {(1, "analog"), (1, "digital"), (2, "analog"), (4, "analog")}
 MISSING = "stream not found"
 GENERATOR = "layout/gen_current_adc.py"
 VSS_LABEL = 'p.label("VSS", 4_200, 98_000, L_M4_LBL)'
@@ -74,6 +79,7 @@ class Case(NamedTuple):
     replacement: str | bytes | None
     check_exit: int
     fresh_exit: int
+    lvs_check: tuple[int, str] | None = None  # where the mutation moves an LVS input: the gate's exit and its `klt lvs --check` finding
 
 
 class MintCase(NamedTuple):
@@ -100,10 +106,10 @@ CASES = [
     Case("remove source", 1, "digital", "rtl/current_adc_ctrl.sv", None, 3, 3),
     Case("alter source", 1, "analog", "design/current_adc_macro.spice", "* altered by test_signoff_gate\n", 3, 3),
     Case("alter source", 1, "digital", "rtl/current_adc_ctrl.sv", "// altered by test_signoff_gate\n", 3, 3),
-    Case("alter derived", 1, "analog", "layout/build/current_adc_macro.spice", "* altered by test_signoff_gate\n", 3, 3),
+    Case("alter reference header", 1, "analog", LVS_REFERENCE, "* altered by test_signoff_gate\n", 3, 3, (3, "[DRIFTED] environment.reference_sha256")),
     Case("alter derived", 1, "digital", "flow/reports/synth.json", '"instance_count": 220', 3, 0),
-    Case("alter stream", 2, "analog", STREAM, b"\n* altered by test_signoff_gate\n", 3, 0),
-    Case("remove stream", 2, "analog", STREAM, None, 1, 1),
+    Case("alter stream", 2, "analog", STREAM, b"\n* altered by test_signoff_gate\n", 3, 0, (3, "[DRIFTED] environment.layout_sha256")),
+    Case("remove stream", 2, "analog", STREAM, None, 1, 1, (4, "[UNVERIFIABLE] environment.layout_sha256")),
 ]
 
 
@@ -177,6 +183,8 @@ def apply(clone: Path, path: str, replacement: str | bytes | None) -> None:
         target.write_text(target.read_text().replace('"instance_count": 221', replacement, 1))
     elif isinstance(replacement, bytes):
         target.write_bytes(target.read_bytes() + replacement)
+    elif path == LVS_REFERENCE:
+        target.write_text(replacement + target.read_text())
     else:
         target.write_text(target.read_text() + replacement)
 
@@ -265,7 +273,8 @@ def main() -> int:
             attest_rc, attest, attest_err = klt(clone, *args, "--check", envelope)
             report_rc, report, _ = klt(clone, "--manifest", MANIFEST, "--check", REPORT)
             fresh_rc, fresh, fresh_err = klt(clone, *args)
-            gate_rc = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False).returncode
+            gate_run = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False)
+            gate_rc = gate_run.returncode
             untouched = subprocess.run(
                 ["git", "-C", str(clone), "status", "--porcelain", "--", "signoff/evidence", REPORT],
                 capture_output=True,
@@ -290,11 +299,16 @@ def main() -> int:
                 ("gate fails", gate_rc != 0),
                 ("records untouched", untouched == ""),
             ]
+            print(f"\n{case.label}: {case.path}")
+            if case.lvs_check is not None:
+                lvs_exit, finding = case.lvs_check
+                print(gate_run.stdout + gate_run.stderr)
+                expectations.append(("manifest still credits analog LVS", rows.get((4, "analog")) == ("met", None)))
+                expectations.append((f"gate detects LVS drift: exit {lvs_exit}, {finding}", gate_rc == lvs_exit and finding in gate_run.stdout))
             ok = all(passed for _, passed in expectations)
             detected += ok
-            print(f"\n{case.label}: {case.path}")
             print(f"  attest --check : exit {attest_rc} (expected {case.check_exit}) status={status_of(attest, attest_err)} fresh_status={(attest or {}).get('fresh_status')}")
-            print(f"  manifest --check: exit {report_rc} status={(report or {}).get('status')} item1[analog]={rows.get((1, 'analog'))} item1[digital]={rows.get((1, 'digital'))} item2[analog]={rows.get((2, 'analog'))} item2[digital]={rows.get((2, 'digital'))}")
+            print(f"  manifest --check: exit {report_rc} status={(report or {}).get('status')} item1[analog]={rows.get((1, 'analog'))} item1[digital]={rows.get((1, 'digital'))} item2[analog]={rows.get((2, 'analog'))} item2[digital]={rows.get((2, 'digital'))} item4[analog]={rows.get((4, 'analog'))}")
             print(f"  fresh attest   : exit {fresh_rc} (expected {case.fresh_exit}) status={status_of(fresh, fresh_err)}")
             print(f"  gate           : exit {gate_rc}")
             for name, passed in expectations:

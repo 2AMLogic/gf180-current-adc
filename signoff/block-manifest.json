@@ -17,6 +17,10 @@
     "2.analog": {
       "file": "signoff/evidence/item2-analog.json",
       "content_hash": "sha256:c7b5199bd94098502a81e1a6684e611d9450be94d4396c53261d3cafd529b38a"
+    },
+    "4.analog": {
+      "file": "signoff/evidence/item4-analog.lvs.json",
+      "content_hash": "sha256:c7b5199bd94098502a81e1a6684e611d9450be94d4396c53261d3cafd529b38a"
     }
   }
 }
