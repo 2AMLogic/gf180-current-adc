@@ -21,10 +21,10 @@ Verdict of record ([`tier-report.json`](tier-report.json), rendered from
 | `evidence/item2-analog.json` | `klt signoff --attest 2` envelope for the analog GDS, written by the pinned klt on a passing attestation |
 | `evidence/item4-analog.lvs.json` | Analog LVS comparison against the item 1 SPICE view |
 | `tier-report.json` | the machine-readable `klt signoff --manifest` result (`-o`, exit `3` is the below-T1 verdict of record) |
-| `check_analog_freshness.py` | the analog inventory's freshness check: regenerate the macro views and byte-compare the SPICE view |
+| `check_analog_freshness.py` | the analog inventory's freshness check: render the SPICE view with the standard library and byte-compare it with the committed one |
 | `check_synth_record.py` | the digital inventory's freshness check: the synthesis record's input hash is the committed RTL's SHA-256 |
 | `run_signoff.sh` | the reproducer and drift gate, through the pinned klt; `--mint` also builds the stream in a scratch directory for item 2's regeneration hash |
-| `test_signoff_gate.py` | detection test: a removed source or stream, or an altered derived artifact or stream, must fail the gate; a refused `--mint` must leave every file under `signoff/` unchanged |
+| `test_signoff_gate.py` | detection test: a removed source or stream, or an altered derived artifact or stream, must fail the gate; the freshness script must pass alone and reject a stale view; a refused `--mint` must leave every file under `signoff/` unchanged |
 
 ## Verdict
 
@@ -54,23 +54,27 @@ re-hashed at grading (`input_verified: true`); a member that moved turns that pa
 `unmet` / `stale_evidence`, and a member that vanished turns it `unmet` /
 `unverifiable_provenance`.
 
-**Analog partition** (`current_adc_macro`): 5 checks, set digest
-`sha256:baae078066a77408c9e8c5bebc94c88500fe0657076297ce95c98685a7df2b33`.
+**Analog partition** (`current_adc_macro`): 6 checks, set digest
+`sha256:caa7f4bda6c096cc211b772485da30cf83fe32bf7affb2c3e1d7902f9add8859`.
 
 | Member | Role | SHA-256 |
 |---|---|---|
 | `design/current_adc_macro.spice` | source | `97a3fe38f9bb3128a9101ed12433516238acbb204c66cbaab115b3b7a2efae69` |
 | `design/vendor/comparator.spice` | source | `0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a` |
-| `layout/gen_current_adc.py` | source (the generator) | `9925494eeb0b70fdc7dc7b831eae26e340e9cc562c09d316c1b4f89833058c7f` |
+| `layout/gen_current_adc.py` | source (the generator) | `53ae230b2cc4c2299fde223b431a02886e27aafe98a3db2bf084d42e27bb5f96` |
+| `layout/spice_export.py` | source (the SPICE renderer the generator and the freshness check share) | `8c2ca5e43dffa2110f47b45dc24e754b5f4b4380c2c61add7ff312095d2c2ac3` |
 | `layout/build/current_adc_macro.spice` | derived | `fdc9559f45ad50e85e7e65faf22b0f951aa355a96e37a0e6df988623c22a9867` |
-| `signoff/item1-analog.inventory.json` | the inventory | `a4b653a1d15e042a0f30980d775ff214acf92468efc0eeffd5c71c39d1cb7cab` |
+| `signoff/item1-analog.inventory.json` | the inventory | `b5394f45fb29642f76e7f76d551a6b6dcb9e376025ac32f0cc87a0fb9532d974` |
 
-Freshness: `check_analog_freshness.py` regenerates the macro views from the committed sources
-with `layout/gen_current_adc.py` and byte-compares the SPICE view with the committed one. The
-generator is deterministic, so a source edit without regeneration, or an edit to the committed
-view, fails the attestation. It is declared `local_only`: it ran at mint (exit 0) and is carried,
-not re-run, under `--attest --check` on a runner without `uv` and the `klayout` package, where
-the gate lists it as a skipped check; every hash is still re-verified there.
+Freshness: `check_analog_freshness.py` renders the SPICE view from the committed sources with
+`layout/spice_export.py`, the one renderer `layout/gen_current_adc.py` also calls to write that
+view among the macro's, and byte-compares its output with the committed view. The renderer is
+deterministic, so a source edit without regeneration, or an edit to the committed view, fails the
+attestation. The renderer imports only the standard library, so the check runs under
+`--attest --check` on any host with `python3`, as `python3 -I signoff/check_analog_freshness.py`:
+nothing in it is carried from the mint, and no check is skipped. It used to build the whole
+macro into a scratch directory to read one file back, which needed `uv` and the `klayout` package
+and made the check `local_only`.
 
 **Digital partition** (`current_adc_ctrl`): 4 checks, set digest
 `sha256:b40d2772fa2ede9de3dec3b180ba4350febe18fd9f70133221b771e8cff7b731`.
@@ -92,7 +96,9 @@ What item 1 does **not** attest, per partition:
 
 - **Analog.** Only the SPICE view is bound here. The GDS is bound by the item-2 attestation
   below; the LEF, Liberty, Verilog and socket views the same generator produces are not bound
-  anywhere (item 11).
+  anywhere (item 11). Of the vendored comparator, freshness covers what the view inlines, its
+  three `.subckt` bodies: an edit elsewhere in that file, to its header comments, renders the
+  same view and is caught by the source hash pin, not by the freshness check.
 - **Digital.** The gate-level netlist is not committed. It is bound only through the record's
   `netlist_sha256` (`9ebf8e4ec550a8cb0701c42f2dd74a3b9b1ba2bfba40be1eacee48266aa7f92a`) and
   `netlist_path`. `klt synthesize --check` (re-synthesis) was not run: it needs the PDK and
@@ -179,13 +185,21 @@ foundry-runset LVS comparison.
 confirms the gate passes there, then applies eight mutations, one at a time, and requires the
 gate to fail. Result on this record: `8/8 mutations detected`.
 
+The clean gate run must show the analog item-1 check running rather than carried: the gate
+prints `skipped: 0` for `item1-analog`, where a `local_only` check is listed as skipped. The test
+then runs the freshness script in the clone exactly as the inventory names it, `python3 -I
+signoff/check_analog_freshness.py`, with neither klt, `uv` nor the `klayout` package: exit 0 on
+the committed tree, and exit 1, naming the view, after an edit to
+`design/current_adc_macro.spice`, to a `.subckt` body of `design/vendor/comparator.spice`, or to
+the committed view. Result on this record: `4/4 freshness script expectations met`.
+
 | Mutation | `--attest --check` | `--manifest --check` (the mutated row) | every other cited row | fresh `--attest` |
 |---|---|---|---|---|
 | remove `design/vendor/comparator.spice` | exit 3, `drifted`, `fresh_status: fail` | `1.analog` `unmet` / `unverifiable_provenance` | `met` | exit 3 |
 | remove `rtl/current_adc_ctrl.sv` | exit 3, `drifted`, `fresh_status: fail` | `1.digital` `unmet` / `unverifiable_provenance` | `met` | exit 3 |
-| alter `design/current_adc_macro.spice` | exit 3, `drifted` | `1.analog` `unmet` / `stale_evidence` | `met` | exit 3 (regeneration mismatch) |
+| alter `design/current_adc_macro.spice` | exit 3, `drifted`, `fresh_status: fail` | `1.analog` `unmet` / `stale_evidence` | `met` | exit 3 (regeneration mismatch) |
 | alter `rtl/current_adc_ctrl.sv` | exit 3, `drifted`, `fresh_status: fail` | `1.digital` `unmet` / `stale_evidence` | `met` | exit 3 (input hash mismatch) |
-| prepend a comment to `layout/build/current_adc_macro.spice` | exit 3, `drifted` | `1.analog` `unmet` / `stale_evidence` | `met` | exit 3 (regeneration mismatch) |
+| prepend a comment to `layout/build/current_adc_macro.spice` | exit 3, `drifted`, `fresh_status: fail` | `1.analog` `unmet` / `stale_evidence` | `met` | exit 3 (regeneration mismatch) |
 | alter `flow/reports/synth.json` | exit 3, `drifted` | `1.digital` `unmet` / `stale_evidence` | `met` | exit 0 (hash pin is the detector) |
 | alter `layout/build/current_adc_macro.gds` (append bytes) | exit 3, `drifted` | `2.analog` `unmet` / `stale_evidence` | `met` | exit 0 (the stream still loads; the hash pin is the detector) |
 | remove `layout/build/current_adc_macro.gds` | exit 1, refused: `stream not found` | `2.analog` `unmet` / `unverifiable_provenance` | `met` | exit 1, refused: `stream not found` |
@@ -219,7 +233,10 @@ exit 1.
 
 A content-only edit reports `fresh_status: pass` under `--attest --check` when the re-attested
 checks themselves still pass; the status is still `drifted`, exit `3`, because a bound file's
-recorded hash moved. The appended-bytes stream edit is that case for item 2. A stream corrupted
+recorded hash moved. The appended-bytes stream edit is that case for item 2, and the digital
+record edit that case for item 1: neither moves an input a re-run check reads. Both analog edits
+do move one, so the re-run freshness check fails them under `--check` as well as on a fresh
+attestation. A stream corrupted
 past reading fails the three checks outright (a fresh `--attest 2` exits `3`, `fresh_status:
 fail`, the row still `stale_evidence`); a removed stream is refused before any check runs. The
 test also checks that no run rewrote a committed record.
@@ -325,18 +342,15 @@ that ran; no check that ran failed.
    by hash and by its input hash against the RTL, not re-derived. Closing this takes a re-run
    under the pinned klt with the PDK present, and a decision on which klt build the record is
    minted under.
-3. **The analog regeneration check is `local_only`.** Under `--attest --check` it is carried from
-   the committed envelope on a runner without `uv` and `klayout`; run a plain `--attest 1` on a
-   host that has them to re-verify it, as `--mint` does.
-4. **No CI runs the gate.** The repository has no workflow; `run_signoff.sh` and the test are run
+3. **No CI runs the gate.** The repository has no workflow; `run_signoff.sh` and the test are run
    by hand. Item 10 (repo hygiene) has no inventory until there is a CI run to attest.
-5. **Item 9 pins.** No testbench inventory exists. The analog benches' `klt sim --check` verdict
+4. **Item 9 pins.** No testbench inventory exists. The analog benches' `klt sim --check` verdict
    is `indeterminate` because the PDK include is resolved on the executing host (DR-0006 §5);
    an item 9 attestation would carry that.
-6. **Items 6, 7 and 8 have no artifact at all** (no Monte Carlo, no extraction, no
+5. **Items 6, 7 and 8 have no artifact at all** (no Monte Carlo, no extraction, no
    characterization report), and **item 11** has one of the three reads `flow/README.md` gates a
    digital power claim on.
-7. **Item 2's regeneration is re-run at mint only.** The verify gate re-checks the claim as
+6. **Item 2's regeneration is re-run at mint only.** The verify gate re-checks the claim as
    recorded and does not build the stream, and the item-2 envelope binds the GDS alone, not the
    generator or its sources. Closing that takes either a `checks` entry in an item-2 inventory
    that rebuilds and byte-compares under klt (the shape item 1's freshness check has, with the
