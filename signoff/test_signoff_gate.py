@@ -57,10 +57,10 @@ The same comment staged with `git add` is a mint that must be installed: the re-
 1's analog pin, the mint exits 0, and the manifest, the analog envelope and the tier report are
 replaced under `signoff/` with every cited row still `met`.
 
-Last, a mint whose re-pin result cannot be parsed: a stand-in `uvx` ahead on `PATH` answers the
-re-pin call with prose and a 0 exit, and passes every other call to the real one. The mint must
-pass the build comparison, then exit 1 naming the unreadable result, without the `records
-regenerated` line, and every file under `signoff/` must keep its bytes.
+Last, with the generator comment in place, a stand-in `uvx` answers the re-pin call with
+prose or malformed JSON and a 0 exit. The mint must pass the build comparison, then exit 1
+naming the unreadable result, omit the `records regenerated` line, and preserve every file
+under `signoff/`.
 
 Exit 0 only when every case meets every expectation.
 """
@@ -357,42 +357,59 @@ def mint_installs(clone: Path, gate: str) -> bool:
     return all(passed for _, passed in expectations)
 
 
-def repin_unreadable(clone: Path, gate: str, scratch: Path) -> bool:
-    """A stand-in `uvx` ahead on PATH answers the mint's `--repin` call with prose and a 0 exit; every other call reaches the real one."""
-    print(f"\nrefused mint, the re-pin result cannot be read: a stand-in uvx answers the re-pin call with {UNREADABLE_RESULT!r}")
+def check_unreadable_repins(clone: Path, gate: str, scratch: Path) -> bool:
+    """Replace only the re-pin call's output and require the mint to refuse each result."""
     stand_in = scratch / "stand-in"
     stand_in.mkdir(exist_ok=True)
+    response_path = stand_in / "response"
     uvx = stand_in / "uvx"
     uvx.write_text(
         f"""#!/bin/sh
 case " $* " in
-  *" --repin "*) echo "{UNREADABLE_RESULT}"; exit 0 ;;
+  *" --repin "*) exec cat "$REPIN_TEST_REPORT" ;;
 esac
 exec "{shutil.which("uvx")}" "$@"
 """
     )
     uvx.chmod(0o755)
-    env = {**os.environ, "PATH": f"{stand_in}{os.pathsep}{os.environ['PATH']}"}
+    env = {
+        **os.environ,
+        "PATH": f"{stand_in}{os.pathsep}{os.environ['PATH']}",
+        "REPIN_TEST_REPORT": str(response_path),
+    }
+    report = {"manifest": MANIFEST, "changed": [], "changed_count": 0, "skipped": [], "skipped_count": 0}
+    malformed_fields = {
+        "changed is an object": {"changed": {}},
+        "changed is a string": {"changed": ""},
+        "skipped is an object": {"skipped": {}},
+        "skipped is a string": {"skipped": ""},
+        "changed count disagrees": {"changed_count": 1},
+        "skipped count disagrees": {"skipped_count": 1},
+        "changed count is a float": {"changed_count": 0.0},
+        "skipped count is a boolean": {"skipped_count": False},
+    }
+    responses = {"prose": UNREADABLE_RESULT}
+    responses.update({label: json.dumps(report | fields) for label, fields in malformed_fields.items()})
 
-    before = signoff_bytes(clone)
-    mint = subprocess.run([gate, "--mint"], cwd=clone, capture_output=True, text=True, check=False, env=env)
-    after = signoff_bytes(clone)
-
-    changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
-    expectations = [
-        (
-            "mint refused at the repin step",
-            mint.returncode == 1 and UNREADABLE_REPIN in mint.stderr and RECORDS_REGENERATED not in mint.stdout + mint.stderr,
-        ),
-        ("the build comparison passed first", f"{REPRODUCED} ({sha256_of(clone / STREAM)})" in mint.stdout),
-        ("every signoff file keeps its bytes", len(before) > 0 and not changed),
-    ]
-    print(f"  mint           : exit {mint.returncode} (expected 1)")
-    print(f"  re-pin         : {UNREADABLE_REPIN if UNREADABLE_REPIN in mint.stderr else 'no unreadable-result refusal named'}")
-    print(f"  signoff/       : {len(before)} files before, {len(after)} after, changed: {', '.join(changed) or 'none'}")
-    for name, passed in expectations:
-        print(f"  {'PASS' if passed else 'FAIL'} {name}")
-    return all(passed for _, passed in expectations)
+    results = []
+    reproduced = f"{REPRODUCED} ({sha256_of(clone / STREAM)})"
+    for label, response in responses.items():
+        response_path.write_text(response + "\n")
+        edit(clone, GENERATOR, None, "# altered by test_signoff_gate\n")
+        before = signoff_bytes(clone)
+        mint = subprocess.run([gate, "--mint"], cwd=clone, capture_output=True, text=True, check=False, env=env)
+        after = signoff_bytes(clone)
+        changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
+        print(f"\nrefused mint, unreadable re-pin result ({label}): exit {mint.returncode} (expected 1)")
+        print(f"  signoff/       : {len(before)} files before, {len(after)} after, changed: {', '.join(changed) or 'none'}")
+        results.append(report_verdict([
+            ("mint refuses the unreadable re-pin report", mint.returncode == 1 and UNREADABLE_REPIN in mint.stderr),
+            ("no records regenerated line", RECORDS_REGENERATED not in mint.stdout + mint.stderr),
+            ("the build comparison passed first", reproduced in mint.stdout),
+            ("every signoff file keeps its bytes", len(before) > 0 and not changed),
+        ]))
+        restore(clone)
+    return all(results)
 
 
 def gate_checks(stdout: str) -> dict[str, dict]:
@@ -572,13 +589,13 @@ def main() -> int:
         detected += check_deck_drift(clone, gate, drc_report)
         contained = sum(mint_refused(clone, gate, case) for case in MINT_CASES)
         installed = mint_installs(clone, gate)
-        unreadable = repin_unreadable(clone, gate, Path(scratch))
+        unreadable = check_unreadable_repins(clone, gate, Path(scratch))
 
     total = len(CASES) + len(COVERAGE_CASES) + 1
     print(f"\n{detected}/{total} mutations detected")
     print(f"{contained}/{len(MINT_CASES)} refused mints left signoff/ unchanged")
     print(f"staged mint installed the records: {'yes' if installed else 'NO'}")
-    print(f"unreadable re-pin result refused the mint: {'yes' if unreadable else 'NO'}")
+    print(f"unreadable re-pin results refused the mint: {'yes' if unreadable else 'NO'}")
     return 0 if detected == total and contained == len(MINT_CASES) and installed and unreadable else 1
 
 

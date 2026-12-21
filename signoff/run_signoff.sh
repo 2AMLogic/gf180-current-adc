@@ -162,6 +162,14 @@ def entry(record):
 try:
     with open(sys.argv[1], encoding="utf-8") as handle:
         result = json.load(handle)
+    for field in ("changed", "skipped"):
+        records = result[field]
+        if not isinstance(records, list):
+            raise ValueError(f"{field} must be an array")
+        count_field = f"{field}_count"
+        count = result[count_field]
+        if type(count) is not int or count != len(records):
+            raise ValueError(f"{count_field} must be an integer equal to the length of {field}")
     re_pinned = [f"re-pinned item {entry(r)}: {r['old_content_hash']} -> {r['new_content_hash']}" for r in result["changed"]]
     skipped = [f"skipped item {entry(r)}: {r['reason']}" for r in result["skipped"]]
     summary = f"{result['manifest']}: {len(re_pinned)} re-pinned, 0 skipped ({'rewritten' if re_pinned else 'not rewritten'})"

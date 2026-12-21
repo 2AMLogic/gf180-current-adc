@@ -396,12 +396,12 @@ the files under `signoff/` immediately before and after each refused mint.
 | stream not reproduced | the VSS pin label in `layout/gen_current_adc.py` moved 5 nm | exit 1 at the build comparison, naming the fresh and the committed hash | all 13 files unchanged |
 | attestation fails | a comment appended to `layout/gen_current_adc.py`; `rtl/current_adc_ctrl.sv` altered | pass the build comparison, then exit 3 at the digital attestation | all 13 files unchanged |
 | re-pin skips an entry | a comment appended to `layout/gen_current_adc.py`, which is then removed from the git index (`git rm --cached`) | pass the build comparison and the attestations, then exit 1 at the re-pin, naming `1.analog` and `input_not_verified`, without the `records regenerated` line | all 13 files unchanged |
-| re-pin result unreadable | no edit; a stand-in `uvx` ahead on `PATH` answers the re-pin call with prose and exit 0 | pass the build comparison, then exit 1 at the re-pin, naming the unreadable result | all 13 files unchanged |
+| re-pin result unreadable | a comment appended to the generator; a stand-in `uvx` answers the re-pin with prose, invalid array types, or invalid counts and exits 0 | pass the build comparison, then exit 1 at the re-pin, naming the unreadable result and omitting the `records regenerated` line | all 13 files unchanged |
 | grading refuses the manifest | a comment appended to the generator and the manifest kind changed to `mixed_signal` | re-pin the new analog item 1 digest, then exit 1 with the grader's invalid-kind error | all 13 files unchanged, including the manifest as edited |
 
-In every case but the unreadable one the generator edit changes the analog item 1 digest while
-its SPICE view still reproduces. The test checks that digest before minting so an early write
-is observable. At `8e8532a` the first two refusals changed `signoff/evidence/item1-analog.json`.
+The generator edit in each case changes the analog item 1 digest while its SPICE view still
+reproduces. The tests with the unmodified tool check that digest before minting so an early
+write is observable. At `8e8532a` the first two refusals changed `signoff/evidence/item1-analog.json`.
 At `d9372f0` the grading refusal changed both that envelope and its manifest pin while
 retaining the previous tier report. At `43d4639` the skipped re-pin was not a refusal: the mint
 exited 0, installed that envelope and a tier report with `1.analog` `unmet` /
@@ -493,8 +493,8 @@ write their envelopes to scratch. Item 2 records `--generator` and the fresh bui
 `--regenerated-hash`.
 
 The mint re-pins a scratch copy of the manifest against those envelopes and renders the tier
-report there. It reads the re-pin's result first: `klt signoff --repin` exits 0 when it skips a
-pin it cannot re-verify, so a skipped entry, or a result that cannot be read, stops the mint
+report there. The mint requires JSON arrays for `changed` and `skipped` and integer counts
+that match their lengths. A skipped entry or an unreadable or malformed result stops the mint
 with exit 1 before the grader runs. The grader reads the design inputs from the working
 checkout. Once it produces a report (exit 0 or the below-T1 verdict, exit 3), the mint installs
 the three envelopes, manifest and report under `signoff/`. A refusal at attestation, re-pinning
