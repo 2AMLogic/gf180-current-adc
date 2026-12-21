@@ -11,7 +11,8 @@
 #                                   Item 2's regeneration hash is the generator's own output, built
 #                                   fresh in a scratch directory on this host. The three envelopes,
 #                                   re-pinned manifest and tier report are installed only after
-#                                   the stream comparison, attestations and grading succeed.
+#                                   the stream comparison, attestations and grading succeed and the
+#                                   re-pin has skipped no entry.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -146,7 +147,37 @@ else
       case "${path##*/}" in signoff|.git) continue ;; esac
       ln -s "$path" .
     done
-    klt signoff --repo-root "$ROOT" --manifest "$MANIFEST" --repin
+    klt signoff --repo-root "$ROOT" --manifest "$MANIFEST" --repin --format json >"$WRAP/repin.json" \
+      || { echo "re-pin: no result (see the error on stderr); no signoff record was written" >&2; exit 1; }
+    python3 - "$WRAP/repin.json" <<'PY'
+import json
+import sys
+
+
+def entry(record):
+    file = record.get("file")
+    return f"{record['item']} ({file})" if file else record["item"]
+
+
+try:
+    with open(sys.argv[1], encoding="utf-8") as handle:
+        result = json.load(handle)
+    re_pinned = [f"re-pinned item {entry(r)}: {r['old_content_hash']} -> {r['new_content_hash']}" for r in result["changed"]]
+    skipped = [f"skipped item {entry(r)}: {r['reason']}" for r in result["skipped"]]
+    summary = f"{result['manifest']}: {len(re_pinned)} re-pinned, 0 skipped ({'rewritten' if re_pinned else 'not rewritten'})"
+except (AttributeError, KeyError, OSError, TypeError, ValueError) as exc:
+    sys.exit(f"re-pin: its result could not be read as a repin report ({exc!r}); no signoff record was written")
+for line in re_pinned:
+    print(line)
+if skipped:
+    for line in skipped:
+        print(f"re-pin {line}", file=sys.stderr)
+    sys.exit(
+        "re-pin: a skipped entry keeps its stale content_hash pin; no signoff record was written; "
+        "resolve each reason (an input the git index does not track needs `git add`) and re-run --mint"
+    )
+print(summary)
+PY
     # Exit 3 with a report is the normal below-T1 verdict.
     klt signoff --repo-root "$ROOT" --manifest "$MANIFEST" -o "$WRAP/tier-report.json" || [ $? -eq 3 ]
   )
