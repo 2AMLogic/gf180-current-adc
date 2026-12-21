@@ -224,22 +224,20 @@ past reading fails the three checks outright (a fresh `--attest 2` exits `3`, `f
 fail`, the row still `stale_evidence`); a removed stream is refused before any check runs. The
 test also checks that no run rewrote a committed record.
 
-Last, the test runs two mints that must be refused, each as `signoff/run_signoff.sh --mint` in
-the clone with the committed GDS left in place:
+The test also runs `signoff/run_signoff.sh --mint` with the committed GDS in place and checks
+the files under `signoff/` immediately before and after each refused mint.
 
 | Refused mint | Edit in the clone | The mint must | `signoff/` |
 |---|---|---|---|
 | stream not reproduced | the VSS pin label in `layout/gen_current_adc.py` moved 5 nm | exit 1 at the build comparison, naming the fresh and the committed hash | all 13 files unchanged |
 | attestation fails | a comment appended to `layout/gen_current_adc.py`; `rtl/current_adc_ctrl.sv` altered | pass the build comparison, then exit 3 at the digital attestation | all 13 files unchanged |
+| grading refuses the manifest | a comment appended to the generator and the manifest kind changed to `mixed_signal` | re-pin the new analog item 1 digest, then exit 1 with the grader's invalid-kind error | all 13 files unchanged, including the manifest as edited |
 
-Both edits change the generator's bytes but not the SPICE view, so item 1's analog attestation
-still passes, under a moved set digest; the test confirms that before each mint, since it is
-what makes a write ahead of the refusal visible. Every file under `signoff/` must hash as it did
-before the run, with none added or removed. Result on this record: `2/2 refused mints left
-signoff/ unchanged`. Control: against the mint at `8e8532a`, which wrote each envelope as it went
-and built the stream after item 1, both cases report `signoff/evidence/item1-analog.json` changed
-(`0/2`); that envelope then disagreed with the manifest's unchanged pin, and the verify gate
-failed even with the edit reverted.
+In each case the generator edit changes the analog item 1 digest while its SPICE view still
+reproduces. The test checks that digest before minting so an early write is observable.
+At `8e8532a` the first two refusals changed `signoff/evidence/item1-analog.json`. At `d9372f0`
+the grading refusal changed both that envelope and its manifest pin while retaining the previous
+tier report.
 
 ## Reproduce
 
@@ -287,21 +285,19 @@ print(json.dumps(make_lvs_request("layout/build/current_adc_macro.gds", "layout/
 After an LVS input changes, append a new comparison and update the manifest citation.
 `--mint` checks that citation's freshness, then builds the stream afresh in a scratch directory
 with `uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py --out
-<scratch>` and compares its hash with the committed stream's. It then runs the two item-1 attestations and the item-2 attestation (with
-`--generator` and that build's hash as `--regenerated-hash`), each with `-o` into the scratch
-directory, and copies the three envelopes into `signoff/evidence/` only once all three have
-passed; then `--manifest ... --repin`, then `--manifest ... -o signoff/tier-report.json`. It is
-the repository owner's action after a design-input change and needs `uv` and the `klayout`
-package for the build; the commit that carries it states the old and new `content_hash` pins.
-Re-minting an unchanged tree rewrites nothing.
+<scratch>` and compares its hash with the committed stream's. A mismatch exits before
+attestation and prints both hashes. The two item-1 attestations and the item-2 attestation
+write their envelopes to scratch. Item 2 records `--generator` and the fresh build's hash as
+`--regenerated-hash`.
 
-The mint is fail-closed: if the fresh build does not reproduce the committed stream
-byte-for-byte, it names both hashes on stderr and exits non-zero before any attestation runs, and
-a failing attestation (exit `3`, for which the pinned klt writes no envelope) stops it before any
-envelope is installed. Either way no file under `signoff/` is written, so no committed record
-carries a `regenerated_hash` the mint did not see reproduce, and no envelope is left carrying a
-digest the manifest does not pin. The comparison is the same gate item 1's freshness check applies
-to the SPICE view. The detection test's two refused-mint cases cover both refusals.
+The mint re-pins a scratch copy of the manifest against those envelopes and renders the tier
+report there. The grader reads the design inputs from the working checkout. Once it produces
+a report (exit 0 or the below-T1 verdict, exit 3), the mint installs the three envelopes,
+manifest and report under `signoff/`. A refusal at attestation, re-pinning or grading leaves
+the pre-mint files in place, including any edits the operator made before invoking the mint.
+Re-minting an unchanged checkout reproduces the committed bytes. After a design-input change,
+the repository owner runs the mint and records the old and new `content_hash` pins in the commit.
+
 `--repin` updates an existing pin and never adds one: a new evidence entry is added to the
 manifest by hand with the `content_hash` the attestation's `manifest_entry` reports.
 

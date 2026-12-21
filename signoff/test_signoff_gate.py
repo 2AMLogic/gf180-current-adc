@@ -30,15 +30,17 @@ Each case names the one result it expects from the two attestation calls (`check
 stream, and only when it names that stream. A case whose call is refused for any other reason
 (a wrong `--input`, say) fails.
 
-Last, two mints that must be refused, each run as `signoff/run_signoff.sh --mint` in the clone:
+Last, three mints that must be refused, each run as `signoff/run_signoff.sh --mint` in the clone:
 
 - the generator is edited so that it no longer reproduces the committed stream, which is left in
   place: the mint must exit 1 at the build comparison, naming both hashes;
 - the generator gains a comment (its hash moves, what it builds does not) and the RTL is altered
   so that the digital freshness check fails: the mint must pass the build comparison and exit 3
   at the attestations.
+- the generator gains the same comment and the manifest kind is misspelled. All three attestations
+  must pass and item 1 must be re-pinned before grading rejects that kind.
 
-Both edits keep item 1's analog attestation passing under a moved set digest (checked before the
+All three cases keep item 1's analog attestation passing under a moved set digest (checked before the
 mint runs), so a mint that wrote that envelope ahead of the refusal would leave it disagreeing
 with the manifest's pin. Every file under `signoff/` must keep its original bytes, with none
 added or removed.
@@ -86,7 +88,7 @@ class MintCase(NamedTuple):
     label: str
     edits: tuple[tuple[str, str | None, str], ...]  # (path, the text to replace or None to append, the new text)
     mint_exit: int
-    stops_at: str  # "build": the fresh-build comparison; "attest": an attestation after it
+    stops_at: str  # "build", "attest", or "grade"
 
 
 MINT_CASES = [
@@ -98,6 +100,15 @@ MINT_CASES = [
         ((GENERATOR, None, "# altered by test_signoff_gate\n"), ("rtl/current_adc_ctrl.sv", None, "// altered by test_signoff_gate\n")),
         3,
         "attest",
+    ),
+    MintCase(
+        "grading refuses the manifest",
+        (
+            (GENERATOR, None, "# altered by test_signoff_gate\n"),
+            (MANIFEST, '"kind": "mixed-signal"', '"kind": "mixed_signal"'),
+        ),
+        1,
+        "grade",
     ),
 ]
 
@@ -218,12 +229,12 @@ def mint_refused(clone: Path, gate: str, case: MintCase) -> bool:
     print(f"\nrefused mint, {case.label}: {', '.join(path for path, _, _ in case.edits)} edited, {STREAM} left as committed")
     pinned = json.loads((clone / MANIFEST).read_text())["evidence"]["1.analog"]["content_hash"]
     committed = sha256_of(clone / STREAM)
-    before = signoff_bytes(clone)
     if not all(edit(clone, *change) for change in case.edits):
         print("  FAIL an edit's anchor does not occur exactly once in its file")
         restore(clone)
         return False
 
+    before = signoff_bytes(clone)
     item1_rc, item1, item1_err = klt(clone, *attest_args(1, "analog"))
     item1_hash = ((item1 or {}).get("manifest_entry") or {}).get("content_hash")
     mint = subprocess.run([gate, "--mint"], cwd=clone, capture_output=True, text=True, check=False)
@@ -234,6 +245,13 @@ def mint_refused(clone: Path, gate: str, case: MintCase) -> bool:
         stopped = named is not None and named.group(2) == committed and named.group(1) != committed and REPRODUCED not in mint.stdout
     else:
         stopped = named is None and f"{REPRODUCED} ({committed})" in mint.stdout
+        if case.stops_at == "grade":
+            stopped = (
+                stopped
+                and f"{pinned} -> {item1_hash}" in mint.stdout
+                and "block manifest 'kind'" in mint.stderr
+                and "(got 'mixed_signal')" in mint.stderr
+            )
     changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
     expectations = [
         ("item 1 would re-mint under a moved digest", attested(item1_rc, item1, 0) and item1_hash not in (None, pinned)),

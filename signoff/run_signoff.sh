@@ -9,10 +9,9 @@
 #   signoff/run_signoff.sh --mint   regenerate: re-attest into signoff/evidence/, re-pin the
 #                                   manifest's content_hash pins, re-render signoff/tier-report.json.
 #                                   Item 2's regeneration hash is the generator's own output, built
-#                                   fresh in a scratch directory on this host. The mint writes no
-#                                   record at all unless that build reproduces the committed stream
-#                                   and all three attestations pass: a refused mint leaves every
-#                                   file under signoff/ at its original bytes
+#                                   fresh in a scratch directory on this host. The three envelopes,
+#                                   re-pinned manifest and tier report are installed only after
+#                                   the stream comparison, attestations and grading succeed.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -88,10 +87,6 @@ if [ "$MODE" = verify ]; then
   echo "signoff: analog LVS inputs match, both item-1 attestations, the item-2 stream attestation and the tier report reproduce"
   echo "signoff: item 2's regeneration claim was re-checked as recorded ($(jq -r '.provenance.regeneration.regenerated_hash' signoff/evidence/item2-analog.json)); the generator itself last ran at --mint"
 else
-  # Nothing under signoff/ is written until every step that can refuse the mint has passed. The
-  # fresh build is compared first; the three envelopes are then minted into the scratch directory
-  # and installed together. An envelope written ahead of a refusal would carry a digest the
-  # manifest does not pin, and the verify gate would then fail on a tree whose inputs were restored.
   REGEN="$WRAP/regen"
   uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py --out "$REGEN"
   REGENERATED="$(sha256_of "$REGEN/current_adc_macro.gds")"
@@ -104,20 +99,40 @@ else
   STAGE="$WRAP/stage"
   ENVELOPES=(item1-analog item1-digital item2-analog)
   mkdir "$STAGE"
-  klt signoff --attest 1 "${ANALOG[@]}" -o "$STAGE/item1-analog.json"
-  klt signoff --attest 1 "${DIGITAL[@]}" -o "$STAGE/item1-digital.json"
-  klt signoff "${ITEM2[@]}" --generator "$GENERATOR" --regenerated-hash "$REGENERATED" -o "$STAGE/item2-analog.json"
+  cp -R signoff "$STAGE/"
+  klt signoff --attest 1 "${ANALOG[@]}" -o "$WRAP/item1-analog.json"
+  klt signoff --attest 1 "${DIGITAL[@]}" -o "$WRAP/item1-digital.json"
+  klt signoff "${ITEM2[@]}" --generator "$GENERATOR" --regenerated-hash "$REGENERATED" -o "$WRAP/item2-analog.json"
   for name in "${ENVELOPES[@]}"; do
-    if [ ! -s "$STAGE/$name.json" ]; then
+    if [ ! -s "$WRAP/$name.json" ]; then
       echo "$name: the attestation exited 0 but wrote no envelope; no signoff record was written" >&2
       exit 1
     fi
+    mv "$WRAP/$name.json" "$STAGE/signoff/evidence/$name.json"
   done
+
+  # klt opens evidence paths relative to its working directory. Keep their recorded names
+  # while reading the new envelopes and manifest from the staged signoff directory.
+  (
+    cd "$STAGE"
+    shopt -s dotglob
+    for path in "$ROOT"/*; do
+      case "${path##*/}" in signoff|.git) continue ;; esac
+      ln -s "$path" .
+    done
+    klt signoff --repo-root "$ROOT" --manifest "$MANIFEST" --repin
+    # Exit 3 with a report is the normal below-T1 verdict.
+    klt signoff --repo-root "$ROOT" --manifest "$MANIFEST" -o "$WRAP/tier-report.json" || [ $? -eq 3 ]
+  )
+  if [ ! -s "$WRAP/tier-report.json" ]; then
+    echo "grading produced no tier report; no signoff record was written" >&2
+    exit 1
+  fi
+
   for name in "${ENVELOPES[@]}"; do
-    cp "$STAGE/$name.json" "signoff/evidence/$name.json"
+    cp "$STAGE/signoff/evidence/$name.json" "signoff/evidence/$name.json"
   done
-  klt signoff --manifest "$MANIFEST" --repin
-  klt signoff --manifest "$MANIFEST" -o signoff/tier-report.json || [ $? -eq 3 ]
+  cp "$STAGE/$MANIFEST" "$WRAP/tier-report.json" signoff/
   git diff --stat -- signoff/ || true
   echo "signoff: records regenerated; commit signoff/ and state any moved content_hash pin in the PR"
 fi
