@@ -65,9 +65,18 @@ The repository names each of these as an open gap and says what would close it.
 It does not order them against each other (see the open questions).
 
 - **Set and record tighter solver tolerances, then re-run** the floor,
-  comparator and input-node benches, so their readings are resolved values
-  (DR-0006 §5, "Solver tolerances", "Tolerance band", "Floor resolution"). The
-  Row 5 gate cannot be called met without it.
+  comparator and input-node benches, and check each result against both the
+  solver tolerance band and the bench's own measurement resolution (DR-0006
+  §5, "Solver tolerances", "Tolerance band", "Floor resolution"). DR-0006
+  names that re-run as what would close its tolerance-band limit; it does not
+  by itself make a reading a resolved value. The comparator's systematic
+  offset is also below that bench's 0.04 mV strobe step, which a solver
+  tolerance does not change
+  ([`sim/comparator/README.md`](sim/comparator/README.md), "Measurements" and
+  "Results"; DR-0006 §2.1). Keep "below floor" wherever a floor reading is
+  under the floor bench's resolution, 8 fA in the committed record
+  ([`sim/floor/README.md`](sim/floor/README.md), "Results"; `CLAUDE.md`). The
+  Row 5 gate cannot be called met without the re-run.
 - **Extract the macro and re-simulate on the extracted netlist.** This is the
   `extracted-verified` rung (DR-0006 §4), T1 item 7, and the reading Row 6
   names as its gate.
