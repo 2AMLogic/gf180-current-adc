@@ -30,6 +30,10 @@ Each case names the one result it expects from the two attestation calls (`check
 stream, and only when it names that stream. A case whose call is refused for any other reason
 (a wrong `--input`, say) fails.
 
+For each stream mutation the gate must also report DRC input-hash drift. The two coverage
+mutations must identify the exact missing or extra declaration on analog item 3. A changed
+DRC deck hash alone must refuse both verify and mint, even with matching LVS inputs.
+
 Last, three mints that must be refused, each run as `signoff/run_signoff.sh --mint` in the clone:
 
 - the generator is edited so that it no longer reproduces the committed stream, which is left in
@@ -60,12 +64,15 @@ from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
-KLT = ["uvx", "--from", json.loads((ROOT / "layout" / "toolchain.json").read_text())["klt_install"], "klt", "signoff", "--format", "json"]
+KLT_INSTALL = json.loads((ROOT / "layout" / "toolchain.json").read_text())["klt_install"]
+KLT = ["uvx", "--from", KLT_INSTALL, "klt", "signoff", "--format", "json"]
+KLT_DRC_CHECK = ["uvx", "--from", KLT_INSTALL, "klt", "drc", "--format", "json", "--check"]
 MANIFEST = "signoff/block-manifest.json"
 REPORT = "signoff/tier-report.json"
+DRC_ENTRY = "3.analog"
 STREAM = "layout/build/current_adc_macro.gds"
 LVS_REFERENCE = "layout/build/current_adc_macro.spice"
-CITED = {(1, "analog"), (1, "digital"), (2, "analog"), (4, "analog")}
+CITED = {(1, "analog"), (1, "digital"), (2, "analog"), (3, "analog"), (4, "analog")}
 MISSING = "stream not found"
 GENERATOR = "layout/gen_current_adc.py"
 VSS_LABEL = 'p.label("VSS", 4_200, 98_000, L_M4_LBL)'
@@ -119,18 +126,30 @@ CASES = [
     Case("alter source", 1, "digital", "rtl/current_adc_ctrl.sv", "// altered by test_signoff_gate\n", 3, 3),
     Case("alter reference header", 1, "analog", LVS_REFERENCE, "* altered by test_signoff_gate\n", 3, 3, (3, "[DRIFTED] environment.reference_sha256")),
     Case("alter derived", 1, "digital", "flow/reports/synth.json", '"instance_count": 220', 3, 0),
-    Case("alter stream", 2, "analog", STREAM, b"\n* altered by test_signoff_gate\n", 3, 0, (3, "[DRIFTED] environment.layout_sha256")),
+    Case("alter stream", 2, "analog", STREAM, b"\0", 3, 0, (3, "[DRIFTED] environment.layout_sha256")),
     Case("remove stream", 2, "analog", STREAM, None, 1, 1, (4, "[UNVERIFIABLE] environment.layout_sha256")),
 ]
 
 
-def klt(cwd: Path, *args: str) -> tuple[int, dict | None, str]:
-    proc = subprocess.run(KLT + list(args), cwd=cwd, capture_output=True, text=True, check=False)
+# Mutations of the `coverage_disclosed` declaration on the analog DRC citation: the coverage field,
+# the entry, and whether the entry is dropped from the claim (`missing`) or added to it (`extra`).
+COVERAGE_CASES = [
+    ("omit a rule-free layer the report states", "layers_in_stream_without_rules", "22/4", "missing"),
+    ("claim a skipped rule the report does not state", "rules_skipped", "not.reported.1", "extra"),
+]
+
+
+def run_json(cmd: list[str], cwd: Path) -> tuple[int, dict | None, str]:
+    proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=False)
     try:
         payload = json.loads(proc.stdout) if proc.stdout.strip() else None
     except json.JSONDecodeError:
         payload = None
     return proc.returncode, payload, proc.stderr
+
+
+def klt(cwd: Path, *args: str) -> tuple[int, dict | None, str]:
+    return run_json(KLT + list(args), cwd)
 
 
 def error_message(stderr: str) -> str | None:
@@ -267,6 +286,92 @@ def mint_refused(clone: Path, gate: str, case: MintCase) -> bool:
     return all(passed for _, passed in expectations)
 
 
+def gate_checks(stdout: str) -> dict[str, dict]:
+    """Index the gate's JSON check summaries among its human-readable output."""
+    checks = {}
+    for line in stdout.splitlines():
+        try:
+            result = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(result, dict) and "check" in result:
+            checks[result["check"]] = result
+    return checks
+
+
+def records_untouched(clone: Path, *more: str) -> bool:
+    status = subprocess.run(
+        ["git", "-C", str(clone), "status", "--porcelain", "--", "signoff/evidence", REPORT, *more],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return status.stdout.strip() == ""
+
+
+def report_verdict(cases: list[tuple[str, bool]]) -> bool:
+    for name, passed in cases:
+        print(f"  {'PASS' if passed else 'FAIL'} {name}")
+    ok = all(passed for _, passed in cases)
+    print(f"  {'detected' if ok else 'NOT DETECTED'}")
+    return ok
+
+
+def check_coverage(clone: Path, gate: str, drc_report: str) -> int:
+    detected = 0
+    manifest_path = clone / MANIFEST
+    committed = manifest_path.read_text()
+    for label, field, name, how in COVERAGE_CASES:
+        manifest = json.loads(committed)
+        declared = manifest["evidence"][DRC_ENTRY]["coverage_disclosed"][field]
+        if how == "missing":
+            declared.remove(name)
+        else:
+            declared.append(name)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+
+        rc, report, _ = klt(clone, "--manifest", MANIFEST, "--check", REPORT)
+        fresh = (report or {}).get("fresh") or {}
+        rows = t1_rows(fresh)
+        analog = (3, "analog")
+        row = next((r for r in fresh.get("items", []) if (r["id"], r["partition"]) == analog), {})
+        undisclosed = row.get("detail", {}).get("coverage_undisclosed")
+        want = {field: {"missing": [name] if how == "missing" else [], "extra": [name] if how == "extra" else []}}
+        verify = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False)
+        tier_check = gate_checks(verify.stdout).get("tier-report", {})
+        print(f"\n{label}: {DRC_ENTRY} coverage_undisclosed={undisclosed}")
+        detected += report_verdict([
+            ("manifest detects coverage drift", drifted(rc, report) and rows.get(analog) == ("unmet", "coverage_undisclosed")),
+            ("names the entry and nothing else", undisclosed == want),
+            ("other cited rows still met", all(rows.get(key) == ("met", None) for key in CITED - {analog})),
+            ("digital DRC still uncited", rows.get((3, "digital")) == ("unmet", "no_evidence")),
+            ("gate fails at the tier report", verify.returncode != 0 and tier_check.get("status") == "drifted"),
+            ("records untouched", records_untouched(clone, drc_report)),
+        ])
+        restore(clone)
+    return detected
+
+
+def check_deck_drift(clone: Path, gate: str, drc_report: str) -> bool:
+    path = clone / drc_report
+    report = json.loads(path.read_text())
+    report["provenance"]["deck"]["content_hash"] = "sha256:" + "0" * 64
+    path.write_text(json.dumps(report) + "\n")
+    before = signoff_bytes(clone)
+    expectations = []
+    for mode in ("verify", "--mint"):
+        proc = subprocess.run([gate, mode], cwd=clone, capture_output=True, text=True, check=False)
+        drc = gate_checks(proc.stdout).get("drc-report", {})
+        expectations.append((
+            f"{mode} refuses DRC deck drift",
+            proc.returncode != 0 and drc.get("status") == "drifted" and drc.get("moved") == ["provenance.deck.content_hash"],
+        ))
+        expectations.append((f"{mode} preserves the signoff files", signoff_bytes(clone) == before))
+    restore(clone)
+    print("\nalter the deck hash in the cited DRC report")
+    return report_verdict(expectations)
+
+
 def main() -> int:
     head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     detected = 0
@@ -282,6 +387,20 @@ def main() -> int:
             print(baseline.stdout[-2000:] + baseline.stderr[-2000:])
             return 1
 
+        entry = json.loads((clone / MANIFEST).read_text())["evidence"][DRC_ENTRY]
+        _, graded, _ = klt(clone, "--manifest", MANIFEST)
+        rows = t1_rows(graded)
+        met = {key for key, (status, _) in rows.items() if status == "met"}
+        print(f"baseline met rows: {sorted(met)}, digital DRC: {rows.get((3, 'digital'))}")
+        if not (
+            met == CITED and (graded or {}).get("t1_met_count") == len(CITED)
+            and rows.get((3, "digital")) == ("unmet", "no_evidence")
+            and isinstance(entry.get("coverage_disclosed"), dict)
+        ):
+            print("  FAIL expected five cited rows with analog DRC coverage disclosed and digital DRC uncited")
+            return 1
+        drc_report = entry["file"]
+
         for case in CASES:
             key = (case.item, case.partition)
             envelope = f"signoff/evidence/item{case.item}-{case.partition}.json"
@@ -293,14 +412,8 @@ def main() -> int:
             fresh_rc, fresh, fresh_err = klt(clone, *args)
             gate_run = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False)
             gate_rc = gate_run.returncode
-            untouched = subprocess.run(
-                ["git", "-C", str(clone), "status", "--porcelain", "--", "signoff/evidence", REPORT],
-                capture_output=True,
-                text=True,
-                check=True,
-            ).stdout.strip()
-
-            rows = t1_rows(report.get("fresh") if report else None)
+            fresh_report = (report or {}).get("fresh") or {}
+            rows = t1_rows(fresh_report)
             others = CITED - {key}
             expectations = [
                 ("attest --check", check_as_expected(case, attest_rc, attest, attest_err)),
@@ -315,7 +428,7 @@ def main() -> int:
                 ),
                 ("fresh attest", fresh_as_expected(case, fresh_rc, fresh, fresh_err)),
                 ("gate fails", gate_rc != 0),
-                ("records untouched", untouched == ""),
+                ("records untouched", records_untouched(clone, drc_report)),
             ]
             print(f"\n{case.label}: {case.path}")
             if case.lvs_check is not None:
@@ -323,6 +436,18 @@ def main() -> int:
                 print(gate_run.stdout + gate_run.stderr)
                 expectations.append(("manifest still credits analog LVS", rows.get((4, "analog")) == ("met", None)))
                 expectations.append((f"gate detects LVS drift: exit {lvs_exit}, {finding}", gate_rc == lvs_exit and finding in gate_run.stdout))
+            if case.path == STREAM:
+                drc_rc, drc, _ = run_json(KLT_DRC_CHECK + [drc_report], clone)
+                moved = [c["field"] for c in (drc or {}).get("checks", []) if not c["match"]]
+                drc_check = gate_checks(gate_run.stdout).get("drc-report", {})
+                expected = ["provenance.input.content_hash"]
+                expectations.extend([
+                    ("drc --check reports stream drift", drc_rc == 3 and (drc or {}).get("status") == "drifted" and moved == expected),
+                    ("gate reports DRC stream drift", drc_check.get("status") == "drifted" and drc_check.get("moved") == expected),
+                ])
+                if case.replacement is not None:
+                    row = next(r for r in fresh_report["items"] if r["id"] == 3 and r["partition"] == "analog")
+                    expectations.append(("grader flags the changed DRC input", row["citation"].get("input_verified") is False))
             ok = all(passed for _, passed in expectations)
             detected += ok
             print(f"  attest --check : exit {attest_rc} (expected {case.check_exit}) status={status_of(attest, attest_err)} fresh_status={(attest or {}).get('fresh_status')}")
@@ -334,11 +459,14 @@ def main() -> int:
             print(f"  {'detected' if ok else 'NOT DETECTED'}")
             restore(clone)
 
+        detected += check_coverage(clone, gate, drc_report)
+        detected += check_deck_drift(clone, gate, drc_report)
         contained = sum(mint_refused(clone, gate, case) for case in MINT_CASES)
 
-    print(f"\n{detected}/{len(CASES)} mutations detected")
+    total = len(CASES) + len(COVERAGE_CASES) + 1
+    print(f"\n{detected}/{total} mutations detected")
     print(f"{contained}/{len(MINT_CASES)} refused mints left signoff/ unchanged")
-    return 0 if detected == len(CASES) and contained == len(MINT_CASES) else 1
+    return 0 if detected == total and contained == len(MINT_CASES) else 1
 
 
 if __name__ == "__main__":
