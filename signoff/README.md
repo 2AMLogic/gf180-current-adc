@@ -1,23 +1,22 @@
 # signoff — T1 baseline for the current-input ADC
 
-The first reproducible, hash-bound signoff evidence for this block: a `klt signoff` block
-manifest of `kind: mixed-signal` that cites one T1 item 1 (Design sources) attestation per
-partition, graded by the repository-pinned klt. It attests presence and freshness of the design
-inputs and nothing else. No tier is awarded, no spec row is graded, and nothing under `spec/`,
-`layout/toolchain.json` or any existing check changes.
+The mixed-signal manifest cites T1 item 1 (Design sources) for both partitions and
+item 4 (LVS clean) for the analog macro. The repository-pinned klt grades the manifest.
+The gate also checks the LVS report against the committed GDS and SPICE reference.
 
 Verdict of record ([`tier-report.json`](tier-report.json), rendered from
-[`block-manifest.json`](block-manifest.json)): **`tier: none`, `T1: 2/22 items met`**, 20 items
+[`block-manifest.json`](block-manifest.json)): **`tier: none`, `T1: 3/22 items met`**, 19 items
 `unmet` / `no_evidence`, T2–T4 `tier_not_supported`.
 
 ## Files
 
 | File | Role |
 |---|---|
-| `block-manifest.json` | `klt signoff --manifest` input: `kind: mixed-signal`, the `partition_boundary`, and `evidence` for `1.analog` and `1.digital` only |
+| `block-manifest.json` | Mixed-signal partition boundaries and evidence pins for `1.analog`, `1.digital` and `4.analog` |
 | `item1-analog.inventory.json` | T1 item 1 attestation inventory, analog partition |
 | `item1-digital.inventory.json` | T1 item 1 attestation inventory, digital partition (sources, synthesis request, synthesis record) |
 | `evidence/item1-analog.json`, `evidence/item1-digital.json` | `klt signoff --attest 1` envelopes, written by the pinned klt on a passing attestation |
+| `evidence/item4-analog.lvs.json` | Analog LVS comparison against the item 1 SPICE view |
 | `tier-report.json` | the machine-readable `klt signoff --manifest` result (`-o`, exit `3` is the below-T1 verdict of record) |
 | `check_analog_freshness.py` | the analog inventory's freshness check: regenerate the macro views and byte-compare the SPICE view |
 | `check_synth_record.py` | the digital inventory's freshness check: the synthesis record's input hash is the committed RTL's SHA-256 |
@@ -26,12 +25,12 @@ Verdict of record ([`tier-report.json`](tier-report.json), rendered from
 
 ## Verdict
 
-| T1 item | Analog partition | Digital partition | Uncited evidence that exists in the tree |
+| T1 item | Analog partition | Digital partition | Evidence and gaps |
 |---|---|---|---|
 | 1 Design sources | **met** | **met** | cited: the two item-1 attestations |
 | 2 Layout | unmet `no_evidence` | unmet `no_evidence` | analog: `layout/build/current_adc_macro.gds`, deterministically generated. Digital: no routed GDS is committed (`flow/build/` is scratch) |
 | 3 DRC clean | unmet `no_evidence` | unmet `no_evidence` | analog: `layout/reports/current_adc_macro.drc.json` and `.foundry_drc.json`. Digital: none on a routed controller |
-| 4 LVS clean | unmet `no_evidence` | unmet `no_evidence` | analog: `layout/reports/current_adc_macro.lvs.json`. Digital: none |
+| 4 LVS clean | **met** | unmet `no_evidence` | Analog comparison and limits below. Digital has no routed-controller LVS comparison. |
 | 5 Full corner verification vs a ratified spec | unmet `no_evidence` | unmet `no_evidence` | analog: the `sim/` bench records. Digital: `tb/` cocotb record; no gate-level STA (`sta` is null in `flow/reports/synth.json`) |
 | 6 Statistical claims carry Monte Carlo evidence | unmet `no_evidence` | unmet `no_evidence` | none: no record runs Monte Carlo (DR-0006 §5) |
 | 7 Post-layout verification | unmet `no_evidence` | unmet `no_evidence` | none: no extraction, nothing re-simulated on an extracted netlist (DR-0006 §4) |
@@ -101,6 +100,32 @@ What item 1 does **not** attest, per partition:
 - **Both.** No `provenance.regeneration` claim is made (`regeneration: not claimed`), so
   `klt signoff` compares no regenerated hash of its own.
 
+## What analog item 4 verifies
+
+The new [analog LVS report](evidence/item4-analog.lvs.json) supersedes the
+[original comparison](../layout/reports/current_adc_macro.lvs.json) for signoff. The original
+bound SPICE hash `994b841c…`. A comment-header edit changed that hash to `fdc9559f…`,
+the derived view attested by item 1. The new run used that view and the same GDS
+(`c7b5199b…`). KLayout matched 80/80 devices, 34/34 nets and 9/9 pins with zero errors.
+
+The report's six warning-level findings qualify the match.
+
+| Finding | Scope of the comparison |
+|---|---|
+| `device.geometry_not_compared` | All nine polysilicon resistors were compared on R, L and W. Area and perimeter were excluded. |
+| `device.parameter_excluded` | The MIM comparison selected plate area and perimeter and excluded capacitance C. |
+| `device.placeholder_value` | All 13 reference capacitors have placeholder C = 0 after subcircuit-call conversion. Pairing used topology. The extracted 770.6 fF per device was never checked against schematic capacitance. |
+| `topology` | The deck declares a BJT class without a reference counterpart. The layout contained zero devices of this class. |
+| `topology.flattened` | Flattening six reference circuits into one removed hierarchy boundaries before comparison. |
+| `topology.top_level_pins_anchored` | All nine top-level pin names anchored the corresponding nets on both sides. |
+
+MOS comparison covered L and W and excluded diffusion geometry (AS, AD, PS, PD).
+The `subckt-call` reference includes VDD and VSS in the ordinary comparison. The
+separate power-connectivity check reports `unchecked` for this reference form.
+The deck is klt's `gf180mcu` (`released: false`, `pdk: null`). The report flags
+KLayout 0.30.14 as differing from the build's tested 0.30.13. There is no
+foundry-runset LVS comparison.
+
 ## Detection test
 
 `python3 signoff/test_signoff_gate.py` clones the committed `HEAD` into a scratch directory,
@@ -113,12 +138,15 @@ gate to fail. Result on this record: `6/6 mutations detected`.
 | remove `rtl/current_adc_ctrl.sv` | exit 3, `drifted`, `fresh_status: fail` | `unmet` / `unverifiable_provenance` | `met` | exit 3 |
 | alter `design/current_adc_macro.spice` | exit 3, `drifted` | `unmet` / `stale_evidence` | `met` | exit 3 (regeneration mismatch) |
 | alter `rtl/current_adc_ctrl.sv` | exit 3, `drifted`, `fresh_status: fail` | `unmet` / `stale_evidence` | `met` | exit 3 (input hash mismatch) |
-| alter `layout/build/current_adc_macro.spice` | exit 3, `drifted` | `unmet` / `stale_evidence` | `met` | exit 3 (regeneration mismatch) |
+| prepend a comment to `layout/build/current_adc_macro.spice` | exit 3, `drifted` | `unmet` / `stale_evidence` | `met` | exit 3 (regeneration mismatch) |
 | alter `flow/reports/synth.json` | exit 3, `drifted` | `unmet` / `stale_evidence` | `met` | exit 0 (hash pin is the detector) |
 
 A content-only edit reports `fresh_status: pass` under `--attest --check` when the re-attested
 checks themselves still pass; the status is still `drifted`, exit `3`, because a member's
 recorded hash moved. The test also checks that no run rewrote a committed record.
+
+On the SPICE header edit, the grader still credits `4.analog`. The ordinary gate
+exits 3 at `klt lvs --check` and identifies `environment.reference_sha256` as drifted.
 
 ## Reproduce
 
@@ -126,7 +154,7 @@ From a clean checkout, with `uv` on `PATH` (the pinned klt is fetched into `uv`'
 first run builds it):
 
 ```bash
-signoff/run_signoff.sh            # verify: re-attest both inventories and re-grade the manifest (exit 0 = no drift)
+signoff/run_signoff.sh            # check LVS freshness, both inventories and the tier report
 python3 signoff/test_signoff_gate.py   # the detection test above
 signoff/run_signoff.sh --mint     # regenerate the records after a design-input change
 ```
@@ -137,12 +165,28 @@ passes, `signoff` is among the build's commands, and its `git_commit` is the pin
 `klt_last_verified_commit`. Every command below is that build:
 
 ```bash
+klt lvs --check "$(jq -r '.evidence["4.analog"].file' signoff/block-manifest.json)"
 klt signoff --attest 1 --inventory signoff/item1-analog.inventory.json  --check signoff/evidence/item1-analog.json
 klt signoff --attest 1 --inventory signoff/item1-digital.inventory.json --check signoff/evidence/item1-digital.json
 klt signoff --manifest signoff/block-manifest.json --check signoff/tier-report.json
 ```
 
-`--mint` runs the two attestations with `-o`, then `--manifest ... --repin`, then
+To reproduce the LVS comparison itself from the repository root, pass the layout verifier's
+request to the pinned build with the recorded KLayout version and compare the resulting bytes.
+
+```bash
+set -o pipefail
+klt_install=$(jq -r .klt_install layout/toolchain.json)
+PYTHONPATH=layout uv run --no-project --with klayout==0.30.14 python -c '
+import json
+from verify_current_adc import make_lvs_request
+print(json.dumps(make_lvs_request("layout/build/current_adc_macro.gds", "layout/build/current_adc_macro.spice")))
+' | uvx --from "$klt_install" --with klayout==0.30.14 klt lvs - --format json \
+  | cmp - signoff/evidence/item4-analog.lvs.json
+```
+
+After an LVS input changes, append a new comparison and update the manifest citation.
+`--mint` checks that citation's freshness, runs the two attestations with `-o`, then `--manifest ... --repin`, then
 `--manifest ... -o signoff/tier-report.json`. It is the repository owner's action after a
 design-input change; the commit that carries it states the old and new `content_hash` pins.
 Re-minting an unchanged tree rewrites nothing.
@@ -159,11 +203,10 @@ a different grading ruleset is a different yardstick, and `--require-grading-rul
 Each is a gap in this baseline, named with what would close it. None is a failure of a check
 that ran; no check that ran failed.
 
-1. **Items 2–11 are uncited.** The analog DRC, LVS and bench records and the digital cocotb
+1. **Items 2, 3 and 5–11 are uncited.** The analog DRC and bench records and the digital cocotb
    record exist in the tree but are not cited, because each carries a limit that a citation
    would have to disclose rather than hide: DRC with 210 deck rules unmodelled and two
-   tap-distance rules approximated, `pdk: null` and an unreleased deck; LVS matched on topology,
-   W/L and resistor R/L/W but not on MIM capacitance or diffusion areas; benches on the
+   tap-distance rules approximated, `pdk: null` and an unreleased deck; benches on the
    schematic only, at nominal devices, with ngspice's default tolerances and no Monte Carlo
    (DR-0006 §2.1, §2.3, §5). Citing them is the next item to take up, one item per change, with the
    disclosure each needs.
@@ -187,7 +230,7 @@ that ran; no check that ran failed.
 
 **Validated by this baseline:** nothing about the block's behaviour. Item 1 attests that the
 design inputs of each partition are committed and consistent with their derived artifacts at
-the hashes above. It is a baseline for later evidence, not a measurement.
+the hashes above. Analog item 4 attests the structural comparison within the limits listed above.
 
 **Draft-spec measurements, not validated claims:** every simulated figure in the tree stays as
 [`DR-0006`](../spec/decision-records/DR-0006-recorded-evidence-and-status.md) records it against
@@ -201,5 +244,5 @@ Nothing here moves a row's status or reads a below-floor value as a number.
 **Held decisions:** the open output-port row (#15, #20) is not a pass criterion of this baseline
 and nothing under `signoff/` depends on its outcome.
 
-**Tier:** `tier: none`. A T1 claim needs all 22 items `met`; 2 are. Tier awards are separate from
+**Tier:** `tier: none`. A T1 claim needs all 22 items `met`; 3 are. Tier awards are separate from
 this record (`product/everyblock/grants.md`, per `docs/design-evidence-tiers.md`).
