@@ -41,20 +41,33 @@ For each stream mutation the gate must also report DRC input-hash drift. The two
 mutations must identify the exact missing or extra declaration on analog item 3. A changed
 DRC deck hash alone must refuse both verify and mint, even with matching LVS inputs.
 
-Last, three mints that must be refused, each run as `signoff/run_signoff.sh --mint` in the clone:
+Last, four mints that must be refused, each run as `signoff/run_signoff.sh --mint` in the clone:
 
 - the generator is edited so that it no longer reproduces the committed stream, which is left in
   place: the mint must exit 1 at the build comparison, naming both hashes;
 - the generator gains a comment (its hash moves, what it builds does not) and the RTL is altered
   so that the digital freshness check fails: the mint must pass the build comparison and exit 3
   at the attestations.
+- the generator gains the same comment and is then removed from the git index. `klt signoff
+  --repin` cannot verify an input set the index does not track: it skips item 1's analog pin and
+  exits 0. The mint must pass the build comparison and the attestations, then exit 1 naming the
+  entry and `input_not_verified`, without printing the `records regenerated` line;
 - the generator gains the same comment and the manifest kind is misspelled. All three attestations
   must pass and item 1 must be re-pinned before grading rejects that kind.
 
-All three cases keep item 1's analog attestation passing under a moved set digest (checked before the
+All four cases keep item 1's analog attestation passing under a moved set digest (checked before the
 mint runs), so a mint that wrote that envelope ahead of the refusal would leave it disagreeing
 with the manifest's pin. Every file under `signoff/` must keep its original bytes, with none
 added or removed.
+
+The same comment staged with `git add` is a mint that must be installed: the re-pin moves item
+1's analog pin, the mint exits 0, and the manifest, the analog envelope and the tier report are
+replaced under `signoff/` with every cited row still `met`.
+
+Last, with the generator comment in place, a stand-in `uvx` answers the re-pin call with
+prose or malformed JSON and a 0 exit. The mint must pass the build comparison, then exit 1
+naming the unreadable result, omit the `records regenerated` line, and preserve every file
+under `signoff/`.
 
 Exit 0 only when every case meets every expectation.
 """
@@ -63,7 +76,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -97,6 +112,11 @@ FRESHNESS_EDITS = [
 ]
 NOT_REPRODUCED = re.compile(r"a fresh build \((sha256:[0-9a-f]{64})\) does not reproduce the committed stream \((sha256:[0-9a-f]{64})\)")
 REPRODUCED = "a fresh build reproduces the committed stream"
+RECORDS_REGENERATED = "signoff: records regenerated"
+SKIPPED_ENTRY = "skipped item 1.analog (signoff/evidence/item1-analog.json): input_not_verified"
+UNREADABLE_RESULT = "not a repin report"
+UNREADABLE_REPIN = "re-pin: its result could not be read as a repin report"
+ANALOG_ENVELOPE = "signoff/evidence/item1-analog.json"
 
 
 class Case(NamedTuple):
@@ -114,7 +134,8 @@ class MintCase(NamedTuple):
     label: str
     edits: tuple[tuple[str, str | None, str], ...]  # (path, the text to replace or None to append, the new text)
     mint_exit: int
-    stops_at: str  # "build", "attest", or "grade"
+    stops_at: str  # "build", "attest", "repin", or "grade"
+    untracked: tuple[str, ...] = ()  # paths removed from the git index once the edits are in place
 
 
 MINT_CASES = [
@@ -126,6 +147,13 @@ MINT_CASES = [
         ((GENERATOR, None, "# altered by test_signoff_gate\n"), ("rtl/current_adc_ctrl.sv", None, "// altered by test_signoff_gate\n")),
         3,
         "attest",
+    ),
+    MintCase(
+        "re-pin skips an entry",
+        ((GENERATOR, None, "# altered by test_signoff_gate\n"),),
+        1,
+        "repin",
+        untracked=(GENERATOR,),
     ),
     MintCase(
         "grading refuses the manifest",
@@ -239,6 +267,8 @@ def apply(clone: Path, path: str, replacement: str | bytes | None) -> None:
 
 
 def restore(clone: Path) -> None:
+    """Restore the index, then the working tree: a case that untracked a file leaves it for `git clean` to delete until the index names it again."""
+    subprocess.run(["git", "-C", str(clone), "reset", "--quiet", "HEAD"], check=True)
     subprocess.run(["git", "-C", str(clone), "checkout", "--quiet", "--", "."], check=True)
     subprocess.run(["git", "-C", str(clone), "clean", "-fdq"], check=True)
 
@@ -287,6 +317,8 @@ def mint_refused(clone: Path, gate: str, case: MintCase) -> bool:
         print("  FAIL an edit's anchor does not occur exactly once in its file")
         restore(clone)
         return False
+    for path in case.untracked:
+        subprocess.run(["git", "-C", str(clone), "rm", "--cached", "--quiet", "--", path], check=True)
 
     before = signoff_bytes(clone)
     item1_rc, item1, item1_err = klt(clone, *attest_args(1, "analog"))
@@ -299,6 +331,8 @@ def mint_refused(clone: Path, gate: str, case: MintCase) -> bool:
         stopped = named is not None and named.group(2) == committed and named.group(1) != committed and REPRODUCED not in mint.stdout
     else:
         stopped = named is None and f"{REPRODUCED} ({committed})" in mint.stdout
+        if case.stops_at == "repin":
+            stopped = stopped and SKIPPED_ENTRY in mint.stderr and RECORDS_REGENERATED not in mint.stdout + mint.stderr
         if case.stops_at == "grade":
             stopped = (
                 stopped
@@ -314,11 +348,103 @@ def mint_refused(clone: Path, gate: str, case: MintCase) -> bool:
     ]
     print(f"  fresh item 1   : exit {item1_rc} status={status_of(item1, item1_err)} content_hash={item1_hash} (manifest pins {pinned})")
     print(f"  mint           : exit {mint.returncode} (expected {case.mint_exit}) {named.group(0) if named else 'build comparison ' + ('passed' if REPRODUCED in mint.stdout else 'not reached')}")
+    if case.stops_at == "repin":
+        print(f"  re-pin         : {SKIPPED_ENTRY if SKIPPED_ENTRY in mint.stderr else 'no skipped entry named'}")
     print(f"  signoff/       : {len(before)} files before, {len(after)} after, changed: {', '.join(changed) or 'none'}")
     for name, passed in expectations:
         print(f"  {'PASS' if passed else 'FAIL'} {name}")
     restore(clone)
     return all(passed for _, passed in expectations)
+
+
+def mint_installs(clone: Path, gate: str) -> bool:
+    """The refused cases' generator edit, staged: the re-pin moves a pin and nothing else stops the mint."""
+    print(f"\nstaged mint, the re-pin moves a pin: {GENERATOR} edited and staged with git add")
+    pinned = json.loads((clone / MANIFEST).read_text())["evidence"]["1.analog"]["content_hash"]
+    edit(clone, GENERATOR, None, "# altered by test_signoff_gate\n")
+    subprocess.run(["git", "-C", str(clone), "add", "--", GENERATOR], check=True)
+
+    before = signoff_bytes(clone)
+    item1_rc, item1, item1_err = klt(clone, *attest_args(1, "analog"))
+    item1_hash = ((item1 or {}).get("manifest_entry") or {}).get("content_hash")
+    mint = subprocess.run([gate, "--mint"], cwd=clone, capture_output=True, text=True, check=False)
+    after = signoff_bytes(clone)
+
+    installed = json.loads((clone / REPORT).read_text())
+    met = {key for key, (status, _) in t1_rows(installed).items() if status == "met"}
+    repinned = json.loads((clone / MANIFEST).read_text())["evidence"]["1.analog"]["content_hash"]
+    changed = sorted(path for path in before.keys() & after.keys() if before[path] != after[path])
+    expectations = [
+        ("item 1 would re-mint under a moved digest", attested(item1_rc, item1, 0) and item1_hash not in (None, pinned)),
+        ("mint exits 0 and regenerates the records", mint.returncode == 0 and RECORDS_REGENERATED in mint.stdout),
+        ("re-pin names the old and the new pin", f"{pinned} -> {item1_hash}" in mint.stdout),
+        ("manifest pins the new digest", repinned == item1_hash),
+        ("every cited row met in the installed report", met == CITED and installed.get("t1_met_count") == len(CITED)),
+        ("the manifest, the analog envelope and the report alone are replaced", before.keys() == after.keys() and changed == sorted([MANIFEST, ANALOG_ENVELOPE, REPORT])),
+    ]
+    print(f"  fresh item 1   : exit {item1_rc} status={status_of(item1, item1_err)} content_hash={item1_hash} (manifest pinned {pinned})")
+    print(f"  mint           : exit {mint.returncode} (expected 0)")
+    print(f"  installed      : 1.analog pin={repinned}, met rows={sorted(met)}")
+    print(f"  signoff/       : {len(before)} files before, {len(after)} after, changed: {', '.join(changed) or 'none'}")
+    for name, passed in expectations:
+        print(f"  {'PASS' if passed else 'FAIL'} {name}")
+    restore(clone)
+    return all(passed for _, passed in expectations)
+
+
+def check_unreadable_repins(clone: Path, gate: str, scratch: Path) -> bool:
+    """Replace only the re-pin call's output and require the mint to refuse each result."""
+    stand_in = scratch / "stand-in"
+    stand_in.mkdir(exist_ok=True)
+    response_path = stand_in / "response"
+    uvx = stand_in / "uvx"
+    uvx.write_text(
+        f"""#!/bin/sh
+case " $* " in
+  *" --repin "*) exec cat "$REPIN_TEST_REPORT" ;;
+esac
+exec "{shutil.which("uvx")}" "$@"
+"""
+    )
+    uvx.chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{stand_in}{os.pathsep}{os.environ['PATH']}",
+        "REPIN_TEST_REPORT": str(response_path),
+    }
+    report = {"manifest": MANIFEST, "changed": [], "changed_count": 0, "skipped": [], "skipped_count": 0}
+    malformed_fields = {
+        "changed is an object": {"changed": {}},
+        "changed is a string": {"changed": ""},
+        "skipped is an object": {"skipped": {}},
+        "skipped is a string": {"skipped": ""},
+        "changed count disagrees": {"changed_count": 1},
+        "skipped count disagrees": {"skipped_count": 1},
+        "changed count is a float": {"changed_count": 0.0},
+        "skipped count is a boolean": {"skipped_count": False},
+    }
+    responses = {"prose": UNREADABLE_RESULT}
+    responses.update({label: json.dumps(report | fields) for label, fields in malformed_fields.items()})
+
+    results = []
+    reproduced = f"{REPRODUCED} ({sha256_of(clone / STREAM)})"
+    for label, response in responses.items():
+        response_path.write_text(response + "\n")
+        edit(clone, GENERATOR, None, "# altered by test_signoff_gate\n")
+        before = signoff_bytes(clone)
+        mint = subprocess.run([gate, "--mint"], cwd=clone, capture_output=True, text=True, check=False, env=env)
+        after = signoff_bytes(clone)
+        changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
+        print(f"\nrefused mint, unreadable re-pin result ({label}): exit {mint.returncode} (expected 1)")
+        print(f"  signoff/       : {len(before)} files before, {len(after)} after, changed: {', '.join(changed) or 'none'}")
+        results.append(report_verdict([
+            ("mint refuses the unreadable re-pin report", mint.returncode == 1 and UNREADABLE_REPIN in mint.stderr),
+            ("no records regenerated line", RECORDS_REGENERATED not in mint.stdout + mint.stderr),
+            ("the build comparison passed first", reproduced in mint.stdout),
+            ("every signoff file keeps its bytes", len(before) > 0 and not changed),
+        ]))
+        restore(clone)
+    return all(results)
 
 
 def gate_checks(stdout: str) -> dict[str, dict]:
@@ -417,7 +543,7 @@ def main() -> int:
         gate = str(clone / "signoff" / "run_signoff.sh")
 
         baseline = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False)
-        analog = next((json.loads(line) for line in baseline.stdout.splitlines() if line.startswith('{"check":"item1-analog"')), {})
+        analog = gate_checks(baseline.stdout).get("item1-analog", {})
         freshness_runs = analog.get("skipped") == 0
         print(f"clean checkout {head[:12]}: run_signoff.sh exit {baseline.returncode}, item1-analog skipped={analog.get('skipped')}")
         if baseline.returncode != 0:
@@ -500,18 +626,24 @@ def main() -> int:
         detected += check_coverage(clone, gate, drc_report)
         detected += check_deck_drift(clone, gate, drc_report)
         contained = sum(mint_refused(clone, gate, case) for case in MINT_CASES)
+        installed = mint_installs(clone, gate)
+        unreadable = check_unreadable_repins(clone, gate, Path(scratch))
 
     total = len(CASES) + len(COVERAGE_CASES) + 1
     print(f"\n{detected}/{total} mutations detected")
     print(f"{contained}/{len(MINT_CASES)} refused mints left signoff/ unchanged")
     print(f"analog item 1 freshness check runs under the ordinary gate: {'PASS' if freshness_runs else 'FAIL'} (skipped={analog.get('skipped')})")
     print(f"{freshness_met}/{1 + len(FRESHNESS_EDITS)} freshness script expectations met")
+    print(f"staged mint installed the records: {'yes' if installed else 'NO'}")
+    print(f"unreadable re-pin results refused the mint: {'yes' if unreadable else 'NO'}")
     return (
         0
         if detected == total
         and contained == len(MINT_CASES)
         and freshness_runs
         and freshness_met == 1 + len(FRESHNESS_EDITS)
+        and installed
+        and unreadable
         else 1
     )
 

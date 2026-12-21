@@ -24,7 +24,7 @@ Verdict of record ([`tier-report.json`](tier-report.json), rendered from
 | `check_analog_freshness.py` | the analog inventory's freshness check: render the SPICE view with the standard library and byte-compare it with the committed one |
 | `check_synth_record.py` | the digital inventory's freshness check: the synthesis record's input hash is the committed RTL's SHA-256 |
 | `run_signoff.sh` | the reproducer and drift gate, through the pinned klt; `--mint` also builds the stream in a scratch directory for item 2's regeneration hash |
-| `test_signoff_gate.py` | detection test: checks for drift in sources, derived artifacts, DRC inputs and coverage declarations; the freshness script must pass alone and reject a stale view; a refused `--mint` must leave every file under `signoff/` unchanged |
+| `test_signoff_gate.py` | Checks for drift in sources, derived artifacts, DRC inputs and coverage declarations. Checks that the standalone freshness script rejects a stale view, that a refused mint preserves the signoff files, and that a staged edit is installed by the mint. |
 
 ## Verdict
 
@@ -412,13 +412,31 @@ the files under `signoff/` immediately before and after each refused mint.
 |---|---|---|---|
 | stream not reproduced | the VSS pin label in `layout/gen_current_adc.py` moved 5 nm | exit 1 at the build comparison, naming the fresh and the committed hash | all 13 files unchanged |
 | attestation fails | a comment appended to `layout/gen_current_adc.py`; `rtl/current_adc_ctrl.sv` altered | pass the build comparison, then exit 3 at the digital attestation | all 13 files unchanged |
+| re-pin skips an entry | a comment appended to `layout/gen_current_adc.py`, which is then removed from the git index (`git rm --cached`) | pass the build comparison and the attestations, then exit 1 at the re-pin, naming `1.analog` and `input_not_verified`, without the `records regenerated` line | all 13 files unchanged |
+| re-pin result unreadable | a comment appended to the generator; a stand-in `uvx` answers the re-pin with prose, invalid array types, or invalid counts and exits 0 | pass the build comparison, then exit 1 at the re-pin, naming the unreadable result and omitting the `records regenerated` line | all 13 files unchanged |
 | grading refuses the manifest | a comment appended to the generator and the manifest kind changed to `mixed_signal` | re-pin the new analog item 1 digest, then exit 1 with the grader's invalid-kind error | all 13 files unchanged, including the manifest as edited |
 
-In each case the generator edit changes the analog item 1 digest while its SPICE view still
-reproduces. The test checks that digest before minting so an early write is observable.
-At `8e8532a` the first two refusals changed `signoff/evidence/item1-analog.json`. At `d9372f0`
-the grading refusal changed both that envelope and its manifest pin while retaining the previous
-tier report.
+The generator edit in each case changes the analog item 1 digest while its SPICE view still
+reproduces. The tests with the unmodified tool check that digest before minting so an early
+write is observable. At `8e8532a` the first two refusals changed `signoff/evidence/item1-analog.json`.
+At `d9372f0` the grading refusal changed both that envelope and its manifest pin while
+retaining the previous tier report. At `43d4639` the skipped re-pin was not a refusal: the mint
+exited 0, installed that envelope and a tier report with `1.analog` `unmet` /
+`stale_evidence`, and left the manifest on the old pin.
+
+`klt signoff --repin` exits 0 when it skips a pin it cannot re-verify. An input set member the
+git index does not track, such as a new file not yet `git add`ed, is reported in the result's
+`skipped[]` with `input_not_verified` and the pin is left stale; the grader would then render
+that row `unmet` / `stale_evidence` where the committed record had it `met`. An edited member
+the index still tracks is re-pinned, as the grading case shows. The mint reads the re-pin
+result before the grader runs: a skipped entry, or a result that cannot be read or parsed,
+refuses the mint the way a refused attestation does, and no record is written. Staging such a
+member before the mint is the operator's part.
+
+The same generator comment staged with `git add` is the mint that must install. The test runs
+it too: the re-pin names the old and the new analog item 1 digest, the mint exits 0, the
+manifest pins the new digest, and the manifest, the analog envelope and the tier report are the
+only files replaced, with every cited row still `met`.
 
 ## Reproduce
 
@@ -492,12 +510,16 @@ write their envelopes to scratch. Item 2 records `--generator` and the fresh bui
 `--regenerated-hash`.
 
 The mint re-pins a scratch copy of the manifest against those envelopes and renders the tier
-report there. The grader reads the design inputs from the working checkout. Once it produces
-a report (exit 0 or the below-T1 verdict, exit 3), the mint installs the three envelopes,
-manifest and report under `signoff/`. A refusal at attestation, re-pinning or grading leaves
-the pre-mint files in place, including any edits the operator made before invoking the mint.
-Re-minting an unchanged checkout reproduces the committed bytes. After a design-input change,
-the repository owner runs the mint and records the old and new `content_hash` pins in the commit.
+report there. The mint requires JSON arrays for `changed` and `skipped` and integer counts
+that match their lengths. A skipped entry or an unreadable or malformed result stops the mint
+with exit 1 before the grader runs. The grader reads the design inputs from the working
+checkout. Once it produces a report (exit 0 or the below-T1 verdict, exit 3), the mint installs
+the three envelopes, manifest and report under `signoff/`. A refusal at attestation, re-pinning
+or grading leaves the pre-mint files in place, including any edits the operator made before
+invoking the mint. Re-minting an unchanged checkout reproduces the committed bytes. After a
+design-input change, the repository owner stages any input set member the git index does not
+yet track (`git add`), runs the mint and records the old and new `content_hash` pins in the
+commit.
 
 `--repin` updates an existing pin and never adds one: a new evidence entry is added to the
 manifest by hand with the `content_hash` the attestation's `manifest_entry` reports.

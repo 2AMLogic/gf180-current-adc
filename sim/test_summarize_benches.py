@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Detection test for the bench reducer's publication step: a report a bench cannot reduce must fail the run and leave every `values.json` as it was.
+
+Copies the reducer, its nominal constants and the four benches' `report.json` from the working tree into a scratch
+directory (the working tree is never written; the reducer reads everything relative to its own file), runs the documented
+CLI there and confirms it produces the four `values.json` byte for byte as committed, each with its summary table on
+stdout. Then, one at a time, the committed `values.json` files are put in place, one required measurement is removed
+from the first corner of a scratch report and the CLI is rerun:
+
+- `floor`, `i_in_floor`, and `transfer`, `ramp_v_per_s`: the run fails in the bench's reductions, before the field it
+  derives (`reading`, `t_trip_pred_s`) exists for any row. The run must exit non-zero naming the measurement, and the
+  bench's `values.json` must keep its bytes, every derived field included.
+- `input-node`, `dv_in_mv`, and `comparator`, `offset_v`: no derived field; the run fails in the summary the bench
+  calculates from the rows it has loaded. The run must exit non-zero naming the measurement, and the bench's
+  `values.json` must keep its bytes.
+
+The other three `values.json` must keep their bytes in every case. A run that exits 0 fails, and so does one that exits
+non-zero after moving a `values.json`: that is a bench publishing its rows before its reductions and summary have
+succeeded, the clobber this test exists to detect.
+
+Exit 0 only when the clean run reproduces the four files and each mutation meets every expectation.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import NamedTuple
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS = ("summarize_benches.py", "nominal_values.py")
+BENCHES = ("floor", "transfer", "input-node", "comparator")
+
+
+class Mutation(NamedTuple):
+    bench: str
+    measurement: str
+    derived: str = ""
+
+    def count(self, field: str, data: bytes | None) -> int:
+        """Rows of a `values.json` that carry `field`, at the top level or among the measurement values."""
+        try:
+            rows = json.loads(data or b"")
+        except json.JSONDecodeError:
+            return 0
+        return sum(field in row or field in row.get("values", {}) for row in rows)
+
+
+MUTATIONS = (
+    Mutation("floor", "i_in_floor", "reading"),
+    Mutation("transfer", "ramp_v_per_s", "t_trip_pred_s"),
+    Mutation("input-node", "dv_in_mv"),
+    Mutation("comparator", "offset_v"),
+)
+
+
+def stage(scratch: Path, values: bool) -> None:
+    (scratch / "sim").mkdir(exist_ok=True)
+    for name in SCRIPTS:
+        shutil.copyfile(ROOT / "sim" / name, scratch / "sim" / name)
+    for bench in BENCHES:
+        (scratch / "sim" / bench).mkdir(exist_ok=True)
+        names = ("report.json", "values.json") if values else ("report.json",)
+        for name in names:
+            shutil.copyfile(ROOT / "sim" / bench / name, scratch / "sim" / bench / name)
+
+
+def reduce_benches(scratch: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([sys.executable, "sim/summarize_benches.py"], cwd=scratch, capture_output=True, text=True, check=False)
+
+
+def output(scratch: Path, bench: str) -> bytes | None:
+    path = scratch / "sim" / bench / "values.json"
+    return path.read_bytes() if path.exists() else None
+
+
+def remove_measurement(scratch: Path, bench: str, measurement: str) -> bool:
+    path = scratch / "sim" / bench / "report.json"
+    report = json.loads(path.read_text())
+    first = report["corners"][0]["measurements"]
+    if sum(m["name"] == measurement for m in first) != 1:
+        return False
+    report["corners"][0]["measurements"] = [m for m in first if m["name"] != measurement]
+    path.write_text(json.dumps(report))
+    return True
+
+
+def verdict(expectations: list[tuple[str, bool]]) -> bool:
+    for name, passed in expectations:
+        print(f"  {'PASS' if passed else 'FAIL'} {name}")
+    return all(passed for _, passed in expectations)
+
+
+def main() -> int:
+    committed = {bench: (ROOT / "sim" / bench / "values.json").read_bytes() for bench in BENCHES}
+    with tempfile.TemporaryDirectory() as name:
+        scratch = Path(name)
+        stage(scratch, values=False)
+        clean = reduce_benches(scratch)
+        print(f"clean run, no values.json staged: exit {clean.returncode}")
+        reproduced = verdict(
+            [("exit 0", clean.returncode == 0)]
+            + [(f"{bench} values.json produced byte for byte", output(scratch, bench) == committed[bench]) for bench in BENCHES]
+            + [(f"{bench} summary printed", f"\n{bench}: " in "\n" + clean.stdout) for bench in BENCHES]
+        )
+        if not reproduced:
+            print(clean.stdout[-2000:] + clean.stderr[-2000:])
+            return 1
+
+        contained = 0
+        for case in MUTATIONS:
+            stage(scratch, values=True)
+            if not remove_measurement(scratch, case.bench, case.measurement):
+                print(f"\nFAIL {case.bench} report: its first corner does not carry {case.measurement} exactly once")
+                return 1
+            run = reduce_benches(scratch)
+            after = {bench: output(scratch, bench) for bench in BENCHES}
+            others = [bench for bench in BENCHES if bench != case.bench]
+            reason = run.stderr.strip().splitlines()[-1] if run.stderr.strip() else "no stderr"
+            field = case.derived or case.measurement
+            print(f"\n{case.bench}: {case.measurement} removed from the first corner")
+            print(f"  exit {run.returncode}: {reason}")
+            print(f"  rows carrying {field}: {case.count(field, committed[case.bench])} committed, {case.count(field, after[case.bench])} after")
+            contained += verdict(
+                [
+                    (f"run fails on the missing {case.measurement}", f"KeyError: '{case.measurement}'" in run.stderr),
+                    (f"{case.bench} values.json preserved", after[case.bench] == committed[case.bench]),
+                    ("every other values.json preserved", all(after[bench] == committed[bench] for bench in others)),
+                ]
+            )
+
+    print(f"\n{contained}/{len(MUTATIONS)} failed reductions left values.json unchanged")
+    return 0 if contained == len(MUTATIONS) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
