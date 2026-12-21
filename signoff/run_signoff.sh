@@ -3,7 +3,7 @@
 # T1-baseline gate for the current-input ADC, run through the repository's pinned klt
 # (`layout/toolchain.json`, the pin the layout/ runners check).
 #
-#   signoff/run_signoff.sh          verify: check analog LVS freshness, re-attest both item-1
+#   signoff/run_signoff.sh          verify: check analog DRC and LVS freshness, re-attest both item-1
 #                                   inventories, re-check the item-2 stream attestation as recorded,
 #                                   and re-grade the manifest; exit 0 means no drift
 #   signoff/run_signoff.sh --mint   regenerate: re-attest into signoff/evidence/, re-pin the
@@ -75,16 +75,42 @@ gate() {
   printf '%s\n' "$out" | jq -e '.status == "match" and (.fresh_status // "pass") == "pass"' >/dev/null
 }
 
+# Item 3 (analog). `klt signoff` re-hashes the stream the cited DRC report names, but a changed
+# stream only turns the citation's `input_verified` false beside a row that stays `met`, and the
+# deck is never re-read. `klt drc --check` re-hashes both against the report; it runs in both
+# modes, so --mint cannot render a tier report over a DRC report that no longer describes the tree.
+drc_gate() {
+  local report out
+  report="$(jq -er '.evidence["3.analog"].file' "$MANIFEST")" || {
+    echo "drc-report: signoff/block-manifest.json cites no 3.analog file"
+    return 1
+  }
+  out="$(klt drc --check "$report" --format json)" || true
+  if [ -z "$out" ]; then
+    echo "drc-report: no result (see the error on stderr)"
+    return 1
+  fi
+  printf '%s\n' "$out" | jq -c --arg r "$report" '{check: "drc-report", report: $r, status, moved: [.checks[] | select(.match | not) | .field]}'
+  printf '%s\n' "$out" | jq -e '.status == "match"' >/dev/null
+}
+
+# Both reports bind the stream. Report both findings before refusing verify or mint.
+drc_status=0
+drc_gate || drc_status=$?
+
 # The manifest pins the GDS. LVS also binds the item-1 SPICE view and extraction deck.
 lvs_report="$(jq -er '.evidence["4.analog"].file' "$MANIFEST")"
 klt lvs --check "$lvs_report"
+if (( drc_status != 0 )); then
+  exit "$drc_status"
+fi
 
 if [ "$MODE" = verify ]; then
   gate item1-analog --attest 1 "${ANALOG[@]}" --check signoff/evidence/item1-analog.json
   gate item1-digital --attest 1 "${DIGITAL[@]}" --check signoff/evidence/item1-digital.json
   gate item2-analog "${ITEM2[@]}" --check signoff/evidence/item2-analog.json
   gate tier-report --manifest "$MANIFEST" --check signoff/tier-report.json
-  echo "signoff: analog LVS inputs match, both item-1 attestations, the item-2 stream attestation and the tier report reproduce"
+  echo "signoff: analog DRC and LVS inputs match, both item-1 attestations, the item-2 stream attestation and the tier report reproduce"
   echo "signoff: item 2's regeneration claim was re-checked as recorded ($(jq -r '.provenance.regeneration.regenerated_hash' signoff/evidence/item2-analog.json)); the generator itself last ran at --mint"
 else
   REGEN="$WRAP/regen"
