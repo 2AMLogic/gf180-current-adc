@@ -31,6 +31,8 @@ Then, in the same clone, the analog item 3 (DRC clean) citation `3.analog`:
   records that boundary rather than a verdict the grader does not give.
 
 Exit 0 only when every case meets every expectation.
+For the SPICE header edit, the ordinary gate must identify LVS reference drift
+even though the manifest grader still credits analog item 4.
 """
 
 from __future__ import annotations
@@ -49,13 +51,14 @@ MANIFEST = "signoff/block-manifest.json"
 REPORT = "signoff/tier-report.json"
 DRC_ENTRY = "3.analog"
 GDS = "layout/build/current_adc_macro.gds"
+LVS_REFERENCE = "layout/build/current_adc_macro.spice"
 
 CASES = [
     ("remove source", "analog", "design/vendor/comparator.spice", None, 3),
     ("remove source", "digital", "rtl/current_adc_ctrl.sv", None, 3),
     ("alter source", "analog", "design/current_adc_macro.spice", "* altered by test_signoff_gate\n", 3),
     ("alter source", "digital", "rtl/current_adc_ctrl.sv", "// altered by test_signoff_gate\n", 3),
-    ("alter derived", "analog", "layout/build/current_adc_macro.spice", "* altered by test_signoff_gate\n", 3),
+    ("alter reference header", "analog", LVS_REFERENCE, "* altered by test_signoff_gate\n", 3),
     ("alter derived", "digital", "flow/reports/synth.json", '"instance_count": 220', 0),
 ]
 
@@ -118,6 +121,8 @@ def apply(clone: Path, path: str, replacement: str | None) -> None:
         target.unlink()
     elif path.endswith("synth.json"):
         target.write_text(target.read_text().replace('"instance_count": 221', replacement, 1))
+    elif path == LVS_REFERENCE:
+        target.write_text(replacement + target.read_text())
     else:
         target.write_text(target.read_text() + replacement)
 
@@ -244,7 +249,8 @@ def main() -> int:
             report_rc, report = klt(clone, "--manifest", MANIFEST, "--check", REPORT)
             fresh_rc, fresh = klt(clone, "--attest", "1", "--inventory", inventory)
 
-            rows = item_rows(report.get("fresh") if report else None, 1)
+            fresh_report = report.get("fresh") if report else None
+            rows = item_rows(fresh_report, 1)
             other = "digital" if partition == "analog" else "analog"
             expectations = [
                 ("attest --check", attest_rc == 3 and (attest or {}).get("status") == "drifted" and len((attest or {}).get("drift") or []) > 0),
@@ -257,11 +263,18 @@ def main() -> int:
                     and rows.get(other) == ("met", None),
                 ),
                 ("fresh attest", fresh_rc == fresh_exit and (fresh or {}).get("status") == ("pass" if fresh_exit == 0 else "fail")),
-                ("records untouched", records_untouched(clone)),
             ]
+            print(f"\n{label}: {path}")
+            if path == LVS_REFERENCE:
+                gate = subprocess.run(["signoff/run_signoff.sh"], cwd=clone, capture_output=True, text=True, check=False)
+                print(gate.stdout + gate.stderr)
+                reference_drift = "[DRIFTED] environment.reference_sha256" in gate.stdout
+                analog_lvs = item_rows(fresh_report, 4).get("analog")
+                expectations.append(("manifest still credits analog LVS", analog_lvs == ("met", None)))
+                expectations.append(("gate detects LVS reference drift", gate.returncode == 3 and reference_drift))
+            expectations.append(("records untouched", records_untouched(clone)))
             ok = all(passed for _, passed in expectations)
             detected += ok
-            print(f"\n{label}: {path}")
             print(f"  attest --check : exit {attest_rc} status={(attest or {}).get('status')} fresh_status={(attest or {}).get('fresh_status')}")
             print(f"  manifest --check: exit {report_rc} status={(report or {}).get('status')} item1[analog]={rows.get('analog')} item1[digital]={rows.get('digital')}")
             print(f"  fresh attest   : exit {fresh_rc} (expected {fresh_exit}) status={(fresh or {}).get('status')}")
