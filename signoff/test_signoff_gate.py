@@ -8,9 +8,9 @@ the clone and runs four checks through the pinned klt:
 
 - `--attest <item> ... --check <envelope>`: the committed attestation must report drift (exit 3,
   a non-empty `drift[]`). Its `fresh_status` is `fail` when a re-run check fails and `pass` when
-  only hashed bytes moved, since under `--check` the analog regeneration check is `local_only`
-  and carried, not re-run. A removed item-2 stream is refused before any check runs: exit 1, no
-  result, `stream not found: <the removed stream>` on stderr;
+  only hashed bytes moved; both item-1 freshness checks re-run under `--check`, so `pass` is
+  left to an edit that moves no input a check reads. A removed item-2 stream is refused before
+  any check runs: exit 1, no result, `stream not found: <the removed stream>` on stderr;
 - `--manifest signoff/block-manifest.json --check signoff/tier-report.json`: the committed tier
   report must report drift (exit 3), the mutated row `unmet` (`stale_evidence` or
   `unverifiable_provenance`), every other cited row still `met`, and the uncited digital layout
@@ -29,6 +29,13 @@ Each case names the one result it expects from the two attestation calls (`check
 `fresh_exit`), and only that result passes: a refusal counts for the case that removed the
 stream, and only when it names that stream. A case whose call is refused for any other reason
 (a wrong `--input`, say) fails.
+
+The clean gate run must show the analog item-1 freshness check running rather than carried: its
+`skipped` count is 0, where a `local_only` check is reported as skipped. The freshness script is
+then run in the clone exactly as the inventory names it, `python3 -I
+signoff/check_analog_freshness.py`, which needs neither klt, `uv` nor the `klayout` package:
+exit 0 on the committed tree, and exit 1, naming the view, after an edit to either design source
+or to the committed view.
 
 For each stream mutation the gate must also report DRC input-hash drift. The two coverage
 mutations must identify the exact missing or extra declaration on analog item 3. A changed
@@ -91,6 +98,18 @@ CITED = {(1, "analog"), (1, "digital"), (2, "analog"), (3, "analog"), (4, "analo
 MISSING = "stream not found"
 GENERATOR = "layout/gen_current_adc.py"
 VSS_LABEL = 'p.label("VSS", 4_200, 98_000, L_M4_LBL)'
+FRESHNESS = "signoff/check_analog_freshness.py"
+FRESHNESS_ARGV = ["python3", "-I", FRESHNESS]
+MACRO_SOURCE = "design/current_adc_macro.spice"
+COMPARATOR_SOURCE = "design/vendor/comparator.spice"
+COMPARATOR_SUBCKT = ".subckt comparator_dut_analog vinp vinn ibias aop aon vdd vss"
+# (path, the text to replace or None to append, the new text). The comparator edit lands inside
+# a subcircuit, the part of that file the SPICE view inlines.
+FRESHNESS_EDITS = [
+    (MACRO_SOURCE, None, "* altered by test_signoff_gate\n"),
+    (COMPARATOR_SOURCE, COMPARATOR_SUBCKT, COMPARATOR_SUBCKT + "\n* altered by test_signoff_gate"),
+    (LVS_REFERENCE, None, "* altered by test_signoff_gate\n"),
+]
 NOT_REPRODUCED = re.compile(r"a fresh build \((sha256:[0-9a-f]{64})\) does not reproduce the committed stream \((sha256:[0-9a-f]{64})\)")
 REPRODUCED = "a fresh build reproduces the committed stream"
 RECORDS_REGENERATED = "signoff: records regenerated"
@@ -272,6 +291,22 @@ def edit(clone: Path, path: str, anchor: str | None, text: str) -> bool:
         return False
     target.write_text(body.replace(anchor, text))
     return True
+
+
+def freshness_script(clone: Path) -> int:
+    print(f"\nfreshness script, run in the clone as {' '.join(FRESHNESS_ARGV)}:")
+    control = subprocess.run(FRESHNESS_ARGV, cwd=clone, capture_output=True, text=True, check=False)
+    met = [("the committed tree passes", control.returncode == 0)]
+    print(f"  committed tree: exit {control.returncode} {control.stderr.strip()}")
+    for path, anchor, text in FRESHNESS_EDITS:
+        applied = edit(clone, path, anchor, text)
+        run = subprocess.run(FRESHNESS_ARGV, cwd=clone, capture_output=True, text=True, check=False)
+        restore(clone)
+        met.append((f"{path} edited is rejected", applied and run.returncode == 1 and LVS_REFERENCE in run.stderr))
+        print(f"  {path} edited: edit {'applied' if applied else 'NOT applied: anchor is not unique'}, exit {run.returncode} {run.stderr.strip()}")
+    for name, passed in met:
+        print(f"  {'PASS' if passed else 'FAIL'} {name}")
+    return sum(passed for _, passed in met)
 
 
 def mint_refused(clone: Path, gate: str, case: MintCase) -> bool:
@@ -508,11 +543,14 @@ def main() -> int:
         gate = str(clone / "signoff" / "run_signoff.sh")
 
         baseline = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False)
-        print(f"clean checkout {head[:12]}: run_signoff.sh exit {baseline.returncode}")
+        analog = gate_checks(baseline.stdout).get("item1-analog", {})
+        freshness_runs = analog.get("skipped") == 0
+        print(f"clean checkout {head[:12]}: run_signoff.sh exit {baseline.returncode}, item1-analog skipped={analog.get('skipped')}")
         if baseline.returncode != 0:
             print(baseline.stdout[-2000:] + baseline.stderr[-2000:])
             return 1
 
+        freshness_met = freshness_script(clone)
         entry = json.loads((clone / MANIFEST).read_text())["evidence"][DRC_ENTRY]
         _, graded, _ = klt(clone, "--manifest", MANIFEST)
         rows = t1_rows(graded)
@@ -594,9 +632,20 @@ def main() -> int:
     total = len(CASES) + len(COVERAGE_CASES) + 1
     print(f"\n{detected}/{total} mutations detected")
     print(f"{contained}/{len(MINT_CASES)} refused mints left signoff/ unchanged")
+    print(f"analog item 1 freshness check runs under the ordinary gate: {'PASS' if freshness_runs else 'FAIL'} (skipped={analog.get('skipped')})")
+    print(f"{freshness_met}/{1 + len(FRESHNESS_EDITS)} freshness script expectations met")
     print(f"staged mint installed the records: {'yes' if installed else 'NO'}")
     print(f"unreadable re-pin results refused the mint: {'yes' if unreadable else 'NO'}")
-    return 0 if detected == total and contained == len(MINT_CASES) and installed and unreadable else 1
+    return (
+        0
+        if detected == total
+        and contained == len(MINT_CASES)
+        and freshness_runs
+        and freshness_met == 1 + len(FRESHNESS_EDITS)
+        and installed
+        and unreadable
+        else 1
+    )
 
 
 if __name__ == "__main__":

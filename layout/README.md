@@ -9,7 +9,7 @@ Deterministic `klayout.db` physical layout generator (`gen_current_adc.py`) and 
 | `current_adc_macro.gds` | Deterministic GDSII (`dbu = 0.001 µm`, 5 nm grid, timestamps disabled) |
 | `current_adc_macro.lef` | LEF 5.8 macro abstract with `0.56 µm` track-aligned `Metal2` signal pins, pin `ANTENNAGATEAREA`/`ANTENNADIFFAREA`, vertical `Metal4` `VDD`/`VSS` PDN straps, and exact-complement `OBS` |
 | `current_adc_macro.v` | Blackbox Verilog model (`USE_POWER_PINS`) |
-| `current_adc_macro.spice` | Self-contained 80-device LVS/signoff SPICE netlist (leaf-first `.subckt` order for single-pass Netgen.LVS) |
+| `current_adc_macro.spice` | Self-contained 80-device LVS/signoff SPICE netlist (leaf-first `.subckt` order for single-pass Netgen.LVS), rendered by `spice_export.py` on the standard library alone; `signoff/check_analog_freshness.py` renders the same text to check this view is fresh |
 | `current_adc_macro.lib` | Liberty (`.lib`) timing/pin macro model aligned to `gf180mcu_fd_sc_mcu7t5v0` units (`1ns`, `1V`, `1mA`, `1pf`, `pg_pin` `VDD`/`VSS`) |
 | `current_adc_macro.socket.json` | `klt.socket/1` boundary & pin-location contract |
 | `manifest.json` | Provenance, SHA-256 hashes, pin coordinates, and foundry density report |

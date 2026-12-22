@@ -9,7 +9,7 @@
   "evidence": {
     "1.analog": {
       "file": "signoff/evidence/item1-analog.json",
-      "content_hash": "sha256:baae078066a77408c9e8c5bebc94c88500fe0657076297ce95c98685a7df2b33"
+      "content_hash": "sha256:caa7f4bda6c096cc211b772485da30cf83fe32bf7affb2c3e1d7902f9add8859"
     },
     "1.digital": {
       "file": "signoff/evidence/item1-digital.json",

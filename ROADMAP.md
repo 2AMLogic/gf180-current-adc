@@ -56,7 +56,7 @@ they win. `WORK_PLAN.md` is a generated snapshot of the tracker, not direction.
 
 - **Cite the evidence that already exists into the signoff manifest**, T1 items
   2 to 5 and 9, one item per change, each with the limit it has to disclose.
-  `signoff/README.md` ("Unresolved checks", 1 and 5) names this as the next
+  `signoff/README.md` ("Unresolved checks", 1 and 4) names this as the next
   item to take up. No issue is filed for it yet.
 
 ## Next
@@ -93,7 +93,7 @@ It does not order them against each other (see the open questions).
   library").
 - **Run the signoff gate in CI.** The repository has no workflow; T1 item 10
   has no inventory until one exists (`signoff/README.md`, "Unresolved checks",
-  4).
+  3).
 
 ## Later
 

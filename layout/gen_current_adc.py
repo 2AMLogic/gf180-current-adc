@@ -22,13 +22,14 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import re
+import sys
 
 import klayout.db as db
 
 HERE = Path(__file__).resolve().parent
-REPO_ROOT = HERE.parent
 DEFAULT_OUT = HERE / "build"
+sys.path.insert(0, str(HERE))
+from spice_export import COMPARATOR_COMMIT, COMPARATOR_REPO, render_spice  # noqa: E402
 
 MACRO = "current_adc_macro"
 MACRO_W = 224_000  # 224.000 um = 400 x 0.56 um site width
@@ -1314,27 +1315,9 @@ def build_macro(out_dir: Path = DEFAULT_OUT) -> dict:
     lib_path = out_dir / f"{MACRO}.lib"
     lib_path.write_text(render_liberty())
 
-    # Self-contained SPICE export view (inlining design/vendor/comparator.spice into design/current_adc_macro.spice,
-    # with leaf `.subckt` definitions ordered before parent `.subckt` definitions so single-pass Netgen.LVS,
-    # ngspice, and klt lvs all resolve comparator_dut_{analog,latch} without forward-reference placeholders).
-    comp_spice = (REPO_ROOT / "design" / "vendor" / "comparator.spice").read_text()
-    macro_spice_src = (REPO_ROOT / "design" / "current_adc_macro.spice").read_text()
-    comp_subckts = {
-        m.group(1): m.group(0)
-        for m in re.finditer(r"^\.subckt\s+(\S+)\b.*?^\.ends\b[^\n]*", comp_spice, flags=re.MULTILINE | re.DOTALL)
-    }
-    ordered_comp_spice = "\n\n".join(
-        [
-            "* Vendored from design/vendor/comparator.spice (2AMLogic/gf180-comparator @ cc289f9b5237be377ef2224008f7a524d99616d4)",
-            "* Subcircuits ordered leaf-first for single-pass Netgen.LVS compatibility.",
-            comp_subckts["comparator_dut_analog"],
-            comp_subckts["comparator_dut_latch"],
-            comp_subckts["comparator_dut"],
-        ]
-    )
-    combined_spice = macro_spice_src.replace('.include "vendor/comparator.spice"', ordered_comp_spice)
+    spice_view = render_spice()
     spice_path = out_dir / f"{MACRO}.spice"
-    spice_path.write_text(combined_spice)
+    spice_path.write_text(spice_view.text)
 
     socket = {
         "schema": "klt.socket/1",
@@ -1364,9 +1347,9 @@ def build_macro(out_dir: Path = DEFAULT_OUT) -> dict:
         "spec_row13_area_target_mm2": 0.05,
         "fits_run3_se_open_slot_um": [404.0, 1274.0],
         "comparator_source": {
-            "repo": "2AMLogic/gf180-comparator",
-            "commit": "cc289f9b5237be377ef2224008f7a524d99616d4",
-            "spice_sha256": hashlib.sha256(comp_spice.encode()).hexdigest(),
+            "repo": COMPARATOR_REPO,
+            "commit": COMPARATOR_COMMIT,
+            "spice_sha256": spice_view.comparator_sha256,
         },
         "gds_sha256": gds_sha,
         "device_counts": {
