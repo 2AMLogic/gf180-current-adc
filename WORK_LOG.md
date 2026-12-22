@@ -10,12 +10,21 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-22
+
+- **PR #60**: refactor(signoff): drop the layout build from item 1 freshness
+- **Issue #58** (closed): Remove the layout build from the item 1 SPICE freshness check
+
 ### 2026-12-21
 
+- **PR #64**: fix(sim): publish bench values.json once after reductions succeed
+- **PR #62**: fix(signoff): refuse the mint when a re-pin skips an entry
 - **PR #57**: feat(signoff): cite analog DRC for item 3 with its coverage declared
 - **PR #56**: feat(signoff): attest the analog GDS as T1 item 2 layout evidence
 - **PR #55**: fix(signoff): verify analog LVS against the item 1 reference
 - **PR #51**: docs: write the roadmap
+- **Issue #61** (closed): Publish each completed bench reduction only once
+- **Issue #59** (closed): run_signoff.sh --mint publishes records after a skipped re-pin
 - **Issue #54** (closed): Disclose the analog DRC deck coverage when grading T1 item 3
 - **Issue #53** (closed): Attest the reproducible analog GDS as T1 layout evidence
 - **Issue #52** (closed): Check LVS against the current SPICE reference before crediting analog item 4
