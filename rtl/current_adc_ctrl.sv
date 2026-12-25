@@ -252,3 +252,4 @@ module current_adc_ctrl #(
 endmodule
 
 `default_nettype wire
+
