@@ -3,7 +3,7 @@
 and print the per-bench summary tables used in the bench READMEs.
 Each bench publishes its `values.json` once, after its reductions and summary have succeeded,
 so a report a bench cannot reduce leaves the previous file in place.
-A bench that also has a `tol.report.json` (the run with tolerances set in its deck, issue #67)
+A bench that also has a `tol.report.json` (the run on `<bench>.tol.spice`, which sets the solver tolerances, issue #67)
 gets a `values.tol.json` beside it, each reading marked against the solver band computed from those
 tolerances; `report.json` and `values.json` are reduced as before.
 Run from the repository root: python3 sim/summarize_benches.py"""
@@ -110,8 +110,8 @@ TOL_NAMES = ("reltol", "vntol", "abstol")
 
 def tolerances(b, report="tol.report.json", name=None):
     """`reltol`, `vntol` and `abstol` as recorded for a report: read from the deck `name` (default
-    the bench deck), and only if that deck is the one the report ran (`environment.netlist_sha256`)."""
-    name = name or f"{b}.spice"
+    the tightened deck), and only if that deck is the one the report ran (`environment.netlist_sha256`)."""
+    name = name or f"{b}.tol.spice"
     deck = (HERE / b / name).read_bytes()
     ran = json.loads((HERE / b / report).read_text())["environment"]["netlist_sha256"]
     if hashlib.sha256(deck).hexdigest() != ran:
@@ -198,7 +198,7 @@ def halving(b, tol):
         raise ValueError(f"{b}: the control report did not run the grid's tolerances")
     halved = tolerances(b, "control.halftol.report.json", f"{b}.halftol.spice")
     if halved != {k: x / 2 for k, x in tol.items()}:
-        raise ValueError(f"{b}.halftol.spice does not halve the tolerances of {b}.spice")
+        raise ValueError(f"{b}.halftol.spice does not halve the tolerances of {b}.tol.spice")
     a = {r["corner_id"]: r["values"] for r in load(b, "control.tol.report.json")}
     h = {r["corner_id"]: r["values"] for r in load(b, "control.halftol.report.json")}
     if a.keys() != h.keys():

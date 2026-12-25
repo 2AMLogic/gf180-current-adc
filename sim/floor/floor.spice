@@ -22,6 +22,4 @@ Cl2 comp_outb gnd_n 5f
 * ngspice's default gmin (1e-12 S) alone puts ~1-2 pA across the junctions and would be
 * read as input current; with gmin at 1e-18 S the residual is the model's own leakage.
 .options gmin=1e-18
-* Solver tolerances, chosen from the 8 fA bench resolution (arithmetic in README.md).
-.options reltol=5e-7 vntol=1e-7 abstol=1e-15
 .end

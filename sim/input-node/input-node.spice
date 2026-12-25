@@ -22,6 +22,4 @@ Cl1 comp_out gnd_n 5f
 Cl2 comp_outb gnd_n 5f
 * Reference level for the .meas crossing: vbias + 100 mV.
 Bthrm thr_m 0 V=v(vbias)+0.10
-* Solver tolerances, chosen to resolve 1 uV at the input node (arithmetic in README.md).
-.options reltol=5e-7 vntol=1e-7 abstol=1e-14
 .end
