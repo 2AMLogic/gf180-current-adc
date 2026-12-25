@@ -7,6 +7,7 @@
 #   signoff-gate  signoff/run_signoff.sh                                   the drift gate, through the pinned klt
 #                 signoff/test_signoff_gate.py                             its detection test, in a scratch clone
 #   unit-tests    sim/test_summarize_benches.py                            the bench reducer's publication test
+#                 layout/pex/test_check_pex.py                             the extracted netlist check can fail
 #   cocotb        tb/current_adc_ctrl.fv_request.json                      expected to pass
 #                 sim/mixed-check/mixed_check.fv_request.json              expected to pass
 #                 sim/mixed-check/mixed_check.control.fv_request.json      expected to FAIL
@@ -74,6 +75,9 @@ jobs:
 
       - name: Bench reducer test (sim/test_summarize_benches.py)
         run: python3 sim/test_summarize_benches.py
+
+      - name: Extracted netlist check and its negative controls (layout/pex/test_check_pex.py)
+        run: python3 layout/pex/test_check_pex.py
 
       - name: Committed evidence is unchanged
         run: |
