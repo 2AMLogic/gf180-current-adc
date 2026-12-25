@@ -52,9 +52,10 @@ def floor():
     publish("floor", rows)
 
 
-def transfer():
-    rows = load("transfer")
-    print("transfer: i_eff/iin and trip time vs ideal")
+def transfer(bench="transfer"):
+    """`transfer` and `transfer-vbias` (the same deck at the `vbias` ends) reduce alike."""
+    rows = load(bench)
+    print(f"{bench}: i_eff/iin and trip time vs ideal")
     by = collections.defaultdict(list)
     for r in rows:
         s = r["supply_v"]; v = r["values"]
@@ -70,7 +71,7 @@ def transfer():
         pp = [x[3] for x in by[i]]
         print(f" iin={i} nA: C_nom*slope/iin {min(rr):.4f}..{max(rr):.4f}  (n={len(rr)}); simulated trip time {('%.3e..%.3e s (n=%d)' % (min(tt), max(tt), len(tt))) if tt else 'not reached in 1.2 ms'}")
         print(f"   predicted trip (window slope, extrapolated) {min(pp):.3e}..{max(pp):.3e} s")
-    publish("transfer", rows)
+    publish(bench, rows)
 
 
 def input_node():
@@ -100,4 +101,4 @@ def comparator():
 
 
 if __name__ == "__main__":
-    floor(); transfer(); input_node(); comparator()
+    floor(); transfer(); transfer("transfer-vbias"); input_node(); comparator()

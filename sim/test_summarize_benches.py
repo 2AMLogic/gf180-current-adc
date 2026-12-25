@@ -2,24 +2,24 @@
 # SPDX-License-Identifier: Apache-2.0
 """Detection test for the bench reducer's publication step: a report a bench cannot reduce must fail the run and leave every `values.json` as it was.
 
-Copies the reducer, its nominal constants and the four benches' `report.json` from the working tree into a scratch
+Copies the reducer, its nominal constants and the five benches' `report.json` from the working tree into a scratch
 directory (the working tree is never written; the reducer reads everything relative to its own file), runs the documented
-CLI there and confirms it produces the four `values.json` byte for byte as committed, each with its summary table on
+CLI there and confirms it produces the five `values.json` byte for byte as committed, each with its summary table on
 stdout. Then, one at a time, the committed `values.json` files are put in place, one required measurement is removed
 from the first corner of a scratch report and the CLI is rerun:
 
-- `floor`, `i_in_floor`, and `transfer`, `ramp_v_per_s`: the run fails in the bench's reductions, before the field it
+- `floor`, `i_in_floor`, and `transfer` and `transfer-vbias`, `ramp_v_per_s`: the run fails in the bench's reductions, before the field it
   derives (`reading`, `t_trip_pred_s`) exists for any row. The run must exit non-zero naming the measurement, and the
   bench's `values.json` must keep its bytes, every derived field included.
 - `input-node`, `dv_in_mv`, and `comparator`, `offset_v`: no derived field; the run fails in the summary the bench
   calculates from the rows it has loaded. The run must exit non-zero naming the measurement, and the bench's
   `values.json` must keep its bytes.
 
-The other three `values.json` must keep their bytes in every case. A run that exits 0 fails, and so does one that exits
+The other four `values.json` must keep their bytes in every case. A run that exits 0 fails, and so does one that exits
 non-zero after moving a `values.json`: that is a bench publishing its rows before its reductions and summary have
 succeeded, the clobber this test exists to detect.
 
-Exit 0 only when the clean run reproduces the four files and each mutation meets every expectation.
+Exit 0 only when the clean run reproduces the five files and each mutation meets every expectation.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ("summarize_benches.py", "nominal_values.py")
-BENCHES = ("floor", "transfer", "input-node", "comparator")
+BENCHES = ("floor", "transfer", "transfer-vbias", "input-node", "comparator")
 
 
 class Mutation(NamedTuple):
@@ -54,6 +54,7 @@ class Mutation(NamedTuple):
 MUTATIONS = (
     Mutation("floor", "i_in_floor", "reading"),
     Mutation("transfer", "ramp_v_per_s", "t_trip_pred_s"),
+    Mutation("transfer-vbias", "ramp_v_per_s", "t_trip_pred_s"),
     Mutation("input-node", "dv_in_mv"),
     Mutation("comparator", "offset_v"),
 )

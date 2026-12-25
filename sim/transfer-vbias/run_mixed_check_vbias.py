@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Run the `vbias`-ends mixed check (issue #69) through `klt functional-verification` and write an
+append-only record under `sim/transfer-vbias/reports/<rid>/`, laid out as `sim/mixed-check/`'s
+(`fv_response.json`, `results_icarus.xml`, `run/`, the control's three, `values.json`,
+`record.md`). `values.json` of the record holds the per-unit counts and the binding cases.
+
+Nothing is written as a record unless the run passed, every unit has exactly one reading, no
+reading carries a floor or a current, both late trips saturated without a current, and the
+control run failed each count test by exactly the 2 counts it adds. A unit that saturates or
+misses a spec figure is recorded, not refused.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import math
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parent.parent
+sys.path.insert(0, str(HERE.parent / "mixed-check"))
+sys.path.insert(0, str(REPO_ROOT / "tb"))
+from run_mixed_check import _fail, _readings, _sha256  # noqa: E402
+from run_functional import _git, _keep_artifacts, _resolve_fv_cmd, _sanitize_host_paths, _verify_record  # noqa: E402
+
+REQUEST = HERE / "mixed_check.fv_request.json"
+CONTROL_REQUEST = HERE / "mixed_check.control.fv_request.json"
+REPORTS = HERE / "reports"
+INPUTS = [
+    HERE / "values.json",
+    REPO_ROOT / "rtl" / "current_adc_ctrl.sv",
+    HERE / "test_mixed_check_vbias.py",
+    HERE / "run_mixed_check_vbias.py",
+    HERE.parent / "mixed-check" / "test_mixed_check.py",
+    HERE.parent / "mixed-check" / "run_mixed_check.py",
+    HERE.parent / "nominal_values.py",
+    REPO_ROOT / "tb" / "test_current_adc_ctrl.py",
+    REQUEST,
+    CONTROL_REQUEST,
+]
+
+POINTS = (("R1", 0.1), ("R1", 1), ("R1", 10), ("R2", 10), ("R2", 100), ("R2", 1000))
+BOTTOM = {"R1": 0.1, "R2": 10}
+TOP = {"R1": 10, "R2": 1000}
+UNITS_PER_POINT = 90
+COUNT_MAX = 32_767
+SATURATION_CLOCKS = 32_768
+CLOCK_TOL = 0.01  # spec Row 9: 20 MHz +/- 1 %
+ROW3_MAX_LSB = 0.022  # spec Row 3 candidate (DRAFT)
+ROW3_MIN_COUNT = math.ceil(1 / ROW3_MAX_LSB)  # 46
+T_CLK_S = 50e-9
+CLK_PER_COUNT = {"R1": 10, "R2": 1}
+COUNT_TESTS = {f"test_count_{r}_{t}" for r, t in
+               (("R1", "100pA"), ("R1", "1nA"), ("R1", "10nA"), ("R2", "10nA"), ("R2", "100nA"), ("R2", "1uA"))}
+OTHER_TESTS = {"test_inputs", "test_late_trip_saturates"}
+
+
+def model_count(rng: str, t_trip_s: float, clock_scale: float = 1.0) -> int:
+    """The controller's count (the model the bench checks against the RTL at 20 MHz) for a clock
+    `clock_scale` times 20 MHz. Above 32,767 the controller saturates."""
+    tau = t_trip_s * clock_scale / T_CLK_S
+    if rng == "R1":
+        return math.ceil((math.ceil(tau) + 2) / 10)
+    return max(1, math.ceil(tau) - 1)
+
+
+def binding_cases(readings: list[dict]) -> list[dict]:
+    """Per range: the lowest top-of-range count at `vbias` 1.1 V (slow clock) and the highest
+    bottom-of-range count at 0.9 V (fast clock), by trip time, hence with the corner."""
+    out = []
+    for rng in ("R1", "R2"):
+        for which, iin, vbias, pick, scale in (
+            ("min top-of-range", TOP[rng], 1.1, min, 1 - CLOCK_TOL),
+            ("max bottom-of-range", BOTTOM[rng], 0.9, max, 1 + CLOCK_TOL),
+        ):
+            sel = [r for r in readings if r["range"] == rng and r["iin_na"] == iin and r["vbias_v"] == vbias]
+            r = pick(sel, key=lambda x: x["t_trip_s"])
+            expected = r["t_trip_s"] / (CLK_PER_COUNT[rng] * T_CLK_S)
+            count_tol = model_count(rng, r["t_trip_s"], scale)
+            out.append({
+                "range": rng, "case": which, "iin_na": iin, "vbias_v": vbias, "corner_id": r["corner_id"],
+                "t_trip_s": r["t_trip_s"], "t_trip_source": r["t_trip_source"],
+                "expected_count": expected, "count": r["count"], "ovf": r["ovf"],
+                "clock_scale": round(scale, 4), "expected_count_at_clock": expected * scale,
+                "count_at_clock": min(count_tol, COUNT_MAX), "saturates_at_clock": count_tol > COUNT_MAX,
+            })
+    return out
+
+
+def check(readings: list[dict], control: dict, base: dict, units: list[dict]) -> None:
+    names = {t["name"] for t in base.get("tests", [])}
+    if base.get("status") != "pass" or names != COUNT_TESTS | OTHER_TESTS:
+        _fail(f"the run: status {base.get('status')}, failed {base.get('failed_count')}, tests {sorted(names)}")
+    tests = control.get("tests", [])
+    failed = {t["name"] for t in tests if t["status"] == "failed"}
+    passed = {t["name"] for t in tests if t["status"] == "passed"}
+    if control.get("status") != "fail" or failed != COUNT_TESTS or passed != OTHER_TESTS:
+        _fail(f"the negative control did not fail as it must: failed {sorted(failed)}, passed {sorted(passed)}")
+    for t in tests:
+        if t["name"] in COUNT_TESTS:
+            m = re.search(r"^count (\d+) .* model (\d+)$", t.get("error_message") or "")
+            if not m or int(m.group(1)) - int(m.group(2)) != 2:
+                _fail(f"the negative control failed {t['name']} for another reason: {t.get('error_message')}")
+    transfer = [r for r in readings if r["kind"] == "transfer"]
+    if sorted(r["corner_id"] for r in transfer) != sorted(u["corner_id"] for u in units):
+        _fail(f"{len(transfer)} readings for {len(units)} units")
+    for rng, iin in POINTS:
+        n = sum(r["range"] == rng and r["iin_na"] == iin for r in transfer)
+        if n != UNITS_PER_POINT:
+            _fail(f"{n} readings at {iin} nA on {rng}, not {UNITS_PER_POINT}")
+    for r in transfer:
+        if not r["floor_reading"].startswith("no floor reading") or any(k.startswith(("floor_a", "i_from")) for k in r):
+            _fail(f"{r['corner_id']}: a floor value or a current was recorded")
+        if r["pulses"] != (SATURATION_CLOCKS if r["ovf"] else r["count"]):
+            _fail(f"{r['corner_id']}: {r['pulses']} count clocks for count {r['count']}")
+    window = {(r["range"], r["label"]): r for r in readings if r["kind"] == "window"}
+    if set(window) != {(r, lab) for r in ("R1", "R2") for lab in ("inside", "late")}:
+        _fail(f"window cases {sorted(window)}")
+    for (rng, label), r in window.items():
+        late = label == "late"
+        if (r["ovf"], r["has_count_derived_current"]) != (int(late), not late) or (late and r["count"] != COUNT_MAX):
+            _fail(f"{label} trip on {rng}: {r}")
+
+
+def _run_fv(fv_cmd: list[str], request: Path, outdir: Path) -> dict:
+    proc = subprocess.run(
+        [*fv_cmd, "functional-verification", str(request), "-o", str(outdir), "--format", "json"],
+        cwd=REPO_ROOT, capture_output=True, text=True, check=False,
+    )
+    if not proc.stdout.strip():
+        sys.exit(f"klt functional-verification failed (exit {proc.returncode}):\n{proc.stderr}")
+    return json.loads(proc.stdout)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--reports-dir", type=Path, default=REPORTS, help="append-only evidence root")
+    args = ap.parse_args()
+    units = json.loads((HERE / "values.json").read_text())
+    fv_cmd = _resolve_fv_cmd()
+    klt_ver = subprocess.run([*fv_cmd, "--version"], capture_output=True, text=True, check=True).stdout.strip()
+    when = dt.datetime.now(dt.timezone.utc)
+    rid = f"{when.strftime('%Y%m%d-%H%M%S')}-{_git('rev-parse', '--short=8', 'HEAD')}"
+    out = args.reports_dir.resolve() / rid
+    out.mkdir(parents=True)  # raises if it exists: evidence is append-only
+    hashes = {p.relative_to(REPO_ROOT).as_posix(): _sha256(p) for p in INPUTS}
+
+    reports = {}
+    for name, request, run_name, xml_name in (
+        ("fv_response.json", REQUEST, "run", "results_icarus.xml"),
+        ("control.fv_response.json", CONTROL_REQUEST, "control", "control.results_icarus.xml"),
+    ):
+        report = reports[run_name] = _run_fv(fv_cmd, request, out / run_name)
+        (out / name).write_text(_sanitize_host_paths(json.dumps(report, indent=2)) + "\n")
+        if run_name == "run":
+            readings = _readings(report, out / run_name)
+        if not _keep_artifacts(out / run_name, report):
+            _fail(f"{name} names no artifact under {run_name}/")
+        (out / xml_name).write_text(_sanitize_host_paths((out / run_name / f"results_{report['engine']}.xml").read_text()))
+        _verify_record(out, name)
+
+    base, control = reports["run"], reports["control"]
+    check(readings, control, base, units)
+    if {p.relative_to(REPO_ROOT).as_posix(): _sha256(p) for p in INPUTS} != hashes:
+        _fail("an input changed while the run was in flight")
+
+    cases = binding_cases([r for r in readings if r["kind"] == "transfer"])
+    top = [c for c in cases if c["case"].startswith("min")]
+    bottom = [c for c in cases if c["case"].startswith("max")]
+    saturated = sum(r["kind"] == "transfer" and r["ovf"] for r in readings)
+    verdicts = {
+        "row3_min_count_required": ROW3_MIN_COUNT,
+        "row3": {c["range"]: "met" if c["count_at_clock"] >= ROW3_MIN_COUNT else "missed" for c in top},
+        "counter_limit": {c["range"]: "missed" if c["saturates_at_clock"] else "met" for c in bottom},
+        "saturated_units": saturated,
+    }
+    (out / "values.json").write_text(json.dumps({
+        "schema": "gf180-current-adc/mixed_check_vbias.values/1", "record": rid, "calibration": "uncalibrated",
+        "inputs": hashes, "binding_cases": cases, "verdicts": verdicts, "readings": readings,
+    }, indent=1) + "\n")
+
+    case_rows = "\n".join(
+        f"| {c['range']} | {c['case']} | {c['iin_na']} nA | {c['vbias_v']} V | `{c['corner_id']}` | {c['t_trip_s'] * 1e6:.4f} | "
+        f"{c['expected_count']:.2f} / {c['count']} | x{c['clock_scale']} | {c['expected_count_at_clock']:.2f} / {c['count_at_clock']} |"
+        for c in cases
+    )
+    test_rows = "\n".join(f"| `{t['name']}` | {t['status']} |" for t in base["tests"])
+    control_rows = "\n".join(f"| `{t['name']}` | {t['status']} | {t.get('error_message') or ''} |" for t in control["tests"])
+    window_rows = "\n".join(
+        f"| {r['range']} | {r['label']} | {r['t_trip_s'] * 1e3:.5f} | {r['count']} | {r['ovf']} | {r['pulses']} | "
+        f"{'yes' if r['has_count_derived_current'] else 'no'} |" for r in readings if r["kind"] == "window"
+    )
+    env = base.get("environment") or {}
+    artifacts = "\n".join(f"{_sha256(p)}  {p.relative_to(out).as_posix()}" for p in sorted(out.rglob("*")) if p.is_file())
+    inputs = "\n".join(f"{d}  {n}" for n, d in hashes.items())
+    (out / "record.md").write_text(f"""# Record {rid} (mixed check at `vbias` 0.9 V and 1.1 V)
+
+- **Record ID**: `{rid}.mixed_check_vbias.counts`
+- **Verdict**: bench **PASS** (`{base.get('passed_count')}/{base.get('test_count')}` tests, {len(units)} units, {saturated} saturated). Spec figures: see the binding cases.
+- **Negative control**: `trip_late_by_2_counts` fails `{control.get('failed_count')}/{control.get('test_count')}` tests, each count test by exactly +2 counts.
+- **Calibration**: **uncalibrated**. Readings are counts; no current and no floor is recorded at these `vbias`.
+
+## Binding cases (expected count `t_trip / T_count` / controller count)
+
+| Range | Case | Input | vbias | Corner | t_trip (us) | At 20 MHz | Clock | With Row 9 tolerance |
+|---|---|---|---|---|---|---|---|---|
+{case_rows}
+
+Row 3 candidate `<= 2.2 %` needs a count of at least {ROW3_MIN_COUNT}: {verdicts['row3']}. Counter limit {COUNT_MAX}: {verdicts['counter_limit']}.
+
+## Tests
+
+| Test | Status |
+|---|---|
+{test_rows}
+
+## Trip inside and after the saturation window
+
+| Range | Trip | t_trip (ms) | Count | ovf | Count clocks | Count-derived current |
+|---|---|---|---|---|---|---|
+{window_rows}
+
+## Negative control (`control.fv_response.json`)
+
+| Test | Status | Failure |
+|---|---|---|
+{control_rows}
+
+## Provenance
+
+- **Tool versions**: `{klt_ver}`; `{env.get('engine')}` `{env.get('engine_version')}`; cocotb `{env.get('cocotb_version')}`; `random_seed = {env.get('random_seed')}`
+- **Base commit at run start**: `{_git('rev-parse', 'HEAD')}`
+- **Timestamp (UTC)**: `{when.strftime('%Y-%m-%dT%H:%M:%SZ')}`
+- **Reproduce**: `python3 sim/transfer-vbias/run_mixed_check_vbias.py`
+
+### SHA-256 (inputs)
+
+```
+{inputs}
+```
+
+### SHA-256 (record)
+
+```
+{artifacts}
+```
+""")
+    print(f"PASS -> {out}\n{case_rows}\n{json.dumps(verdicts)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

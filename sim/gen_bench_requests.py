@@ -3,7 +3,8 @@
 
 Each bench gets `<bench>.request.json` (the PVT grid) and `<bench>.control.request.json`
 (the negative control: same measurements, every corner on the typical model sections,
-so the cross-process spread check must fail). Run from the repository root:
+so the cross-process spread check must fail). `transfer-vbias` is the transfer grid at the
+`vbias` ends (issue #69), in its own directory. Run from the repository root:
     python3 sim/gen_bench_requests.py
 """
 import json
@@ -117,6 +118,25 @@ def input_node(typical=False):
     return req("input-node.spice", us, {"kind": "tran", "args": "10n 1.2m 0 100n"}, meas)
 
 
+# ---- transfer at the vbias ends (issue #69) -----------------------------
+# The transfer grid again at vbias 0.9 V and 1.1 V, plus 10 nA on R2 (the bottom of R2),
+# on the committed transfer deck. Written to sim/transfer-vbias/; sim/transfer/ is not touched.
+VBIAS_ENDS = [0.9, 1.1]
+CURRENTS_VBIAS = sorted(CURRENTS + [(10, 1)])
+
+
+def transfer_vbias(typical=False):
+    r = transfer(typical)
+    r["netlist"] = "../transfer/transfer.spice"
+    procs = ["typical", "ff"] if typical else ["typical", "ss", "ff", "fs", "sf"]
+    vdds = [3.3] if typical else VDDS
+    temps = [27] if typical else TEMPS
+    cur = [(100, 1)] if typical else CURRENTS_VBIAS
+    rails = [{"vdd": v, "vbias": vb, "viin_na": i, "vr2sel": rs} for v in vdds for vb in VBIAS_ENDS for i, rs in cur]
+    r["corners"] = {"units": units(procs, temps, rails, typical)}
+    return r
+
+
 # ---- comparator ----------------------------------------------------------
 def comparator(typical=False):
     procs = ["typical", "ff"] if typical else ["typical", "ss", "ff", "fs", "sf"]
@@ -140,3 +160,5 @@ def comparator(typical=False):
 for bench, fn in (("floor", floor), ("transfer", transfer), ("input-node", input_node), ("comparator", comparator)):
     write(bench, f"{bench}.request.json", fn(False))
     write(bench, f"{bench}.control.request.json", fn(True))
+write("transfer-vbias", "transfer-vbias.request.json", transfer_vbias(False))
+write("transfer-vbias", "transfer-vbias.control.request.json", transfer_vbias(True))
