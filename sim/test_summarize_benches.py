@@ -19,7 +19,12 @@ The other three `values.json` must keep their bytes in every case. A run that ex
 non-zero after moving a `values.json`: that is a bench publishing its rows before its reductions and summary have
 succeeded, the clobber this test exists to detect.
 
-Exit 0 only when the clean run reproduces the four files and each mutation meets every expectation.
+Then the tightened-tolerance runs (issue #67): with each bench's deck, `report.tol.json` and halving
+reports staged too, the CLI must reproduce the committed `values.tol.json` byte for byte; and, as the
+negative control for the solver-band marking, a reading put under its band in a scratch report must
+come out `unresolved` (and one put over it `resolved`).
+
+Exit 0 only when the clean runs reproduce the committed files and every case meets its expectations.
 """
 
 from __future__ import annotations
@@ -90,6 +95,51 @@ def remove_measurement(scratch: Path, bench: str, measurement: str) -> bool:
     return True
 
 
+TOL_BENCHES = ("floor", "input-node", "comparator")
+TOL_FILES = ("report.tol.json", "control.tol.report.json", "control.halftol.report.json")
+# bench, measurement, a value under its solver band, a value over it
+BAND_CASES = (
+    ("floor", "i_in_floor", 1e-18, 1e-12),
+    ("input-node", "dv_in_mv", 1e-7, 1.0),
+    ("comparator", "offset_v", 1e-9, 1e-3),
+)
+
+
+def stage_tol(scratch: Path) -> None:
+    for bench in TOL_BENCHES:
+        for name in (*TOL_FILES, f"{bench}.spice"):
+            shutil.copyfile(ROOT / "sim" / bench / name, scratch / "sim" / bench / name)
+
+
+def check_tightened(scratch: Path) -> bool:
+    stage(scratch, values=False)
+    stage_tol(scratch)
+    run = reduce_benches(scratch)
+    print(f"\ntightened-tolerance run: exit {run.returncode}")
+    ok = verdict(
+        [("exit 0", run.returncode == 0)]
+        + [(f"{bench} values.tol.json produced byte for byte",
+            (scratch / "sim" / bench / "values.tol.json").exists()
+            and (scratch / "sim" / bench / "values.tol.json").read_bytes() == (ROOT / "sim" / bench / "values.tol.json").read_bytes())
+           for bench in TOL_BENCHES]
+    )
+    if not ok:
+        print(run.stderr[-2000:])
+        return False
+    for bench, measurement, under, over in BAND_CASES:
+        for value, expected in ((under, "unresolved"), (over, "resolved")):
+            stage_tol(scratch)
+            path = scratch / "sim" / bench / "report.tol.json"
+            report = json.loads(path.read_text())
+            next(m for m in report["corners"][0]["measurements"] if m["name"] == measurement)["value"] = value
+            path.write_text(json.dumps(report))
+            run = reduce_benches(scratch)
+            row = json.loads((scratch / "sim" / bench / "values.tol.json").read_text())[0]
+            print(f"\n{bench}: {measurement} = {value:g} against a band of {row.get('solver_band', float('nan')):.3g}")
+            ok &= verdict([("exit 0", run.returncode == 0), (f"marked {expected}", row.get("solver") == expected)])
+    return ok
+
+
 def verdict(expectations: list[tuple[str, bool]]) -> bool:
     for name, passed in expectations:
         print(f"  {'PASS' if passed else 'FAIL'} {name}")
@@ -134,8 +184,10 @@ def main() -> int:
                 ]
             )
 
-    print(f"\n{contained}/{len(MUTATIONS)} failed reductions left values.json unchanged")
-    return 0 if contained == len(MUTATIONS) else 1
+        banded = check_tightened(scratch)
+
+    print(f"\n{contained}/{len(MUTATIONS)} failed reductions left values.json unchanged; solver-band checks {'passed' if banded else 'FAILED'}")
+    return 0 if contained == len(MUTATIONS) and banded else 1
 
 
 if __name__ == "__main__":
