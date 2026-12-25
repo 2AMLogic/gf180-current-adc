@@ -21,7 +21,8 @@ one of its fifteen units has an extracted reading. Recorded results are append-o
 | Date | 2026-12-25 |
 | Netlist level | schematic and extracted, same decks, same tolerances |
 | Probe | `switch-junction.spice`: `floor-extracted.spice` with its include pointed at `switch-junction.pex.sim.spice`, the bench netlist with only the three switches' junctions set to the schematic's declared values (`probe_switch_junction.py`); one unit, the typical corner with the clocks stopped |
-| Output | `local/*.report.json` (14 reports), `comparison.json` (`summarize_pex.py`) |
+| After DR-0007 | `schematic-dr0007.request.json`: `floor-schematic.spice` itself, run after [DR-0007](../../spec/decision-records/DR-0007-switch-junction-declarations.md) set the declared junctions to the drawn ones, so its macro include is the corrected netlist (`run_schematic_dr0007.py`); two units, the typical corner with the clocks stopped and running |
+| Output | `local/*.report.json` (16 reports), `comparison.json` (`summarize_pex.py`) |
 
 ## Measurements
 
@@ -65,6 +66,22 @@ it by under 0.1 %. The probe is one corner and does not say how the ratio runs a
 grid. The schematic's declared junction sizes and the layout's drawn ones disagree, which is
 a defect in the schematic netlist or in the layout for a later change to settle; neither is
 changed here.
+
+**DR-0007 settled it: the declarations changed to the drawn ones.** The schematic column above
+and the probe are from before it; they stay as recorded. The schematic as corrected, on the same
+deck, at the same corner (`comparison.json` `floor_after_dr0007`, `kickback_after_dr0007`):
+
+| Clocks | Schematic after DR-0007 | Extracted | Extracted / schematic | Difference | Band |
+|---|---|---|---|---|---|
+| stopped | 0.46813 pA | 0.46799 pA | 0.9997 | 0.14 fA | 4.65 fA |
+| running | 0.46813 pA | 0.46801 pA | 0.9997 | 0.12 fA | 4.65 fA |
+
+The two sides now differ by 0.03 of the solver band, where before they differed by 19: at this
+corner the schematic reads the floor the layout has, and its own 125 °C reading rose by 23 %
+(0.37977 pA to 0.46813 pA). Kickback after the change is 0.0004 fA on the schematic and 0.02 fA
+on the extracted netlist, both inside the band. One corner, typical process, R1 only. The
+tolerance-halving check was not run on the corrected schematic, the other 88 floor units were
+not run, and how the before-to-after ratio of 1.23 runs across the grid is not known.
 
 **Row 6 gate (125 °C, clocks and strobe running, `≤ 10 pA`): `incomplete`.** The one extracted
 reading of fifteen is 0.468 pA, 21 times under the limit. Fourteen units, the `ss`, `ff`, `fs`,
@@ -155,12 +172,29 @@ with the three switches' junctions changed, a pair run on different engines, mod
 or PDK, and a corner that is on one side only. `comparison.json` states, beside every figure,
 which reports produced it (`sources`), so a local single corner is never read as a grid.
 
+## Supersession (DR-0007)
+
+[DR-0007](../../spec/decision-records/DR-0007-switch-junction-declarations.md) changed
+`design/current_adc_macro.spice` after this record's schematic side ran (`97a3fe38…`; the tree
+holds `95f16853…`). The `floor-schematic`, `floor-check-schematic` reports and the schematic
+side of the transfer comparison (`../transfer/report.json`) are from the earlier netlist. They
+are append-only and are not re-run here: the PVT grids are fleet runs, and no capacity was
+available. `summarize_pex.py` keeps its refusal of a report that is not on the file in the tree,
+with one recorded exception, that one earlier version of the macro (`SUPERSEDED`, the same
+device `../verify_analog_ngspice.py` uses for the amplifier bench). `comparison.json` says which
+sources ran on it (`earlier_netlists`), and the `floor`, `floor_convergence` and `kickback` blocks
+read as the pre-DR-0007 schematic against the extracted netlist. `floor_after_dr0007` is the
+corrected schematic and must have run the macro in the tree; a report of it on any other version
+is refused. A grid re-run of `floor-schematic.request.json` would now run on the corrected
+macro; the transfer schematic side is the committed report, which is not.
+
 ## Limits
 
 - One corner per bench. 88 of 90 floor units and 220 of 225 transfer units have no extracted
   result; Row 6's gate is `incomplete`.
 - Floor at `vbias` = 1.0 V, R1 only, one 100 µs window; the tolerance-halving check and the
-  switch-junction probe at the typical 125 °C corner only.
+  switch-junction probe at the typical 125 °C corner only; the corrected schematic at the
+  typical 125 °C corner only and not at halved tolerances.
 - Transfer at ngspice's default tolerances, as its schematic record is; no solver band is
   stated for it. The 100 pA point is the window slope only.
 - A local single-unit run on a shared host with ngspice 47 and the same model library hash as

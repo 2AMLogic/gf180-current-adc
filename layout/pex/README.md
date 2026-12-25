@@ -51,6 +51,10 @@ the committed GDS and netlist.
   `C_R1 = 0.7702 pF` of `../sim/nominal_values.py` to
   0.05 %. The `mimcap_ss` and `mimcap_ff` sections apply to the extracted units as they do to
   the schematic's.
+- **The switches' junctions.** For `XM_rst`, `XM_range` and `XM_park` the declared `ad`, `as`,
+  `pd` and `ps` equal the extracted `AD`, `AS`, `PD` and `PS`: 1.0 µm² and 4.0 µm each way
+  (`check.json` `switch_junctions`). LVS compares no MOSFET's diffusion, so this is the only
+  check on it; the test shows it refuses the 0.75 p / 3.5 u declaration.
 
 `test_check_pex.py` is the negative control, and CI runs it: the committed netlist passes;
 removing **any one** of the 80 device cards, or **any one** of the nine pins, fails with the
@@ -124,3 +128,23 @@ python3 layout/pex/test_check_pex.py
 
 `run_pex.py` installs nothing: it runs `uvx --with klayout==0.30.13 --from <klt_install>`,
 which resolves the pinned commit into a throwaway environment.
+
+## Switch junctions (DR-0007)
+
+The reference netlist moved after this extraction: [DR-0007](../../spec/decision-records/DR-0007-switch-junction-declarations.md)
+set the three switches' declared `ad`, `as`, `pd`, `ps` in `design/current_adc_macro.spice` from
+`0.75p` / `3.5u` to the drawn `1p` / `4u`. The hash in the table above (`fdc9559f…`) is the
+reference the extraction was matched to; the tree holds `2954ee70ac3234d4d2dac19cea5c4ed76f71220c03d01cd56bfdbff16f81f541`.
+The stream, the raw netlist, the report and `current_adc_macro.pex.sim.spice` are unchanged.
+`check.json` is re-derived against the new reference and differs in its `reference_sha256` and
+the `switch_junctions` table alone. Before the change the check above did not exist and the
+schematic declared less junction than the layout drew, which lowered every schematic-level floor
+at 125 °C; the measurement is in [`sim/pex/README.md`](../../sim/pex/README.md).
+
+What the other 55 MOSFETs declare is not checked. The comparator's 27, not the 15 the
+Devices bullet above counts (its NMOS alone), declare expressions of `W` and `nf` with a 0.18 µm
+source and drain width, which is not the 1.0 µm the layout draws; the macro's other 28, the
+inverter, bias generator and amplifier devices, declare nothing, so the PDK wrapper gives them
+zero-area junctions in schematic simulation. Neither is on a path this record measures, and neither is
+settled by DR-0007.
+

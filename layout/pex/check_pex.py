@@ -10,7 +10,11 @@ Standard library only. The extracted netlist (`klt extract --parasitics`) is com
     parasitic capacitor dropped;
   * the same connectivity, device model and drawn size (W/L, resistor width/length, MIM
     c_width/c_length) -- a graph match anchored at the ports, verified device by device;
-  * every MIM capacitor's drawn size equal to the schematic's, with the value it implies.
+  * every MIM capacitor's drawn size equal to the schematic's, with the value it implies;
+  * the reset, range and park switches' declared `ad`, `as`, `pd` and `ps` equal to the
+    extracted `AD`, `AS`, `PD` and `PS`. LVS compares no MOSFET's diffusion, and the junction
+    term is the 125 C floor, so a schematic that declares other sizes than the layout draws
+    simulates another floor than the one that will be built (DR-0007).
 
 The match also yields the schematic name of every anonymous extracted net, so the benches can
 measure `v(xadc.amp_out)` on the extracted netlist. `current_adc_macro.pex.sim.spice` is the
@@ -27,6 +31,7 @@ import hashlib
 import json
 import re
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -43,12 +48,21 @@ CHECK = HERE / "check.json"
 PINS = "i_in vbias rst_sw range_r2 comp_clk comp_out comp_outb VDD VSS".split()
 INTEGRATOR_NETS = ("i_in", "amp_out", "c2_node")
 MIM = "cap_mim_2f0_m4m5_noshield"
-# Primitive model -> terminal roles (equal roles are interchangeable) and the drawn size it must match.
+# The switches on the integrator nets. Their declared junction sizes must be the drawn ones, which
+# LVS does not compare: the junction term is the floor at 125 C (DR-0007). Other MOSFETs are not
+# checked here; `layout/pex/README.md` says what their declarations are.
+SWITCHES = ("XM_rst", "XM_range", "XM_park")
+# A MOSFET's junction parameters: the schematic's lower-case `ad` and the extractor's `AD` are
+# the same parameter to this check, which lower-cases every parameter name.
+JUNCTION = ("ad", "as", "pd", "ps")
+SCALE = {"t": 12, "g": 9, "k": 3, "m": -3, "u": -6, "n": -9, "p": -12, "f": -15}
+# Primitive model -> terminal roles (equal roles are interchangeable), the drawn size it must match,
+# and its junction parameters (MOSFETs only).
 PRIMITIVES = {
-    "nfet_03v3": (("sd", "g", "sd", "b"), ("w", "l")),
-    "pfet_03v3": (("sd", "g", "sd", "b"), ("w", "l")),
-    "ppolyf_u_1k": (("end", "end", "sub"), ("r_width", "r_length")),
-    MIM: (("plate", "plate"), ("c_width", "c_length")),
+    "nfet_03v3": (("sd", "g", "sd", "b"), ("w", "l"), ("ad", "as", "pd", "ps")),
+    "pfet_03v3": (("sd", "g", "sd", "b"), ("w", "l"), ("ad", "as", "pd", "ps")),
+    "ppolyf_u_1k": (("end", "end", "sub"), ("r_width", "r_length"), ()),
+    MIM: (("plate", "plate"), ("c_width", "c_length"), ()),
 }
 # typical-corner area and sidewall terms of the PDK's cap_mim_2f0_m4m5_noshield (sm141064_mim.spice)
 MIM_F_PER_M2 = 1.99e-3
@@ -82,6 +96,21 @@ def micron(value: str) -> float:
     return float(m.group(1))
 
 
+def scaled(value: str) -> Fraction:
+    """A SPICE number with its scale suffix (`1p`, `0.75P`, `4U`, `3.5u`), exactly; letters after
+    the suffix are ignored, as ngspice ignores them."""
+    m = re.fullmatch(r"([0-9.]+)([A-Za-z]*)", value)
+    if not m:
+        raise CheckError(f"{value!r} is not a number with a scale suffix")
+    letters = m.group(2).lower()
+    if not letters:
+        return Fraction(m.group(1))
+    power = 6 if letters.startswith("meg") else SCALE.get(letters[0])
+    if power is None:
+        raise CheckError(f"{value!r} has no known scale suffix")
+    return Fraction(m.group(1)) * Fraction(10) ** power
+
+
 def split_card(line: str) -> tuple[str, list[str], str, dict[str, str]]:
     """`X<name> nodes... model key=value...` -> (name, nodes, model, params)."""
     line = re.sub(r"\w+='[^']*'", "", line)  # quoted area/perimeter expressions
@@ -110,14 +139,15 @@ def parse_subckts(text: str) -> dict[str, tuple[list[str], list[str]]]:
 def device(name: str, nodes: list[str], model: str, params: dict[str, str]) -> dict:
     if model not in PRIMITIVES:
         raise CheckError(f"{name}: unexpected device model {model}")
-    roles, size_keys = PRIMITIVES[model]
+    roles, size_keys, junction_keys = PRIMITIVES[model]
     if len(nodes) != len(roles):
         raise CheckError(f"{name}: {model} has {len(nodes)} terminals, expected {len(roles)}")
     for key in ("m", "nf"):
         if float(params.get(key, 1)) != 1:
             raise CheckError(f"{name}: {key}={params[key]} is not supported by this check")
     size = tuple(micron(params[k]) for k in size_keys)
-    return {"name": name, "model": model, "size": size, "terms": list(zip(roles, nodes))}
+    return {"name": name, "model": model, "size": size, "terms": list(zip(roles, nodes)),
+            "junction": {k: params.get(k) for k in junction_keys}}
 
 
 def flatten(subckts, name: str, prefix: str, ports: dict[str, str]) -> list[dict]:
@@ -232,6 +262,47 @@ def mim_farads(width_um: float, length_um: float) -> float:
     return MIM_F_PER_M2 * w * l + MIM_F_PER_M * 2 * (w + l)
 
 
+def switch_junctions(ref: list[dict], ext: list[dict], rename: dict[str, str]) -> list[dict]:
+    """The switches' declared junction sizes against the extracted ones, switch by switch.
+
+    LVS compares no MOSFET's diffusion, so this is what holds the schematic's `ad`, `as`, `pd`
+    and `ps` (`AD`, `AS`, `PD`, `PS` as the extractor writes them) to what the layout draws. A
+    switch is found in the extracted netlist by its signature, which must be its alone in the
+    reference. Both netlists write a MOSFET `d g s b`, so `ad` and `pd` belong to the first
+    source/drain terminal and `as` and `ps` to the second. Returns one row per switch: the
+    extracted device and the sizes in um^2 and um.
+    """
+    identity = {n: n for d in ref for _, n in d["terms"]}
+    by_signature: dict[tuple, list[dict]] = collections.defaultdict(list)
+    for d in ext:
+        by_signature[signature(d, rename)].append(d)
+    rows = []
+    for name in SWITCHES:
+        named = [d for d in ref if d["name"] == name]
+        if len(named) != 1:
+            raise CheckError(f"{len(named)} reference devices are named {name}, expected 1")
+        switch = named[0]
+        sig = signature(switch, identity)
+        if sum(signature(d, identity) == sig for d in ref) != 1:
+            raise CheckError(f"{name} is not told apart from every other reference device")
+        found = by_signature[sig]
+        if len(found) != 1:
+            raise CheckError(f"{name}: {len(found)} extracted devices match it, expected 1")
+        drawn = found[0]
+        row: dict = {"reference": name, "extracted": drawn["name"]}
+        for key in JUNCTION:
+            want, got = switch["junction"][key], drawn["junction"][key]
+            if want is None or got is None:
+                side = "reference" if want is None else "extracted"
+                raise CheckError(f"{name}: the {side} netlist does not state {key} (declared {want!r}, extracted {got!r})")
+            if scaled(want) != scaled(got):
+                raise CheckError(f"{name}: declared {key}={want} differs from the extracted {key.upper()}={got}")
+            unit = 1e12 if key in ("ad", "as") else 1e6
+            row.setdefault("ad_as_um2" if unit == 1e12 else "pd_ps_um", []).append(float(scaled(want) * unit))
+        rows.append(row)
+    return rows
+
+
 def mim_table(devices: list[dict], rename: dict[str, str]) -> list[dict]:
     rows = []
     for d in devices:
@@ -266,6 +337,7 @@ def compare(reference_text: str, extracted_text: str) -> tuple[dict, dict[str, s
         "device_models": dict(sorted(collections.Counter(d["model"] for d in ext).items())),
         "pins": ext_ports,
         "mim_capacitors": ext_mim,
+        "switch_junctions": switch_junctions(ref, ext, mapping),
     }
     return record, mapping
 
@@ -343,7 +415,8 @@ def main(argv: list[str]) -> int:
                 print(f"check_pex: FAIL: {path.name} is stale", file=sys.stderr)
                 return 1
     print(f"check_pex: pass: {record['device_count']['extracted']} devices, {len(record['pins'])} ports, "
-          f"{len(record['mim_capacitors'])} MIM capacitors match the schematic")
+          f"{len(record['mim_capacitors'])} MIM capacitors match the schematic; "
+          f"{len(record['switch_junctions'])} switches declare the junctions the layout draws")
     return 0
 
 

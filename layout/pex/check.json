@@ -1,6 +1,6 @@
 {
  "stream_sha256": "sha256:c7b5199bd94098502a81e1a6684e611d9450be94d4396c53261d3cafd529b38a",
- "reference_sha256": "sha256:fdc9559f45ad50e85e7e65faf22b0f951aa355a96e37a0e6df988623c22a9867",
+ "reference_sha256": "sha256:2954ee70ac3234d4d2dac19cea5c4ed76f71220c03d01cd56bfdbff16f81f541",
  "extracted_sha256": "sha256:3953f5db8d650b250ac8470d39101ec044fcd8552c5badfb98b4649de531eaa3",
  "klt_git_commit": "7ccd868794371c038f08a74a40a7c06de809e774",
  "klayout_version": "0.30.13",
@@ -142,6 +142,44 @@
    "c_width_um": 19.44,
    "c_length_um": 19.44,
    "derived_typical_pF": 0.7706
+  }
+ ],
+ "switch_junctions": [
+  {
+   "reference": "XM_rst",
+   "extracted": "X$16",
+   "ad_as_um2": [
+    1.0,
+    1.0
+   ],
+   "pd_ps_um": [
+    4.0,
+    4.0
+   ]
+  },
+  {
+   "reference": "XM_range",
+   "extracted": "X$17",
+   "ad_as_um2": [
+    1.0,
+    1.0
+   ],
+   "pd_ps_um": [
+    4.0,
+    4.0
+   ]
+  },
+  {
+   "reference": "XM_park",
+   "extracted": "X$18",
+   "ad_as_um2": [
+    1.0,
+    1.0
+   ],
+   "pd_ps_um": [
+    4.0,
+    4.0
+   ]
   }
  ],
  "integrator_parasitics": {
