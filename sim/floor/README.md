@@ -58,3 +58,9 @@ bc3526540b84c2803cd33e6884b2c71da314bfa1853ed2709c0eac36c3067384  floor.spice
 5b10dd5cbfce0e3e0bf4405a1677b3022aed7641beca5009be9e2e1d0f558c4b  report.json
 b3227d11b7b7df43cd6a84b4994dc116480960aa63d53443084fda4ea3e4a2d2  values.json
 ```
+
+## Solver tolerances (issue #67)
+
+`floor.tol.spice` (the bench deck plus one `.options` line) sets `reltol = 5e-7`, `vntol = 1e-7` V, `abstol = 1e-15` A. Sizing, from the 8 fA bench resolution: ngspice's convergence band on a node at `V` volts is `reltol * |V| + vntol`. With the readout node near `vbias = 1 V` that is `5e-7 * 1 + 1e-7 = 0.6 uV`. Referred to input current over the 100 us window, `0.7702 pF * 0.6 uV / 100 us = 4.6 fA`, under 8 fA. `abstol` is 1 fA, also under 8 fA. At ngspice's defaults (`1e-3`, `1 uV`, `1 pA`) the same band is about 1 mV, or 7.7 pA. `floor.halftol.spice` halves all three for the typical-control halving check. The 8 fA "below floor" rule is unchanged.
+
+**Status (2026-12-25): these tolerances have no recorded run yet.** Every number above this section, and `values.json`, comes from `report.json` and `floor.spice`, which sets no tolerances and which this change leaves untouched. Whether any of those readings is above or below a solver band is not known; they must not be read as resolved by this change. `floor.tol.spice` (SHA-256 `2b130a11fbc62e6f5533e74227624a77a7b681ac9961f0702eb854e5b9478a22`) is run by `floor.tol.request.json`, `floor.tol.control.request.json` and, halved, `floor.halftol.control.request.json`, each with `timeout_s = 130`. Their records (`tol.report.json`, `control.tol.report.json`, `control.halftol.report.json`, `values.tol.json`) are not committed: on 2026-12-25 the Spot fleet refused to launch the jobs for lack of capacity. Issue #67 stays open for them.
