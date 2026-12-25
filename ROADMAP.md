@@ -91,9 +91,10 @@ It does not order them against each other (see the open questions).
   `flow/reports/par.json` (DR-0006 §2.4). The flow ran in a different cell
   family from the one the macro's row pitch follows (DR-0006 §5, "Controller
   library").
-- **Run the signoff gate in CI.** The repository has no workflow; T1 item 10
-  has no inventory until one exists (`signoff/README.md`, "Unresolved checks",
-  3).
+- **Attest T1 item 10 (repo hygiene).** CI runs the gate on every pull request
+  and push to `main` (`.github/workflows/ci.yml`, #68). Once a run on `main`
+  exists, both partitions need an item 10 inventory and an owner's attestation
+  (`signoff/README.md`, "Unresolved checks", 3).
 
 ## Later
 
