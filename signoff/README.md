@@ -25,6 +25,8 @@ Verdict of record ([`tier-report.json`](tier-report.json), rendered from
 | `check_synth_record.py` | the digital inventory's freshness check: the synthesis record's input hash is the committed RTL's SHA-256 |
 | `run_signoff.sh` | the reproducer and drift gate, through the pinned klt; `--mint` also builds the stream in a scratch directory for item 2's regeneration hash |
 | `test_signoff_gate.py` | Checks for drift in sources, derived artifacts, DRC inputs and coverage declarations. Checks that the standalone freshness script rejects a stale view, that a refused mint preserves the signoff files, and that a staged edit is installed by the mint. |
+| `../.github/workflows/ci.yml` | the CI workflow: runs the gate, the detection test, the bench reducer's test and both cocotb requests on every pull request and push to `main` |
+| `../ci/run_fv_request.sh` | runs one `klt functional-verification` request through the pinned klt, writes no record, and requires the status named: `pass`, or `fail` for the mixed check's control |
 
 ## Verdict
 
@@ -39,7 +41,7 @@ Verdict of record ([`tier-report.json`](tier-report.json), rendered from
 | 7 Post-layout verification | unmet `no_evidence` | unmet `no_evidence` | none: no extraction, nothing re-simulated on an extracted netlist (DR-0006 §4) |
 | 8 Characterization report | unmet `no_evidence` | unmet `no_evidence` | none |
 | 9 Testbenches shipped | unmet `no_evidence` | unmet `no_evidence` | `sim/` and `tb/` benches exist; no item 9 inventory or attestation |
-| 10 Repo hygiene | unmet `no_evidence` | unmet `no_evidence` | none: no item 10 inventory, and the repository has no CI workflow to run one |
+| 10 Repo hygiene | unmet `no_evidence` | unmet `no_evidence` | none: no item 10 inventory. CI runs the gate since `.github/workflows/ci.yml`; the attestation waits for a run on `main` and is the owner's action (Unresolved checks, 3) |
 | 11 Power delivery (structural) | unmet `no_evidence` | unmet `no_evidence` | digital: gate 1 of `flow/README.md` (`power.pdn: true` in `flow/reports/par.json`); gates 2 and 3 not run. Analog: no `klt erc` read |
 | T2, T3, T4 | unmet `tier_not_supported` | unmet `tier_not_supported` | outside what this toolkit can check |
 
@@ -545,8 +547,19 @@ that ran; no check that ran failed.
    by hash and by its input hash against the RTL, not re-derived. Closing this takes a re-run
    under the pinned klt with the PDK present, and a decision on which klt build the record is
    minted under.
-3. **No CI runs the gate.** The repository has no workflow; `run_signoff.sh` and the test are run
-   by hand. Item 10 (repo hygiene) has no inventory until there is a CI run to attest.
+3. **CI runs the gate, but no run on `main` exists yet and item 10 is unattested.**
+   [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `run_signoff.sh`, this
+   detection test, `sim/test_summarize_benches.py` and both cocotb requests
+   (`tb/current_adc_ctrl.fv_request.json` and `sim/mixed-check/mixed_check.fv_request.json`,
+   through `ci/run_fv_request.sh`) on every pull request and push to `main`, each klt call
+   at the `layout/toolchain.json` commit. The mixed check's control request runs there too
+   and must fail, which is how the job shows that a failing cocotb test fails it. Not run in
+   CI: the mutation pass behind `tb/reports/*/mutation_response.json` (`klt
+   functional-verification --mutations`), which the record runner performs by hand, and the
+   analog `klt sim` benches, which need the PDK and the batch fleet. Item 10 (repo hygiene)
+   still has no inventory: the attestation cites a run on `main`, which exists only after the
+   workflow merges, and re-attesting is the owner's action (the pinned klt's `signoff` docs,
+   "Item 10"). Both partitions' inventories follow in a second PR.
 4. **Item 9 pins.** No testbench inventory exists. The analog benches' `klt sim --check` verdict
    is `indeterminate` because the PDK include is resolved on the executing host (DR-0006 §5);
    an item 9 attestation would carry that.
