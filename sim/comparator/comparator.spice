@@ -19,4 +19,6 @@ Xbias p_bias comp_ibias sup gnd_n current_adc_bias
 Xcomp vinp vinn clk comp_ibias dout doutb sup gnd_n comparator_dut
 Cl1 dout gnd_n 5f
 Cl2 doutb gnd_n 5f
+* Solver tolerances, chosen from the 4 uV smallest recorded offset (arithmetic in README.md).
+.options reltol=1e-6 vntol=1e-7 abstol=1e-13
 .end
