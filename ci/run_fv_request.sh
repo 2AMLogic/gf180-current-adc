@@ -18,6 +18,8 @@
 # and must equal `klt_last_verified_commit`. The verdict is the report's `status` alone:
 # `klt functional-verification` exits 3 on a failing testbench, and a request expected to
 # fail passes this script only on `status: fail`; one that passes is a failed check.
+# A `pass` also needs at least one test to have run. The control check here is weaker than
+# the recorded one: `run_mixed_check.py` also requires which tests failed, and why.
 set -euo pipefail
 
 usage() {
@@ -74,6 +76,10 @@ if [ "$commit" != "$pinned" ]; then
 fi
 if [ "$status" != "$expect" ]; then
   echo "$request: status $status, expected $expect" >&2
+  failed=1
+fi
+if [ "$expect" = pass ] && ! jq -e '.test_count > 0' "$out/fv_response.json" >/dev/null; then
+  echo "$request: no tests ran" >&2
   failed=1
 fi
 exit "$failed"

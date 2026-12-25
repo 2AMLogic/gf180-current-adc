@@ -32,9 +32,12 @@ on:
 permissions:
   contents: read
 
+# Superseding is for pull requests only. Every commit on `main` is distinct work, so a started
+# `main` run is never cancelled; the queue is bounded instead (one run in progress, one
+# pending, and a newer push replaces only the pending one). See .loom/docs/ci-principles.md §2.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || 'ci-main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   signoff-gate:
