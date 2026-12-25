@@ -17,6 +17,7 @@ MODELS = {"pdk": "gf180mcuD", "lib": "libs.tech/ngspice/sm141064.ngspice"}
 OPTS = {"ngspice_init": ["set num_threads=1", "set measureprec=12", "set numdgt=12"]}
 TOL_LINE = re.compile(r"^\.options reltol=.*$", re.M)
 TOL = re.compile(r"(reltol|vntol|abstol)=(\S+)")
+TIMEOUT_S = 300
 TEMPS = [-40, 27, 125]
 VDDS = [2.97, 3.3, 3.63]
 
@@ -54,6 +55,11 @@ def req(netlist, us, analysis, meas):
 
 def write(bench, name, r):
     (HERE / bench / name).write_text(json.dumps(r, indent=2) + "\n")
+
+
+def with_timeout(bench, r):
+    """Tighter tolerances take more solver steps than the 120 s default per-corner timeout allows for."""
+    return r if bench == "transfer" else dict(r, options=dict(r["options"], timeout_s=TIMEOUT_S))
 
 
 def write_halftol(bench, control):
@@ -154,7 +160,7 @@ def comparator(typical=False):
 
 
 for bench, fn in (("floor", floor), ("transfer", transfer), ("input-node", input_node), ("comparator", comparator)):
-    write(bench, f"{bench}.request.json", fn(False))
-    write(bench, f"{bench}.control.request.json", fn(True))
+    write(bench, f"{bench}.request.json", with_timeout(bench, fn(False)))
+    write(bench, f"{bench}.control.request.json", with_timeout(bench, fn(True)))
     if bench != "transfer":
-        write_halftol(bench, fn(True))
+        write_halftol(bench, with_timeout(bench, fn(True)))
