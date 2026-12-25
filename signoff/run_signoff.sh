@@ -6,6 +6,11 @@
 #   signoff/run_signoff.sh          verify: check analog DRC and LVS freshness, re-attest both item-1
 #                                   inventories, re-check the item-2 stream attestation as recorded,
 #                                   and re-grade the manifest; exit 0 means no drift
+#   signoff/run_signoff.sh --mint --hygiene
+#                                   --mint, and also re-attest the two item-10 (repo hygiene)
+#                                   envelopes. Re-attesting them is the repository owner's action
+#                                   (pinned klt `docs/cli/signoff.md`, "Item 10"); a plain --mint
+#                                   leaves them as committed. Needs network (the cited CI run).
 #   signoff/run_signoff.sh --mint   regenerate: re-attest into signoff/evidence/, re-pin the
 #                                   manifest's content_hash pins, re-render signoff/tier-report.json.
 #                                   Item 2's regeneration hash is the generator's own output, built
@@ -18,13 +23,18 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 MODE="${1:-verify}"
+HYGIENE="${2:-}"
 case "$MODE" in
   verify|--mint) ;;
   *)
-    echo "usage: $0 [verify|--mint]" >&2
+    echo "usage: $0 [verify|--mint [--hygiene]]" >&2
     exit 2
     ;;
 esac
+if [ -n "$HYGIENE" ] && { [ "$MODE" != --mint ] || [ "$HYGIENE" != --hygiene ]; }; then
+  echo "usage: $0 [verify|--mint [--hygiene]]" >&2
+  exit 2
+fi
 
 WRAP="$(mktemp -d)"
 trap 'rm -rf "$WRAP"' EXIT
@@ -60,6 +70,8 @@ STREAM=layout/build/current_adc_macro.gds
 GENERATOR="uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py"
 ANALOG=(--inventory signoff/item1-analog.inventory.json)
 DIGITAL=(--inventory signoff/item1-digital.inventory.json)
+ANALOG10=(--inventory signoff/item10-analog.inventory.json)
+DIGITAL10=(--inventory signoff/item10-digital.inventory.json)
 ITEM2=(--attest 2 --input "$STREAM")
 MANIFEST=signoff/block-manifest.json
 
@@ -110,8 +122,11 @@ if [ "$MODE" = verify ]; then
   gate item1-analog --attest 1 "${ANALOG[@]}" --check signoff/evidence/item1-analog.json
   gate item1-digital --attest 1 "${DIGITAL[@]}" --check signoff/evidence/item1-digital.json
   gate item2-analog "${ITEM2[@]}" --check signoff/evidence/item2-analog.json
+  gate item10-analog --attest 10 "${ANALOG10[@]}" --check signoff/evidence/item10-analog.json
+  gate item10-digital --attest 10 "${DIGITAL10[@]}" --check signoff/evidence/item10-digital.json
   gate tier-report --manifest "$MANIFEST" --check signoff/tier-report.json
-  echo "signoff: analog DRC and LVS inputs match, both item-1 attestations, the item-2 stream attestation and the tier report reproduce"
+  echo "signoff: analog DRC and LVS inputs match, both item-1 and both item-10 attestations, the item-2 stream attestation and the tier report reproduce"
+  echo "signoff: item 10's CI-run check is local_only: its committed outcome was carried (skipped: 1), not re-run"
   echo "signoff: item 2's regeneration claim was re-checked as recorded ($(jq -r '.provenance.regeneration.regenerated_hash' signoff/evidence/item2-analog.json)); the generator itself last ran at --mint"
 else
   REGEN="$WRAP/regen"
@@ -130,6 +145,11 @@ else
   klt signoff --attest 1 "${ANALOG[@]}" -o "$WRAP/item1-analog.json"
   klt signoff --attest 1 "${DIGITAL[@]}" -o "$WRAP/item1-digital.json"
   klt signoff "${ITEM2[@]}" --generator "$GENERATOR" --regenerated-hash "$REGENERATED" -o "$WRAP/item2-analog.json"
+  if [ -n "$HYGIENE" ]; then
+    klt signoff --attest 10 "${ANALOG10[@]}" -o "$WRAP/item10-analog.json"
+    klt signoff --attest 10 "${DIGITAL10[@]}" -o "$WRAP/item10-digital.json"
+    ENVELOPES+=(item10-analog item10-digital)
+  fi
   for name in "${ENVELOPES[@]}"; do
     if [ ! -s "$WRAP/$name.json" ]; then
       echo "$name: the attestation exited 0 but wrote no envelope; no signoff record was written" >&2

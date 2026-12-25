@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "kind": "generic",
+  "status": "pass",
+  "t1_item": 10,
+  "summary": "T1 item 10 (Repo hygiene): 10/10 attestation checks passed (klt signoff --attest)",
+  "source": "signoff/item10-digital.inventory.json",
+  "attestation": {
+    "producer": "klt signoff --attest",
+    "inventory_schema_version": 1,
+    "hash_algorithm": "sha256-raw-bytes",
+    "check_count": 10,
+    "passed_count": 10,
+    "checks": [
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": ".github/workflows/ci.yml",
+        "attest": "yaml",
+        "hash_algorithm": "sha256-canonical-yaml-v1",
+        "passed": true,
+        "content_hash": "sha256:8725c4e8193d2137ba59d10372b04e29c06256469a7809ba75b1e4400c194398",
+        "raw_content_hash": "sha256:10e78d32de75e987c6ff84d1407904df77a8325d8f63b00e7f844f706b7df0f5"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "LICENSE",
+        "passed": true,
+        "content_hash": "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "README.md",
+        "passed": true,
+        "attest": "presence"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "REPRODUCE.md",
+        "passed": true,
+        "content_hash": "sha256:85e3cb9bda1b3be93dbee4e211c0b151fa36d11178a123afb1989218a296e860"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "ci/run_fv_request.sh",
+        "passed": true,
+        "content_hash": "sha256:73e7eeb7a20eed178cdd379694c4b8a7dd92d63c49a0a81820f37b0879a8fcb1"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "signoff/check_ci_run.py",
+        "passed": true,
+        "content_hash": "sha256:d059ce472c442ca75b8d32108efeb954d146cfad4f9d48787ed5bc4b615a2579"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "signoff/check_readme.py",
+        "passed": true,
+        "content_hash": "sha256:d2f7fab0d9bb02422225707d482a1229f2fb03ed7cc4f477e157e71b5f63fe89"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "spec/target-spec.md",
+        "passed": true,
+        "attest": "presence"
+      },
+      {
+        "check": "command",
+        "role": "audit",
+        "name": "ci-run-on-main",
+        "argv": [
+          "python3",
+          "-I",
+          "signoff/check_ci_run.py",
+          "--run",
+          "51775883513",
+          "--sha",
+          "fe617ac0bd67a1f6789f83a10866dbb8e5c4d383"
+        ],
+        "cwd": ".",
+        "exit_status": 0,
+        "passed": true,
+        "local_only": true
+      },
+      {
+        "check": "command",
+        "role": "audit",
+        "name": "readme-links",
+        "argv": [
+          "python3",
+          "-I",
+          "signoff/check_readme.py"
+        ],
+        "cwd": ".",
+        "exit_status": 0,
+        "passed": true
+      }
+    ],
+    "description": "Digital partition (current_adc_ctrl): repository hygiene. README (presence only), reproduction guide, license, spec table (presence only), CI workflow, the cocotb request runner it calls and the two hygiene checks. CI runs no synthesis, place-and-route or mutation pass."
+  },
+  "provenance": {
+    "klt_version": "0.9.3.dev6665+g7ccd86879437",
+    "klt_git_commit": "7ccd868794371c038f08a74a40a7c06de809e774",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@7ccd868794371c038f08a74a40a7c06de809e774",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "path": {
+        "path": "signoff/item10-digital.inventory.json",
+        "scope": "repo"
+      },
+      "content_hash": "sha256:90709b22fbd363c0d632972e7f9b6a4bc9c4247e245de8721bd4b5705f60edbd"
+    }
+  }
+}

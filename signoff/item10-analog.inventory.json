@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "kind": "t1-attestation-inventory",
+  "t1_item": 10,
+  "description": "Analog partition (current_adc_macro): repository hygiene. README (presence only), reproduction guide, license, spec table (presence only), CI workflow and the two hygiene checks. CI runs the signoff gate over this partition; it runs no analog simulation.",
+  "hygiene": [
+    {"path": "README.md", "attest": "presence"},
+    "REPRODUCE.md",
+    "LICENSE",
+    {"path": "spec/target-spec.md", "attest": "presence"},
+    {"path": ".github/workflows/ci.yml", "attest": "yaml"},
+    "signoff/check_ci_run.py",
+    "signoff/check_readme.py"
+  ],
+  "checks": [
+    {"name": "ci-run-on-main", "argv": ["python3", "-I", "signoff/check_ci_run.py", "--run", "51775883513", "--sha", "fe617ac0bd67a1f6789f83a10866dbb8e5c4d383"], "local_only": true},
+    {"name": "readme-links", "argv": ["python3", "-I", "signoff/check_readme.py"]}
+  ]
+}

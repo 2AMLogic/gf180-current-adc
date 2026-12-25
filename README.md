@@ -61,6 +61,11 @@ voltage-input mode, an on-chip reference current, a serial interface of its
 own, and automatic range selection. The device being measured and the circuit
 that biases it belong to the chip that uses this block.
 
+## Reproducing the results
+
+[`REPRODUCE.md`](REPRODUCE.md) says how to reproduce the recorded results, and
+which of them need the PDK or the batch fleet.
+
 ## Built agent-native
 
 Every specification, decision record, testbench, and line of documentation in

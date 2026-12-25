@@ -25,6 +25,12 @@ the clone and runs four checks through the pinned klt:
   `klt lvs --check`, by exit and finding, even though the manifest grader still credits analog
   item 4.
 
+The two item-10 (repo hygiene) envelopes pin their inventory alone, so two inventory cases follow
+the same pattern, and a second set edits what the inventories list: the gate must fail at the
+item-10 `--attest --check` for a changed guide, license, CI step, cocotb runner, envelope or a
+dropped README link, and must pass for an edit to the README status section or a comment in the CI
+workflow. The clean gate run lists the `local_only` CI-run check as skipped.
+
 Each case names the one result it expects from the two attestation calls (`check_exit`,
 `fresh_exit`), and only that result passes: a refusal counts for the case that removed the
 stream, and only when it names that stream. A case whose call is refused for any other reason
@@ -94,7 +100,7 @@ REPORT = "signoff/tier-report.json"
 DRC_ENTRY = "3.analog"
 STREAM = "layout/build/current_adc_macro.gds"
 LVS_REFERENCE = "layout/build/current_adc_macro.spice"
-CITED = {(1, "analog"), (1, "digital"), (2, "analog"), (3, "analog"), (4, "analog")}
+CITED = {(1, "analog"), (1, "digital"), (2, "analog"), (3, "analog"), (4, "analog"), (10, "analog"), (10, "digital")}
 MISSING = "stream not found"
 GENERATOR = "layout/gen_current_adc.py"
 VSS_LABEL = 'p.label("VSS", 4_200, 98_000, L_M4_LBL)'
@@ -175,6 +181,23 @@ CASES = [
     Case("alter derived", 1, "digital", "flow/reports/synth.json", '"instance_count": 220', 3, 0),
     Case("alter stream", 2, "analog", STREAM, b"\0", 3, 0, (3, "[DRIFTED] environment.layout_sha256")),
     Case("remove stream", 2, "analog", STREAM, None, 1, 1, (4, "[UNVERIFIABLE] environment.layout_sha256")),
+    Case("alter inventory", 10, "analog", "signoff/item10-analog.inventory.json", "\n", 3, 0),
+    Case("alter inventory", 10, "digital", "signoff/item10-digital.inventory.json", "\n", 3, 0),
+]
+
+# Edits to what the item-10 envelopes bind, and edits they must tolerate. The envelope pins only
+# the inventory, so a hygiene file that moved leaves the manifest row `met`: the gate's `--attest
+# --check` is what fails. (label, path, the text to replace or None to append, the new text, the
+# gate check that must drift, or None where the gate must stay green)
+HYGIENE_CASES = [
+    ("alter the reproduction guide", "REPRODUCE.md", None, "altered by test_signoff_gate\n", "item10-analog"),
+    ("alter the license", "LICENSE", None, "altered by test_signoff_gate\n", "item10-analog"),
+    ("change a CI step", ".github/workflows/ci.yml", "run: signoff/run_signoff.sh", "run: \"true\"", "item10-analog"),
+    ("alter the cocotb runner", "ci/run_fv_request.sh", None, "# altered by test_signoff_gate\n", "item10-digital"),
+    ("drop the README link to the guide", "README.md", "](REPRODUCE.md)", "](gone.md)", "item10-analog"),
+    ("alter an item-10 envelope", "signoff/evidence/item10-analog.json", '"passed_count": 9', '"passed_count": 8', "item10-analog"),
+    ("edit the README status section", "README.md", "Design stage: layout-DRC-LVS-clean", "Design stage: extracted-verified", None),
+    ("comment on the CI workflow", ".github/workflows/ci.yml", None, "# altered by test_signoff_gate\n", None),
 ]
 
 
@@ -217,7 +240,7 @@ def status_of(payload: dict | None, stderr: str = "") -> str:
 def attest_args(item: int, partition: str) -> list[str]:
     if item == 2:
         return ["--attest", "2", "--input", STREAM]
-    return ["--attest", "1", "--inventory", f"signoff/item1-{partition}.inventory.json"]
+    return ["--attest", str(item), "--inventory", f"signoff/item{item}-{partition}.inventory.json"]
 
 
 def t1_rows(report: dict | None) -> dict[tuple[int, str], tuple[str, str | None]]:
@@ -513,6 +536,22 @@ def check_coverage(clone: Path, gate: str, drc_report: str) -> int:
     return detected
 
 
+def check_hygiene(clone: Path, gate: str) -> int:
+    met = 0
+    for label, path, anchor, text, drifts in HYGIENE_CASES:
+        applied = edit(clone, path, anchor, text)
+        run = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False)
+        checks = gate_checks(run.stdout)
+        print(f"\n{label}: {path}, gate exit {run.returncode}")
+        if drifts is None:
+            expectations = [("gate passes", run.returncode == 0)]
+        else:
+            expectations = [("gate fails", run.returncode != 0), (f"at {drifts}", checks.get(drifts, {}).get("status") == "drifted")]
+        met += report_verdict([("edit applied", applied), *expectations])
+        restore(clone)
+    return met
+
+
 def check_deck_drift(clone: Path, gate: str, drc_report: str) -> bool:
     path = clone / drc_report
     report = json.loads(path.read_text())
@@ -545,11 +584,15 @@ def main() -> int:
         baseline = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False)
         analog = gate_checks(baseline.stdout).get("item1-analog", {})
         freshness_runs = analog.get("skipped") == 0
+        hygiene_skips = [gate_checks(baseline.stdout).get(f"item10-{p}", {}).get("skipped") for p in ("analog", "digital")]
         print(f"clean checkout {head[:12]}: run_signoff.sh exit {baseline.returncode}, item1-analog skipped={analog.get('skipped')}")
         if baseline.returncode != 0:
             print(baseline.stdout[-2000:] + baseline.stderr[-2000:])
             return 1
 
+        if hygiene_skips != [1, 1]:
+            print(f"  FAIL expected the CI-run check alone to be listed as skipped per item-10 check, got {hygiene_skips}")
+            return 1
         freshness_met = freshness_script(clone)
         entry = json.loads((clone / MANIFEST).read_text())["evidence"][DRC_ENTRY]
         _, graded, _ = klt(clone, "--manifest", MANIFEST)
@@ -561,7 +604,7 @@ def main() -> int:
             and rows.get((3, "digital")) == ("unmet", "no_evidence")
             and isinstance(entry.get("coverage_disclosed"), dict)
         ):
-            print("  FAIL expected five cited rows with analog DRC coverage disclosed and digital DRC uncited")
+            print("  FAIL expected seven cited rows with analog DRC coverage disclosed and digital DRC uncited")
             return 1
         drc_report = entry["file"]
 
@@ -625,12 +668,14 @@ def main() -> int:
 
         detected += check_coverage(clone, gate, drc_report)
         detected += check_deck_drift(clone, gate, drc_report)
+        hygiene = check_hygiene(clone, gate)
         contained = sum(mint_refused(clone, gate, case) for case in MINT_CASES)
         installed = mint_installs(clone, gate)
         unreadable = check_unreadable_repins(clone, gate, Path(scratch))
 
     total = len(CASES) + len(COVERAGE_CASES) + 1
     print(f"\n{detected}/{total} mutations detected")
+    print(f"{hygiene}/{len(HYGIENE_CASES)} item-10 expectations met")
     print(f"{contained}/{len(MINT_CASES)} refused mints left signoff/ unchanged")
     print(f"analog item 1 freshness check runs under the ordinary gate: {'PASS' if freshness_runs else 'FAIL'} (skipped={analog.get('skipped')})")
     print(f"{freshness_met}/{1 + len(FRESHNESS_EDITS)} freshness script expectations met")
@@ -639,6 +684,7 @@ def main() -> int:
     return (
         0
         if detected == total
+        and hygiene == len(HYGIENE_CASES)
         and contained == len(MINT_CASES)
         and freshness_runs
         and freshness_met == 1 + len(FRESHNESS_EDITS)
