@@ -118,7 +118,7 @@ def reduce(report, control):
     for g, keys in sorted(groups.items()):
         span = []
         for i in data[keys[0]]:
-            vals = [data[k][i][0] for k in keys]
+            vals = [data[k].get(i, (None, None))[0] for k in keys]
             if None not in vals:
                 span.append(max(vals) - min(vals))
         drift[f"{g[0]}/vbias={g[1]}"] = {
