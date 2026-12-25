@@ -56,3 +56,9 @@ cdab50132c75ec2bc0dc9175aa33b776bfdee46f97d8d6b53abd387ff6d3643a  control.report
 783566be893db43f3f27102c9dda210dd744faa0a4725e072bde809c405b2736  report.json
 ec180394102b7990458fbb7813e098d26bc362b820318671da7c78009c680827  values.json
 ```
+
+## Solver tolerances (issue #67)
+
+`comparator.tol.spice` (the bench deck plus one `.options` line) sets `reltol = 1e-6`, `vntol = 1e-7` V, `abstol = 1e-13` A. Sizing, from the 4 uV smallest recorded offset: the band referred to the input common mode `V_trip` is `reltol * V_trip + vntol`, which is `1.59 uV` at 1.485 V, `1.75 uV` at 1.65 V and `1.92 uV` at 1.815 V. The margin under 4 uV is therefore only about a factor of 2. `abstol` is a current tolerance, does not enter this voltage band, and is set ten times under the 1 pA default. `comparator.halftol.spice` halves all three for the typical-control halving check. Tolerances do not change the 0.04 mV strobe step, which remains the limit on the offset reading.
+
+**Status (2026-12-25): these tolerances have no recorded run yet.** Every number above this section, and `values.json`, comes from `report.json` and `comparator.spice`, which sets no tolerances and which this change leaves untouched. Whether any of those readings is above or below a solver band is not known; they must not be read as resolved by this change. `comparator.tol.spice` (SHA-256 `0babc038275aafdb6751478cfbbceedbe121d38f8ef3ad4a62635cc51d60faf9`) is run by `comparator.tol.request.json`, `comparator.tol.control.request.json` and, halved, `comparator.halftol.control.request.json`, each with `timeout_s = 130`. Their records (`tol.report.json`, `control.tol.report.json`, `control.halftol.report.json`, `values.tol.json`) are not committed: on 2026-12-25 the Spot fleet refused to launch the jobs for lack of capacity. Issue #67 stays open for them.
