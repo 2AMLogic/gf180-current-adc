@@ -1,0 +1,221 @@
+{
+ "stream_sha256": "sha256:c7b5199bd94098502a81e1a6684e611d9450be94d4396c53261d3cafd529b38a",
+ "reference_sha256": "sha256:fdc9559f45ad50e85e7e65faf22b0f951aa355a96e37a0e6df988623c22a9867",
+ "extracted_sha256": "sha256:3953f5db8d650b250ac8470d39101ec044fcd8552c5badfb98b4649de531eaa3",
+ "klt_git_commit": "7ccd868794371c038f08a74a40a7c06de809e774",
+ "klayout_version": "0.30.13",
+ "device_count": {
+  "reference": 80,
+  "extracted": 80
+ },
+ "device_models": {
+  "cap_mim_2f0_m4m5_noshield": 13,
+  "nfet_03v3": 27,
+  "pfet_03v3": 31,
+  "ppolyf_u_1k": 9
+ },
+ "pins": [
+  "i_in",
+  "vbias",
+  "rst_sw",
+  "range_r2",
+  "comp_clk",
+  "comp_out",
+  "comp_outb",
+  "VDD",
+  "VSS"
+ ],
+ "mim_capacitors": [
+  {
+   "plates": [
+    "VSS",
+    "v_trip"
+   ],
+   "c_width_um": 19.44,
+   "c_length_um": 19.44,
+   "derived_typical_pF": 0.7706
+  },
+  {
+   "plates": [
+    "amp_out",
+    "c2_node"
+   ],
+   "c_width_um": 19.44,
+   "c_length_um": 19.44,
+   "derived_typical_pF": 0.7706
+  },
+  {
+   "plates": [
+    "amp_out",
+    "c2_node"
+   ],
+   "c_width_um": 19.44,
+   "c_length_um": 19.44,
+   "derived_typical_pF": 0.7706
+  },
+  {
+   "plates": [
+    "amp_out",
+    "c2_node"
+   ],
+   "c_width_um": 19.44,
+   "c_length_um": 19.44,
+   "derived_typical_pF": 0.7706
+  },
+  {
+   "plates": [
+    "amp_out",
+    "c2_node"
+   ],
+   "c_width_um": 19.44,
+   "c_length_um": 19.44,
+   "derived_typical_pF": 0.7706
+  },
+  {
+   "plates": [
+    "amp_out",
+    "c2_node"
+   ],
+   "c_width_um": 19.44,
+   "c_length_um": 19.44,
+   "derived_typical_pF": 0.7706
+  },
+  {
+   "plates": [
+    "amp_out",
+    "c2_node"
+   ],
+   "c_width_um": 19.44,
+   "c_length_um": 19.44,
+   "derived_typical_pF": 0.7706
+  },
+  {
+   "plates": [
+    "amp_out",
+    "c2_node"
+   ],
+   "c_width_um": 19.44,
+   "c_length_um": 19.44,
+   "derived_typical_pF": 0.7706
+  },
+  {
+   "plates": [
+    "amp_out",
+    "c2_node"
+   ],
+   "c_width_um": 19.44,
+   "c_length_um": 19.44,
+   "derived_typical_pF": 0.7706
+  },
+  {
+   "plates": [
+    "amp_out",
+    "c2_node"
+   ],
+   "c_width_um": 19.44,
+   "c_length_um": 19.44,
+   "derived_typical_pF": 0.7706
+  },
+  {
+   "plates": [
+    "amp_out",
+    "i_in"
+   ],
+   "c_width_um": 19.44,
+   "c_length_um": 19.44,
+   "derived_typical_pF": 0.7706
+  },
+  {
+   "plates": [
+    "amp_out",
+    "xamp_mz"
+   ],
+   "c_width_um": 19.44,
+   "c_length_um": 19.44,
+   "derived_typical_pF": 0.7706
+  },
+  {
+   "plates": [
+    "amp_out",
+    "xamp_mz"
+   ],
+   "c_width_um": 19.44,
+   "c_length_um": 19.44,
+   "derived_typical_pF": 0.7706
+  }
+ ],
+ "integrator_parasitics": {
+  "amp_out": {
+   "to_substrate_fF": 172.324,
+   "coupled_fF": 35.722,
+   "total_fF": 208.046,
+   "series_resistance_ohm": 379.7,
+   "coupled_over_1fF": {
+    "VDD": 7.704,
+    "VSS": 4.856,
+    "c2_node": 11.701,
+    "v_trip": 9.937
+   },
+   "coupled_to_integrator_fF": {
+    "c2_node": 11.701,
+    "i_in": 0.155
+   }
+  },
+  "c2_node": {
+   "to_substrate_fF": 62.25,
+   "coupled_fF": 15.581,
+   "total_fF": 77.831,
+   "series_resistance_ohm": 63.1,
+   "coupled_over_1fF": {
+    "amp_out": 11.701,
+    "xamp_mz": 3.834
+   },
+   "coupled_to_integrator_fF": {
+    "amp_out": 11.701,
+    "i_in": 0.015
+   }
+  },
+  "i_in": {
+   "to_substrate_fF": 38.064,
+   "coupled_fF": 15.601,
+   "total_fF": 53.665,
+   "series_resistance_ohm": 223.7,
+   "coupled_over_1fF": {
+    "vbias": 8.441,
+    "xamp_n_mir": 6.702
+   },
+   "coupled_to_integrator_fF": {
+    "amp_out": 0.155,
+    "c2_node": 0.015
+   }
+  }
+ },
+ "total_parasitic_capacitance_fF": 1504.994,
+ "net_names": {
+  "\\$10": "xcomp_xl_mn",
+  "\\$11": "xcomp_xl_mp",
+  "\\$12": "xcomp_xl_qn",
+  "\\$13": "xcomp_xl_qp",
+  "\\$14": "xcomp_xl_sp",
+  "\\$15": "xcomp_xl_sn",
+  "\\$17": "xcomp_xl_na",
+  "\\$18": "xcomp_xl_nb",
+  "\\$21": "xbias_bmid",
+  "\\$22": "v_trip",
+  "\\$23": "tm1",
+  "\\$24": "bm1",
+  "\\$25": "xamp_n_mir",
+  "\\$26": "xamp_s1_out",
+  "\\$27": "amp_out",
+  "\\$28": "range_r2_n",
+  "\\$29": "xamp_tail",
+  "\\$30": "p_bias",
+  "\\$32": "xamp_mz",
+  "\\$33": "c2_node",
+  "\\$5": "comp_ibias",
+  "\\$6": "xcomp_xa_atail",
+  "\\$7": "xcomp_aon",
+  "\\$8": "xcomp_aop",
+  "\\$9": "xcomp_xl_ltail"
+ }
+}
