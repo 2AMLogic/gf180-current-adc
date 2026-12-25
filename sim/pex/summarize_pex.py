@@ -2,12 +2,17 @@
 # SPDX-License-Identifier: Apache-2.0
 """Reduce the #70 reports to `comparison.json`, the schematic-to-extracted value per corner.
 
-Reads `reports/` here and the committed schematic transfer report (`../transfer/report.json`);
-writes nothing outside this directory. It refuses a report whose recorded netlist hashes are
-not those of the files in the tree. Run from the repository root:
-python3 sim/pex/summarize_pex.py
+Per request, a fleet report `reports/<request>.report.json` is read when there is one and
+otherwise the local single-unit reports `local/<request>.<n>.report.json` (README.md); the
+schematic side of the transfer bench is the committed `../transfer/report.json`. The floor
+readings are marked with the solver band of `../summarize_benches.py` at the tolerances of the
+deck each report ran. It refuses: a report whose recorded netlist hashes are not those of the
+files in the tree (a fleet report also unless each worker verified the upload it ran); a deck that is not what
+`gen_pex_requests.py` writes from the committed bench decks, so the two sides of a pair share
+stimulus and tolerances; and a pair run on different engines, models or PDK.
+    python3 sim/pex/summarize_pex.py            write `comparison.json` and print the tables
+    python3 sim/pex/summarize_pex.py --check    exit 1 if `comparison.json` is not what this writes
 """
-import collections
 import hashlib
 import json
 import pathlib
@@ -17,144 +22,282 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
-from gen_pex_requests import CHECK_TOL, FLOOR_TOL  # noqa: E402
+from gen_pex_requests import CHECK_TOL, FLOOR_TOL, LEVELS, deck  # noqa: E402
 from nominal_values import C_R1, C_R2, FLOOR_RES_A  # noqa: E402
+from summarize_benches import reading_band, resolution  # noqa: E402
 
-GATE_A = 10e-12   # target-spec Row 6 candidate: extracted-simulation gate at 125 C, clocks and strobe running
-WINDOW_S = 100e-6  # v_b - v_a window of floor.spice
-
-
-def report(path, check_hashes=True):
-    r = json.loads(path.read_text())
-    if check_hashes:
-        for e in r["environment"]["netlist_closure"]:
-            if e.get("sha256") is None:
-                continue
-            f = ROOT / e["path"]
-            if hashlib.sha256(f.read_bytes()).hexdigest() != e["sha256"]:
-                raise SystemExit(f"{path.name}: {e['path']} is not the file the report was run on")
-    return r
+GATE_A = 10e-12  # target-spec Row 6 candidate: extracted-simulation gate at 125 C, clocks and strobe running
+CHECK = "floor-check-"
+FLOOR_REQUESTS = ("floor-schematic", "floor-extracted", f"{CHECK}schematic", f"{CHECK}extracted")
+SCHEMATIC_TRANSFER = ROOT / "sim" / "transfer" / "report.json"
+MACRO = "design/current_adc_macro.spice"
 
 
-def by_corner(r):
-    return {c["corner_id"]: (c, {m["name"]: m.get("value") for m in c["measurements"]}) for c in r["corners"]}
+def fail(message):
+    raise SystemExit(f"summarize_pex: {message}")
 
 
-def band_a(volts, tol):
-    """The solver's convergence band on the readout node, as a current over the window."""
-    return (float(tol["reltol"]) * abs(volts) + float(tol["vntol"])) * C_R1 / WINDOW_S
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def reading(v, tol):
-    i = v.get("i_in_floor")
-    if i is None:
-        return {"i_in_A": None, "reading": "no result"}
-    band = band_a(v["v_b"], tol)
-    if abs(i) < FLOOR_RES_A:
-        text = "below floor"
-    elif abs(i) < band:
-        text = "unresolved"
-    else:
-        text = f"{i:.4e} A"
-    return {"i_in_A": i, "solver_band_A": band, "reading": text}
+# ---- what was run -----------------------------------------------------------------------
+def sources(name):
+    """`("batch", [fleet report])` or `("local", the single-unit reports of request `name`)`."""
+    fleet = HERE / "reports" / f"{name}.report.json"
+    if fleet.is_file():
+        return "batch", [fleet]
+    return "local", sorted((HERE / "local").glob(f"{name}.*.report.json"),
+                           key=lambda p: int(p.name.split(".")[-3]))
 
 
-def floor_rows(sch, ext, tol):
-    sch, ext = by_corner(sch), by_corner(ext)
-    if set(sch) != set(ext):
-        raise SystemExit("floor: the two sides do not cover the same corners")
+def verify(report, name, skip_deck=False):
+    """Every repo file a report hashed is the file in the tree; each fleet worker verified the upload it ran
+    (it runs include-rewritten copies, so its own digests are not the client's)."""
+    closure = report["environment"]["netlist_closure"]
+    for n, entry in enumerate(closure):
+        if entry.get("sha256") is None or (skip_deck and n == 0):
+            continue
+        path = ROOT / entry["path"]
+        if not path.is_file():
+            fail(f"{name}: {entry['path']} is missing")
+        if sha256(path) != entry["sha256"]:
+            fail(f"{name}: {entry['path']} is not the file the report was run on")
+    remote = report["environment"].get("remote") or {}
+    for job in remote.get("fleet", []) if isinstance(remote, dict) else []:
+        if (job.get("netlist_closure_verified_by"), job.get("runner_compatibility"), job.get("state")) != ("worker", "match", "done"):
+            fail(f"{name}: fleet job {job.get('job_id')} did not verify the uploaded netlists, match the client or finish")
+
+
+def decks_are_generated():
+    """Each deck here is a committed bench deck with the macro include swapped: same stimulus, same tolerances."""
+    for level in LEVELS:
+        for stem, source in ((f"floor-{level}", "floor.tol.spice"), (f"{CHECK}{level}", "floor.halftol.spice")):
+            if (HERE / f"{stem}.spice").read_text() != deck("floor", source, level):
+                fail(f"{stem}.spice is not ../floor/{source} with the macro include swapped")
+    if (HERE / "transfer-extracted.spice").read_text() != deck("transfer", "transfer.spice", "extracted"):
+        fail("transfer-extracted.spice is not ../transfer/transfer.spice with the macro include swapped")
+
+
+def units(name):
+    return json.loads((HERE / f"{name}.request.json").read_text())["corners"]["units"]
+
+
+def load(name, skip_deck=False):
+    """(origin, corners, environment) of request `name`: its reports verified, all run in one environment."""
+    origin, paths = sources(name)
+    if not paths:
+        fail(f"{name}: no report under reports/ or local/")
+    corners, facts = [], None
+    for path in paths:
+        report = json.loads(path.read_text())
+        verify(report, f"{name}: {path.name}", skip_deck)
+        if report["corner_count"] != len(report["corners"]) or not report["corners"]:
+            fail(f"{name}: {path.name} holds {report['corner_count']} corners")
+        for corner in report["corners"]:
+            if corner["corner_id"] in {c["corner_id"] for c in corners}:
+                fail(f"{name}: {corner['corner_id']} is reported twice")
+        corners += report["corners"]
+        env = report["environment"]
+        here = (env["engine_version"], env["models_lib_sha256"], report["provenance"]["pdk"]["version"],
+                report["provenance"]["klt_version"])
+        if facts is not None and here != facts:
+            fail(f"{name}: {path.name} ran on another engine, model library, PDK or client")
+        facts = here
+    return origin, corners, facts
+
+
+# ---- floor --------------------------------------------------------------------------------
+def floor_side(corner, tol):
+    v = {m["name"]: m.get("value") for m in corner["measurements"]}
+    s = corner["supply_v"]
+    row = {"corner_id": corner["corner_id"], "process": corner["process"], "temperature_c": corner["temperature_c"],
+           "vdd": s["vdd"], "clocks": "running" if s["vclkhi"] > 0 else "stopped", "status": corner["status"]}
+    if corner["status"] != "pass" or v.get("i_in_floor") is None:
+        return dict(row, i_in_A=None, reading="no result")
+    reading, band = reading_band("floor", {"values": v, "supply_v": s}, tol)
+    return dict(row, i_in_A=reading, solver_band_A=band, solver=resolution(reading, band),
+                reading="below floor" if abs(reading) < FLOOR_RES_A else f"{reading:.4e} A")
+
+
+def is_value(side):
+    return side["reading"].endswith(" A")
+
+
+def key(side):
+    return side["process"], side["temperature_c"], side["vdd"], side["clocks"]
+
+
+def compare(schematic, extracted):
+    """One row per extracted corner, beside the schematic's; every extracted corner must be on the schematic side."""
+    sch = {key(floor_side(c, FLOOR_TOL)): floor_side(c, FLOOR_TOL) for c in schematic}
+    if len(sch) != len(schematic) or not {key(floor_side(c, FLOOR_TOL)) for c in extracted} <= set(sch):
+        fail("floor: the two sides do not cover the same corners")
     rows = []
-    for cid, (c, v) in ext.items():
-        s = c["supply_v"]
-        rows.append({"corner_id": cid, "process": c["process"], "temperature_c": c["temperature_c"],
-                     "vdd": s["vdd"], "clocks": "running" if s["vclkhi"] > 0 else "stopped",
-                     "schematic": {"status": sch[cid][0]["status"], **reading(sch[cid][1], tol)},
-                     "extracted": {"status": c["status"], **reading(v, tol)}})
-    return rows
-
-
-def transfer_rows(sch, ext):
-    sch, ext = by_corner(sch), by_corner(ext)
-    if set(sch) != set(ext):
-        raise SystemExit("transfer: the two sides do not cover the same corners")
-    rows = []
-    for cid, (c, v) in ext.items():
-        s = c["supply_v"]
-        cap = C_R2 if s["vr2sel"] else C_R1
-        row = {"corner_id": cid, "process": c["process"], "temperature_c": c["temperature_c"],
-               "vdd": s["vdd"], "iin_nA": s["viin_na"], "range": "R2" if s["vr2sel"] else "R1"}
-        for side, vals, status in (("schematic", sch[cid][1], sch[cid][0]["status"]), ("extracted", v, c["status"])):
-            ramp = vals.get("ramp_v_per_s")
-            row[side] = {"status": status, "ramp_v_per_s": ramp, "t_trip_sim_s": vals.get("t_trip_sim"),
-                         "c_nom_slope_over_iin": None if ramp is None else cap * ramp / (s["viin_na"] * 1e-9)}
-        a, b = row["schematic"], row["extracted"]
-        for key, out in (("ramp_v_per_s", "ramp_change_pct"), ("t_trip_sim_s", "t_trip_change_pct")):
-            row[out] = None if a[key] is None or b[key] is None else 100 * (b[key] / a[key] - 1)
+    for c in extracted:
+        b = floor_side(c, FLOOR_TOL)
+        a = sch[key(b)]
+        row = {k: b[k] for k in ("corner_id", "process", "temperature_c", "vdd", "clocks")}
+        row["schematic"], row["extracted"] = a, b
+        row["extracted_over_schematic"] = b["i_in_A"] / a["i_in_A"] if is_value(a) and is_value(b) and a["i_in_A"] else None
         rows.append(row)
-    return rows
+    return sorted(rows, key=lambda r: (r["temperature_c"], r["vdd"], r["clocks"], r["process"] != "typical", r["process"]))
 
 
-def convergence(level):
-    """Floor readings at FLOOR_TOL against the same units at the halved CHECK_TOL."""
-    base = by_corner(report(HERE / "reports" / f"floor-{level}.report.json"))
-    tight = by_corner(report(HERE / "reports" / f"floor-check-{level}.report.json"))
-    return [{"level": level, "corner_id": cid, "i_in_A": base[cid][1]["i_in_floor"],
-             "i_in_halved_tolerance_A": v["i_in_floor"],
-             "difference_A": None if v["i_in_floor"] is None else v["i_in_floor"] - base[cid][1]["i_in_floor"]}
-            for cid, (_, v) in tight.items()]
+def convergence(base, tight, level):
+    """Each halved-tolerance unit against its FLOOR_TOL reading: converged when it moved by less than that band."""
+    by_corner = {key(r[level]): r for r in base}
+    out = []
+    for corner in tight:
+        b = floor_side(corner, CHECK_TOL)
+        if key(b) not in by_corner:
+            fail(f"{CHECK}{level}: {corner['corner_id']} has no reading at the floor tolerances")
+        a = by_corner[key(b)][level]
+        difference = None if a["i_in_A"] is None or b["i_in_A"] is None else b["i_in_A"] - a["i_in_A"]
+        out.append({"level": level, "corner_id": corner["corner_id"], "i_in_A": a["i_in_A"],
+                    "i_in_halved_tolerance_A": b["i_in_A"], "solver_band_A": a.get("solver_band_A"),
+                    "difference_A": difference, "converged": None if difference is None else abs(difference) <= a["solver_band_A"]})
+    return out
 
 
-def span(values, fmt="{:.4g}"):
-    values = [v for v in values if v is not None]
-    return f"{fmt.format(min(values))} .. {fmt.format(max(values))} (n={len(values)})" if values else "none"
+def gate(floor, request_units):
+    """Row 6's extracted-simulation gate over the request's 125 C clocks-running units."""
+    held = {(u["process"]["name"], u["supply_v"]["vdd"]) for u in request_units
+            if u["temperature_c"] == 125 and u["supply_v"]["vclkhi"] > 0}
+    if not held:
+        fail("the floor request holds no 125 C clocks-running unit")
+    rows = [r for r in floor if r["temperature_c"] == 125 and r["clocks"] == "running"]
+    if not {(r["process"], r["vdd"]) for r in rows} <= held:
+        fail("a 125 C clocks-running reading is not a unit of the floor request")
+    values = [r["extracted"] for r in rows if is_value(r["extracted"])]
+    below = sum(r["extracted"]["reading"] == "below floor" for r in rows)
+    worst = max((abs(v["i_in_A"]) for v in values), default=None)
+    if len(values) + below < len(held):
+        verdict = "incomplete"
+    else:
+        verdict = "within limit" if worst is None or worst <= GATE_A else "exceeds limit"
+    return {"limit_A": GATE_A, "request_units": len(held), "units_with_value": len(values), "units_below_floor": below,
+            "units_without_result": len(held) - len(values) - below, "worst_extracted_abs_A": worst, "verdict": verdict}
 
 
-def main():
-    rep = HERE / "reports"
-    floor = floor_rows(report(rep / "floor-schematic.report.json"), report(rep / "floor-extracted.report.json"), FLOOR_TOL)
-    # the committed schematic transfer report predates two comment-only deck edits (../transfer/README.md)
-    sch_t = report(ROOT / "sim" / "transfer" / "report.json", check_hashes=False)
-    ext_t = report(rep / "transfer-extracted.report.json")
-    for key in ("engine_version", "models_lib_sha256"):
-        if sch_t["environment"][key] != ext_t["environment"][key]:
-            raise SystemExit(f"transfer: {key} differs between the schematic and extracted runs")
-    macro = "design/current_adc_macro.spice"
-    as_run = {e.get("path"): e.get("sha256") for e in sch_t["environment"]["netlist_closure"]}
-    if as_run[macro] != hashlib.sha256((ROOT / macro).read_bytes()).hexdigest():
-        raise SystemExit("transfer: the schematic report was run on a different macro netlist")
-    transfer = transfer_rows(sch_t, ext_t)
-    conv = convergence("schematic") + convergence("extracted")
-    gate = [r for r in floor if r["temperature_c"] == 125 and r["clocks"] == "running"]
-    solved = [r["extracted"] for r in gate if r["extracted"]["i_in_A"] is not None]
-    worst = max(abs(r["i_in_A"]) for r in solved) if solved else None
-    out = {"floor_tolerances": FLOOR_TOL, "floor_check_tolerances": CHECK_TOL,
-           "row6_gate": {"limit_A": GATE_A, "units": len(gate), "units_with_result": len(solved),
-                         "worst_extracted_abs_A": worst,
-                         "within_limit": len(solved) == len(gate) and worst <= GATE_A},
-           "floor_convergence": conv, "floor": floor, "transfer": transfer}
-    (HERE / "comparison.json").write_text(json.dumps(out, indent=1) + "\n")
+def kickback(floor):
+    """Clocks running minus clocks stopped per corner and side, where both readings are values."""
+    stopped = {(r["process"], r["temperature_c"], r["vdd"]): r for r in floor if r["clocks"] == "stopped"}
+    out = []
+    for r in floor:
+        if r["clocks"] != "running" or (r["process"], r["temperature_c"], r["vdd"]) not in stopped:
+            continue
+        row = {"process": r["process"], "temperature_c": r["temperature_c"], "vdd": r["vdd"]}
+        for side in ("schematic", "extracted"):
+            a, b = stopped[(r["process"], r["temperature_c"], r["vdd"])][side], r[side]
+            row[side + "_A"] = b["i_in_A"] - a["i_in_A"] if is_value(a) and is_value(b) else None
+        out.append(row)
+    return out
 
+
+# ---- transfer ------------------------------------------------------------------------------
+def transfer_side(corner, cap, iin):
+    v = {m["name"]: m.get("value") for m in corner["measurements"]}
+    ramp = v.get("ramp_v_per_s")
+    return {"status": corner["status"], "ramp_v_per_s": ramp, "t_trip_sim_s": v.get("t_trip_sim"),
+            "c_nom_slope_over_iin": None if ramp is None else cap * ramp / (iin * 1e-9)}
+
+
+def transfer(schematic, extracted):
+    sch = {c["corner_id"]: c for c in schematic}
+    if not {c["corner_id"] for c in extracted} <= set(sch):
+        fail("transfer: an extracted corner is not on the schematic side")
+    rows = []
+    for c in extracted:
+        s = c["supply_v"]
+        row = {"corner_id": c["corner_id"], "process": c["process"], "temperature_c": c["temperature_c"],
+               "vdd": s["vdd"], "iin_nA": s["viin_na"], "range": "R2" if s["vr2sel"] else "R1"}
+        for side, corner in (("schematic", sch[c["corner_id"]]), ("extracted", c)):
+            row[side] = transfer_side(corner, C_R2 if s["vr2sel"] else C_R1, s["viin_na"])
+        a, b = row["schematic"], row["extracted"]
+        for key, name in (("ramp_v_per_s", "ramp_change_pct"), ("t_trip_sim_s", "t_trip_change_pct")):
+            row[name] = None if not a[key] or not b[key] else 100 * (b[key] / a[key] - 1)
+        rows.append(row)
+    return sorted(rows, key=lambda r: (r["range"], r["iin_nA"], r["temperature_c"], r["vdd"], r["process"] != "typical", r["process"]))
+
+
+# ---- reduce ---------------------------------------------------------------------------------
+def reduce():
+    decks_are_generated()
+    sides, origin, facts = {}, {}, None
+    for name in FLOOR_REQUESTS:
+        origin[name], sides[name], env = load(name)
+        if facts is not None and env != facts:
+            fail(f"{name} ran on another engine, model library, PDK or client than the rest")
+        facts = env
+    origin["transfer-extracted"], sides["transfer-extracted"], env = load("transfer-extracted")
+    extracted = sides["transfer-extracted"]
+    if env != facts:
+        fail("transfer-extracted ran on another engine, model library, PDK or client than the floor reports")
+    schematic = json.loads(SCHEMATIC_TRANSFER.read_text())
+    verify(schematic, "sim/transfer/report.json", skip_deck=True)  # its deck predates two comment-only edits
+    if (schematic["environment"]["engine_version"], schematic["environment"]["models_lib_sha256"],
+            schematic["provenance"]["pdk"]["version"]) != env[:3]:
+        fail("transfer: the schematic report ran on another engine, model library or PDK than the extracted one")
+    as_run = {e.get("path"): e.get("sha256") for e in schematic["environment"]["netlist_closure"]}
+    if as_run.get(MACRO) != sha256(ROOT / MACRO):
+        fail("transfer: the schematic report was run on another macro netlist")
+
+    floor = compare(sides["floor-schematic"], sides["floor-extracted"])
+    conv = (convergence(floor, sides[f"{CHECK}schematic"], "schematic")
+            + convergence(floor, sides[f"{CHECK}extracted"], "extracted"))
+    return {
+        "sources": {name: {"origin": o, "units": len(sides[name])} for name, o in origin.items()},
+        "environment": dict(zip(("engine_version", "models_lib_sha256", "pdk_version", "klt_version"), facts)),
+        "floor_tolerances": FLOOR_TOL, "floor_check_tolerances": CHECK_TOL,
+        "floor_units": {"request": len(units("floor-extracted")), "compared": len(floor)},
+        "row6_gate": gate(floor, units("floor-extracted")),
+        "floor_convergence": conv, "floor": floor, "kickback": kickback(floor),
+        "transfer_units": {"request": len(units("transfer-extracted")), "compared": len(extracted)},
+        "transfer": transfer(schematic["corners"], extracted),
+    }
+
+
+def show(out):
+    env = out["environment"]
+    print(f"engine ngspice {env['engine_version']}, client klt {env['klt_version']}, PDK {env['pdk_version']}")
+    print("sources:", {k: f"{v['origin']} ({v['units']} units)" for k, v in out["sources"].items()})
+    print("floor tolerances:", out["floor_tolerances"], "halved:", out["floor_check_tolerances"])
     print("row6 gate:", out["row6_gate"])
-    for c in conv:
-        print("convergence:", c)
-    print("floor (A): T, clocks, side: range of i_in; readings by kind")
-    for T in (-40, 27, 125):
-        for clk in ("stopped", "running"):
-            for side in ("schematic", "extracted"):
-                rr = [r[side] for r in floor if r["temperature_c"] == T and r["clocks"] == clk]
-                kinds = collections.Counter(x["reading"] if x["reading"] in ("below floor", "unresolved", "no result")
-                                            else "value" for x in rr)
-                values = [x["i_in_A"] for x in rr if x["reading"].endswith(" A")]
-                print(f" {T} {clk} {side}: {span(values)} {dict(kinds)}")
-    print("transfer: range, iin, T: ramp change %, trip change %, extracted C_nom*slope/iin")
-    for key in sorted({(r["iin_nA"], r["range"], r["temperature_c"]) for r in transfer}):
-        rr = [r for r in transfer if (r["iin_nA"], r["range"], r["temperature_c"]) == key]
-        print(f" {key}: {span([r['ramp_change_pct'] for r in rr], '{:+.4f}')}; "
-              f"{span([r['t_trip_change_pct'] for r in rr], '{:+.4f}')}; "
-              f"sch {span([r['schematic']['c_nom_slope_over_iin'] for r in rr], '{:.4f}')} "
-              f"ext {span([r['extracted']['c_nom_slope_over_iin'] for r in rr], '{:.4f}')}")
-    print("statuses:", collections.Counter(r[s]["status"] for r in floor + transfer for s in ("schematic", "extracted")))
+    for c in out["floor_convergence"]:
+        print(f" halving ({c['level']}) {c['corner_id']}: {c['i_in_A']:.6e} A at the floor tolerances, "
+              f"{c['i_in_halved_tolerance_A']:.6e} A halved; moved {c['difference_A']:.3e} A against a band of "
+              f"{c['solver_band_A']:.3e} A; converged = {c['converged']}")
+    print("floor (A): T, clocks, process, vdd | schematic | extracted | extracted/schematic | readings")
+    for r in out["floor"]:
+        a, b = r["schematic"], r["extracted"]
+        ratio = "n/a" if r["extracted_over_schematic"] is None else format(r["extracted_over_schematic"], ".4f")
+        print(f" {r['temperature_c']:>4} C {r['clocks']:>7} {r['process']:>7} {r['vdd']} V | {a['i_in_A']} | {b['i_in_A']} | {ratio} | "
+              f"{a['reading']} | {b['reading']}")
+    print("kickback (A), clocks running minus stopped: schematic ; extracted")
+    for k in out["kickback"]:
+        print(f" {k['temperature_c']:>4} C {k['process']:>7} {k['vdd']} V: {k['schematic_A']} ; {k['extracted_A']}")
+    print("transfer: range, iin, T, process, vdd | ramp change % | trip change % | C_nom*slope/iin schematic, extracted")
+    for r in out["transfer"]:
+        trip = "not reached" if r["t_trip_change_pct"] is None else format(r["t_trip_change_pct"], "+.4f") + " %"
+        print(f" {r['range']} {r['iin_nA']:>8} nA {r['temperature_c']:>4} C {r['process']:>7} {r['vdd']} V | "
+              f"{r['ramp_change_pct']:+.4f} % | {trip} | {r['schematic']['c_nom_slope_over_iin']:.4f}, "
+              f"{r['extracted']['c_nom_slope_over_iin']:.4f}")
+
+
+def main(argv):
+    out = reduce()
+    text = json.dumps(out, indent=1) + "\n"
+    path = HERE / "comparison.json"
+    if "--check" in argv:
+        if not path.is_file() or path.read_text() != text:
+            print("summarize_pex: FAIL: comparison.json is stale", file=sys.stderr)
+            return 1
+    else:
+        path.write_text(text)
+    show(out)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv[1:]))
