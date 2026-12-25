@@ -51,8 +51,9 @@ All four readings are above the 8 fA bench resolution and at least 80 times the 
 four are converged. They are numbers for this corner. The extracted floor is 23 % above the
 schematic's. That is consistent with the extracted switches carrying their drawn junctions,
 1 pF and 4 µm against the schematic's 0.75 pF and 3.5 µm (1.33× the area, 1.14× the
-perimeter; `../../layout/pex/README.md`, "Devices"), with the 0.16 fF extracted between
-`amp_out` and `i_in` working the other way; this run does not separate the two.
+perimeter; `../../layout/pex/README.md`, "Devices"); this run does not establish that as the
+cause, and the 0.16 fF the extraction adds between `amp_out` and `i_in` would take only
+0.02 % off the reading.
 
 **Row 6 gate (125 °C, clocks and strobe running, `≤ 10 pA`): `incomplete`.** The one extracted
 reading of fifteen is 0.468 pA, 21 times under the limit. Fourteen units, the `ss`, `ff`, `fs`,
@@ -63,9 +64,11 @@ cannot be called met from this record.
 **Kickback at this corner.** `../floor/report.json` reads the clocks-running minus
 clocks-stopped difference here as 69 fA at ngspice's default tolerances, and labels all of its
 27 °C floor as kickback. At the tightened tolerances the difference is −0.0003 fA on the
-schematic and 0.02 fA on the extracted netlist, both inside the 4.65 fA band: at this one
-corner the 69 fA was the solver's, not the comparator's. That is an observation for issue #67
-at 125 °C; it does not touch the 27 °C cells, which this run does not cover.
+schematic and 0.02 fA on the extracted netlist, both inside the 4.65 fA band and both
+converged under halving: at this one corner the 69 fA did not survive the tightened
+tolerances. It was inside the solver's error at the defaults, not a kickback this run can
+see. That is an observation for issue #67 at 125 °C; it does not touch the 27 °C cells,
+which this run does not cover.
 
 ### Transfer, typical, 27 °C, 3.3 V (`comparison.json` `transfer`)
 
