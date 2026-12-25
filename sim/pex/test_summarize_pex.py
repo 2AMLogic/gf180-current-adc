@@ -106,6 +106,18 @@ class Reduce(Scratch):
         with self.assertRaisesRegex(SystemExit, "floor-schematic.spice is not ../floor/floor.tol.spice"):
             sp.main([])
 
+    def test_probe_netlist_edited_is_refused(self):
+        netlist = sp.HERE / "switch-junction.pex.sim.spice"
+        netlist.write_text(netlist.read_text().replace("AS=0.75P", "AS=0.7P", 1))
+        with self.assertRaisesRegex(SystemExit, "is not the bench netlist with the three switches' junctions"):
+            sp.main([])
+
+    def test_probe_deck_edited_is_refused(self):
+        deck = sp.HERE / "switch-junction.spice"
+        deck.write_text(deck.read_text().replace("reltol=5e-7", "reltol=1e-6"))
+        with self.assertRaisesRegex(SystemExit, "switch-junction.spice is not floor-extracted.spice"):
+            sp.main([])
+
     def test_pair_on_different_engines_is_refused(self):
         report = copy.deepcopy(REPORT)
         report["environment"]["engine_version"] = "46"
@@ -167,6 +179,16 @@ class Rules(unittest.TestCase):
         self.assertEqual((moved["converged"], still["converged"]), (False, True))
         with self.assertRaisesRegex(SystemExit, "no reading at the floor tolerances"):
             sp.convergence(base, [corner("ff", 125, 3.3, 3.3, 4e-13)], "schematic")
+
+    def test_probe_changes_only_the_three_switch_junctions(self):
+        source = sp.probe_switch_junction.SOURCE.read_text().splitlines()
+        probe = sp.probe_switch_junction.netlist().splitlines()[1:]
+        self.assertEqual(len(source), len(probe))
+        changed = [(a, b) for a, b in zip(source, probe) if a != b]
+        self.assertEqual(len(changed), 6)  # three cards of two lines each
+        for a, b in changed:
+            self.assertRegex(a, r"^(X\$\d+ .*nfet_03v3 L=2U W=1U|\+ P[SD]=4U)")
+            self.assertNotRegex(b, r"=(1P|4U)\b")
 
     def test_kickback_is_running_minus_stopped_of_the_same_corner(self):
         out = sp.kickback([row("typical", 3.3, "stopped", 4e-13), row("typical", 3.3, "running", 4.1e-13), row("ff", 3.3, "running", 1e-13)])

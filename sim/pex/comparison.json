@@ -163,6 +163,12 @@
    "extracted_A": 1.8709337200002887e-17
   }
  ],
+ "switch_junction_probe": {
+  "unit": "typical/vbias=1.000_vclkhi=0.000_vdd=3.300V/125C",
+  "status": "pass",
+  "i_in_A": 3.796449502119e-13,
+  "reading": "3.7964e-13 A"
+ },
  "transfer_units": {
   "request": 225,
   "compared": 5

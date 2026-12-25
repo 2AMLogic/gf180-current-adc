@@ -22,7 +22,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
-from gen_pex_requests import CHECK_TOL, FLOOR_TOL, LEVELS, deck  # noqa: E402
+import probe_switch_junction  # noqa: E402
+from gen_pex_requests import CHECK_TOL, EXTRACTED, FLOOR_TOL, LEVELS, deck  # noqa: E402
 from nominal_values import C_R1, C_R2, FLOOR_RES_A  # noqa: E402
 from summarize_benches import reading_band, resolution  # noqa: E402
 
@@ -180,6 +181,20 @@ def gate(floor, request_units):
             "units_without_result": len(held) - len(values) - below, "worst_extracted_abs_A": worst, "verdict": verdict}
 
 
+def probe():
+    """The switch-junction probe beside the two clocks-stopped readings of its corner (README.md, floor)."""
+    name = "switch-junction"
+    report = json.loads((HERE / "local" / f"{name}.0.report.json").read_text())
+    verify(report, name)
+    if (HERE / f"{name}.pex.sim.spice").read_text() != probe_switch_junction.netlist():
+        fail(f"{name}.pex.sim.spice is not the bench netlist with the three switches' junctions set to the schematic's")
+    if (HERE / f"{name}.spice").read_text() != probe_switch_junction.deck():
+        fail(f"{name}.spice is not floor-extracted.spice with its include pointed at {name}.pex.sim.spice")
+    corner = report["corners"][0]
+    side = floor_side(corner, FLOOR_TOL)
+    return {"unit": corner["corner_id"], "status": corner["status"], "i_in_A": side["i_in_A"], "reading": side["reading"]}
+
+
 def kickback(floor):
     """Clocks running minus clocks stopped per corner and side, where both readings are values."""
     stopped = {(r["process"], r["temperature_c"], r["vdd"]): r for r in floor if r["clocks"] == "stopped"}
@@ -252,7 +267,7 @@ def reduce():
         "floor_tolerances": FLOOR_TOL, "floor_check_tolerances": CHECK_TOL,
         "floor_units": {"request": len(units("floor-extracted")), "compared": len(floor)},
         "row6_gate": gate(floor, units("floor-extracted")),
-        "floor_convergence": conv, "floor": floor, "kickback": kickback(floor),
+        "floor_convergence": conv, "floor": floor, "kickback": kickback(floor), "switch_junction_probe": probe(),
         "transfer_units": {"request": len(units("transfer-extracted")), "compared": len(extracted)},
         "transfer": transfer(schematic["corners"], extracted),
     }
@@ -274,6 +289,10 @@ def show(out):
         ratio = "n/a" if r["extracted_over_schematic"] is None else format(r["extracted_over_schematic"], ".4f")
         print(f" {r['temperature_c']:>4} C {r['clocks']:>7} {r['process']:>7} {r['vdd']} V | {a['i_in_A']} | {b['i_in_A']} | {ratio} | "
               f"{a['reading']} | {b['reading']}")
+    pr = out["switch_junction_probe"]
+    stopped = next((r for r in out["floor"] if r["clocks"] == "stopped" and r["corner_id"] == pr["unit"]), None)
+    print(f" switch-junction probe {pr['unit']}: {pr['i_in_A']} ; beside schematic {stopped['schematic']['i_in_A'] if stopped else None}"
+          f" and extracted {stopped['extracted']['i_in_A'] if stopped else None}")
     print("kickback (A), clocks running minus stopped: schematic ; extracted")
     for k in out["kickback"]:
         print(f" {k['temperature_c']:>4} C {k['process']:>7} {k['vdd']} V: {k['schematic_A']} ; {k['extracted_A']}")

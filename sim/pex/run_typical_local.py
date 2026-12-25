@@ -28,7 +28,7 @@ def typical(t):
 def run(name, unit, tmp):
     """One unit of the committed request `name`, locally; returns its report."""
     req = json.loads((HERE / f"{name}.request.json").read_text())
-    req.pop("batch")
+    req.pop("batch", None)
     req["backend"] = "local"
     req["corners"]["units"] = [unit]
     req["measurements"] = [m for m in req["measurements"] if "derive" not in m]

@@ -8,7 +8,7 @@ Row 1. No spec row or bound changes here; any restatement under `spec/` needs a 
 **Status (2026-12-25): one typical corner per bench, run locally. The PVT grids have no
 record.** The batch fleet refused every launch of the grid requests for lack of shared vCPU
 budget, so what is committed is the issue's "start with one typical corner" step: 2 of 90 floor
-units on each side and 5 of 225 transfer units. **Row 6's gate is not decided by this record**:
+units on each side, 5 of 225 transfer units, and one probe unit that explains the floor gap. **Row 6's gate is not decided by this record**:
 one of its fifteen units has an extracted reading. Recorded results are append-only.
 
 | Field | Value |
@@ -20,7 +20,8 @@ one of its fifteen units has an extracted reading. Recorded results are append-o
 | Client | this host's own `klt 0.10.12.dev16+g9ff9a5764e1a`, `local` backend, one unit per `klt sim` (`run_typical_local.py`); a single-unit probe, not a fleet run |
 | Date | 2026-12-25 |
 | Netlist level | schematic and extracted, same decks, same tolerances |
-| Output | `local/*.report.json` (13 reports), `comparison.json` (`summarize_pex.py`) |
+| Probe | `switch-junction.spice`: `floor-extracted.spice` with its include pointed at `switch-junction.pex.sim.spice`, the bench netlist with only the three switches' junctions set to the schematic's declared values (`probe_switch_junction.py`); one unit, the typical corner with the clocks stopped |
+| Output | `local/*.report.json` (14 reports), `comparison.json` (`summarize_pex.py`) |
 
 ## Measurements
 
@@ -49,11 +50,21 @@ three tolerances halved. A reading is `converged` when halving moves it by less 
 
 All four readings are above the 8 fA bench resolution and at least 80 times the solver band, and all
 four are converged. They are numbers for this corner. The extracted floor is 23 % above the
-schematic's. That is consistent with the extracted switches carrying their drawn junctions,
-1 pF and 4 µm against the schematic's 0.75 pF and 3.5 µm (1.33× the area, 1.14× the
-perimeter; `../../layout/pex/README.md`, "Devices"); this run does not establish that as the
-cause, and the 0.16 fF the extraction adds between `amp_out` and `i_in` would take only
-0.02 % off the reading.
+schematic's.
+
+**The difference is the switches' junctions.** `switch-junction.pex.sim.spice` is the bench
+netlist with only the twelve junction tokens of the reset, range and park switches
+(`AS`, `AD`, `PS`, `PD`) set to the schematic's declared `0.75p` and `3.5u`. Its reading at
+this corner with the clocks stopped is **0.37964 pA**, 0.03 % under the schematic's
+0.37977 pA, where the netlist with the drawn junctions reads 0.46799 pA
+(`comparison.json` `switch_junction_probe`). The layout gives each switch 1.0 µm² of drain
+and of source diffusion with 4 µm of perimeter; `design/current_adc_macro.spice` declares
+0.75 µm² and 3.5 µm, and LVS does not compare them. Two things follow: the schematic-level
+floor understates the 125 °C floor by 23 % at this corner, and the wiring parasitics change
+it by under 0.1 %. The probe is one corner and does not say how the ratio runs across the
+grid. The schematic's declared junction sizes and the layout's drawn ones disagree, which is
+a defect in the schematic netlist or in the layout for a later change to settle; neither is
+changed here.
 
 **Row 6 gate (125 °C, clocks and strobe running, `≤ 10 pA`): `incomplete`.** The one extracted
 reading of fifteen is 0.468 pA, 21 times under the limit. Fourteen units, the `ss`, `ff`, `fs`,
@@ -139,7 +150,8 @@ run some other way on a shared host (`CLAUDE.md` host rules).
 
 The reducer refuses a report whose recorded netlist hashes are not those of the files in the
 tree, a deck that is not the committed bench deck with its macro include swapped (so the two
-sides cannot differ in stimulus or tolerance), a pair run on different engines, model libraries
+sides cannot differ in stimulus or tolerance), a probe netlist that is not the bench netlist
+with the three switches' junctions changed, a pair run on different engines, model libraries
 or PDK, and a corner that is on one side only. `comparison.json` states, beside every figure,
 which reports produced it (`sources`), so a local single corner is never read as a grid.
 
@@ -147,8 +159,8 @@ which reports produced it (`sources`), so a local single corner is never read as
 
 - One corner per bench. 88 of 90 floor units and 220 of 225 transfer units have no extracted
   result; Row 6's gate is `incomplete`.
-- Floor at `vbias` = 1.0 V, R1 only, one 100 µs window; the tolerance-halving check at the
-  typical 125 °C corner only.
+- Floor at `vbias` = 1.0 V, R1 only, one 100 µs window; the tolerance-halving check and the
+  switch-junction probe at the typical 125 °C corner only.
 - Transfer at ngspice's default tolerances, as its schematic record is; no solver band is
   stated for it. The 100 pA point is the window slope only.
 - A local single-unit run on a shared host with ngspice 47 and the same model library hash as
