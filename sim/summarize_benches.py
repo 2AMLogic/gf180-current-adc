@@ -3,7 +3,7 @@
 and print the per-bench summary tables used in the bench READMEs.
 Each bench publishes its `values.json` once, after its reductions and summary have succeeded,
 so a report a bench cannot reduce leaves the previous file in place.
-A bench that also has a `report.tol.json` (the run with tolerances set in its deck, issue #67)
+A bench that also has a `tol.report.json` (the run with tolerances set in its deck, issue #67)
 gets a `values.tol.json` beside it, each reading marked against the solver band computed from those
 tolerances; `report.json` and `values.json` are reduced as before.
 Run from the repository root: python3 sim/summarize_benches.py"""
@@ -108,17 +108,18 @@ def comparator():
 TOL_NAMES = ("reltol", "vntol", "abstol")
 
 
-def tolerances(b, report="report.tol.json"):
-    """`reltol`, `vntol` and `abstol` as recorded for a report: read from the bench deck, and only
-    if that deck is the one the report ran (`environment.netlist_sha256`)."""
-    deck = (HERE / b / f"{b}.spice").read_bytes()
+def tolerances(b, report="tol.report.json", name=None):
+    """`reltol`, `vntol` and `abstol` as recorded for a report: read from the deck `name` (default
+    the bench deck), and only if that deck is the one the report ran (`environment.netlist_sha256`)."""
+    name = name or f"{b}.spice"
+    deck = (HERE / b / name).read_bytes()
     ran = json.loads((HERE / b / report).read_text())["environment"]["netlist_sha256"]
     if hashlib.sha256(deck).hexdigest() != ran:
-        raise ValueError(f"{b}/{report}: {b}.spice is not the deck this report ran, so its tolerances are not recorded")
+        raise ValueError(f"{b}/{report}: {name} is not the deck this report ran, so its tolerances are not recorded")
     found = dict(re.findall(r"\b(reltol|vntol|abstol)=(\S+)", "\n".join(
         line for line in deck.decode().splitlines() if line.startswith(".options"))))
     if set(found) != set(TOL_NAMES):
-        raise ValueError(f"{b}.spice does not set all of {', '.join(TOL_NAMES)}")
+        raise ValueError(f"{name} does not set all of {', '.join(TOL_NAMES)}")
     return {k: float(found[k]) for k in TOL_NAMES}
 
 
@@ -144,10 +145,10 @@ def resolution(reading, band):
 
 
 def tightened(b):
-    if not (HERE / b / "report.tol.json").exists():
+    if not (HERE / b / "tol.report.json").exists():
         return
     tol = tolerances(b)
-    rows = load(b, "report.tol.json")
+    rows = load(b, "tol.report.json")
     failed = [r["corner_id"] for r in rows if r["status"] != "pass"]
     for r in rows:
         if r["corner_id"] in failed:  # a corner that did not solve has no reading to mark
@@ -190,7 +191,14 @@ HALVING_MEASUREMENTS = {"floor": ["i_in_floor"], "comparator": ["offset_v", "del
 
 
 def halving(b, tol):
-    """Largest movement of each reading, on the typical control, when the tolerances are halved."""
+    """Largest movement of each reading, on the typical control, when the tolerances are halved.
+    Both control reports must have run the committed decks, and the halving deck's tolerances must
+    be exactly half of `tol`."""
+    if tolerances(b, "control.tol.report.json") != tol:
+        raise ValueError(f"{b}: the control report did not run the grid's tolerances")
+    halved = tolerances(b, "control.halftol.report.json", f"{b}.halftol.spice")
+    if halved != {k: x / 2 for k, x in tol.items()}:
+        raise ValueError(f"{b}.halftol.spice does not halve the tolerances of {b}.spice")
     a = {r["corner_id"]: r["values"] for r in load(b, "control.tol.report.json")}
     h = {r["corner_id"]: r["values"] for r in load(b, "control.halftol.report.json")}
     if a.keys() != h.keys():

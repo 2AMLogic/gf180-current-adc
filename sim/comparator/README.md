@@ -56,3 +56,9 @@ cdab50132c75ec2bc0dc9175aa33b776bfdee46f97d8d6b53abd387ff6d3643a  control.report
 783566be893db43f3f27102c9dda210dd744faa0a4725e072bde809c405b2736  report.json
 ec180394102b7990458fbb7813e098d26bc362b820318671da7c78009c680827  values.json
 ```
+
+## Solver tolerances (issue #67)
+
+`comparator.spice` sets `reltol = 1e-6`, `vntol = 1e-7` V, `abstol = 1e-13` A. Sizing, from the 4 uV smallest recorded offset: the band referred to the input common mode `V_trip` is `reltol * V_trip + vntol`, which is `1.59 uV` at 1.485 V, `1.75 uV` at 1.65 V and `1.92 uV` at 1.815 V. The margin under 4 uV is therefore only about a factor of 2. `abstol` is a current tolerance, does not enter this voltage band, and is set ten times under the 1 pA default. `comparator.halftol.spice` halves all three for the typical-control halving check. Tolerances do not change the 0.04 mV strobe step, which remains the limit on the offset reading.
+
+**Status (2026-12-25): these tolerances have no recorded run yet.** Every number above this section, and `values.json`, comes from `report.json`, which ran the earlier deck (no `reltol`, `vntol` or `abstol`; SHA-256 in the block above). The committed deck is now `0babc038275aafdb6751478cfbbceedbe121d38f8ef3ad4a62635cc51d60faf9`, so no committed report was produced by it. The requests now also carry `timeout_s = 130`, which the recorded runs did not use. Whether each old reading is above or below its solver band under the new tolerances is not yet known; the numbers above must not be read as resolved by this change. `tol.report.json`, `control.tol.report.json`, `control.halftol.report.json` and `values.tol.json` are not committed yet (issue #67).

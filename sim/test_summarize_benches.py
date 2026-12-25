@@ -19,7 +19,7 @@ The other three `values.json` must keep their bytes in every case. A run that ex
 non-zero after moving a `values.json`: that is a bench publishing its rows before its reductions and summary have
 succeeded, the clobber this test exists to detect.
 
-Then the tightened-tolerance runs (issue #67): with each bench's deck, `report.tol.json` and halving
+Then the tightened-tolerance runs (issue #67): with each bench's deck, `tol.report.json` and halving
 reports staged too, the CLI must reproduce the committed `values.tol.json` byte for byte; and, as the
 negative control for the solver-band marking, a reading put under its band in a scratch report must
 come out `unresolved` (and one put over it `resolved`).
@@ -96,7 +96,7 @@ def remove_measurement(scratch: Path, bench: str, measurement: str) -> bool:
 
 
 TOL_BENCHES = ("floor", "input-node", "comparator")
-TOL_FILES = ("report.tol.json", "control.tol.report.json", "control.halftol.report.json")
+TOL_FILES = ("tol.report.json", "control.tol.report.json", "control.halftol.report.json")
 # bench, measurement, a value under its solver band, a value over it
 BAND_CASES = (
     ("floor", "i_in_floor", 1e-18, 1e-12),
@@ -107,7 +107,7 @@ BAND_CASES = (
 
 def stage_tol(scratch: Path) -> None:
     for bench in TOL_BENCHES:
-        for name in (*TOL_FILES, f"{bench}.spice"):
+        for name in (*TOL_FILES, f"{bench}.spice", f"{bench}.halftol.spice"):
             shutil.copyfile(ROOT / "sim" / bench / name, scratch / "sim" / bench / name)
 
 
@@ -129,7 +129,7 @@ def check_tightened(scratch: Path) -> bool:
     for bench, measurement, under, over in BAND_CASES:
         for value, expected in ((under, "unresolved"), (over, "resolved")):
             stage_tol(scratch)
-            path = scratch / "sim" / bench / "report.tol.json"
+            path = scratch / "sim" / bench / "tol.report.json"
             report = json.loads(path.read_text())
             next(m for m in report["corners"][0]["measurements"] if m["name"] == measurement)["value"] = value
             path.write_text(json.dumps(report))
@@ -137,6 +137,14 @@ def check_tightened(scratch: Path) -> bool:
             row = json.loads((scratch / "sim" / bench / "values.tol.json").read_text())[0]
             print(f"\n{bench}: {measurement} = {value:g} against a band of {row.get('solver_band', float('nan')):.3g}")
             ok &= verdict([("exit 0", run.returncode == 0), (f"marked {expected}", row.get("solver") == expected)])
+    for bench in TOL_BENCHES:  # a halving deck that is not the one its report ran is refused
+        stage_tol(scratch)
+        deck = scratch / "sim" / bench / f"{bench}.halftol.spice"
+        deck.write_text(deck.read_text() + "* edited after the run\n")
+        run = reduce_benches(scratch)
+        print(f"\n{bench}: halving deck edited after its run")
+        ok &= verdict([("run fails on the stale halving deck",
+                        run.returncode != 0 and f"{bench}.halftol.spice is not the deck" in run.stderr)])
     return ok
 
 
