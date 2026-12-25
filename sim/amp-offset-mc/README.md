@@ -47,6 +47,12 @@ Copy the two reports into `sim/amp-offset-mc/` as `report.json.gz` (grid) and
 
     python3 sim/summarize_amp_offset.py        # per-point table, drift, Row 3/4/7 arithmetic, values.json
 
+The script labels a report only if it holds exactly the PVT points of `amp-offset.request.json`
+with at least 200 good samples and a non-zero spread at each, the switch is `sw_stat_mismatch`,
+MOS mismatch is reported active and there is no `mc_no_spread` or `mc_frozen_stat_param` warning.
+`--check` applies the same rules, so it also refuses the two-point probe; judge the probe by
+step 1's criterion.
+
 `python3 sim/test_summarize_amp_offset.py` checks the script's refusal rules on synthesized
 reports and needs no fleet artifact.
 

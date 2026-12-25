@@ -6,8 +6,10 @@ and `sim/input-node/values.json` (ramp loop error), writes `sim/amp-offset-mc/va
 and prints the tables of the bench README.
 
 A report is labelled a Monte Carlo result only if `monte_carlo_problems` finds nothing:
-mismatch switched on, at least 200 good samples at every PVT point and a non-zero sigma at
-every point. Otherwise the script exits 1 and writes nothing.
+mismatch switched on (`sw_stat_mismatch`, MOS family active), no `mc_no_spread` or
+`mc_frozen_stat_param` warning, exactly the PVT points of `amp-offset.request.json`, and at
+least 200 good samples and a non-zero sigma at each of them. Otherwise the script exits 1 and
+writes nothing.
 
 Run from the repository root:
     python3 sim/summarize_amp_offset.py                # the grid; writes values.json
@@ -64,14 +66,32 @@ def samples(report):
     return out
 
 
+def requested_points():
+    """The PVT points the committed grid request asks for."""
+    return {point(u) for u in load(BENCH / "amp-offset.request.json")["corners"]["units"]}
+
+
 def monte_carlo_problems(report):
     """Reasons the report may not be called a Monte Carlo result (empty list: it may)."""
     problems = []
     mc = report["environment"].get("monte_carlo") or {}
     if not mc.get("mismatch_scale"):
         problems.append(f"mismatch is off (mismatch_scale = {mc.get('mismatch_scale')})")
+    if mc.get("mismatch_param") != "sw_stat_mismatch":
+        problems.append(f"mismatch switch is not sw_stat_mismatch (mismatch_param = {mc.get('mismatch_param')})")
+    if not any(f.get("family") == "mosfet" and f.get("active") is True for f in mc.get("family_mismatch") or []):
+        problems.append("MOS mismatch is not reported active (family_mismatch)")
+    for d in report.get("diagnostics") or []:
+        if d.get("code") in ("mc_no_spread", "mc_frozen_stat_param"):
+            problems.append(f"klt sim warns {d['code']}")
+    data, expected = samples(report), requested_points()
+    # Every check below is per point, so the point set itself must be checked against the request.
+    if expected - set(data):
+        problems.append(f"{len(expected - set(data))} of {len(expected)} requested PVT points are missing")
+    if set(data) - expected:
+        problems.append(f"{len(set(data) - expected)} PVT points were not requested")
     flat, short = [], []
-    for k, by in samples(report).items():
+    for k, by in data.items():
         vals = [v for v, _ in by.values() if v is not None]
         if len(vals) < MIN_SAMPLES:
             short.append(k)
