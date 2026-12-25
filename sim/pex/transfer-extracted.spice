@@ -1,4 +1,4 @@
-* extracted side of the #70 comparison; written by gen_pex_requests.py from ../transfer/transfer.spice.
+* extracted side of the #70 comparison; written by gen_pex_requests.py from ../transfer/transfer.spice, the macro include swapped and nothing else.
 * Transfer bench: input current -> ramp rate and trip time (spec Row 1), current_adc_macro.
 * amp_out is timed through vbias+50 mV and vbias+120 mV (slope) and through v_trip
 * (trip time, where the run reaches it). Corner, supply, input current and range
