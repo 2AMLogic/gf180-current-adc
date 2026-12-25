@@ -159,10 +159,11 @@ def comparator(typical=False):
     return req("comparator.spice", units(procs, temps, rails, typical), {"kind": "tran", "args": "1n 55u"}, meas)
 
 
-for bench, fn in (("floor", floor), ("transfer", transfer), ("input-node", input_node), ("comparator", comparator)):
-    write(bench, f"{bench}.request.json", fn(False))
-    write(bench, f"{bench}.control.request.json", fn(True))
-    if bench != "transfer":  # tightened tolerances (issue #67): their own deck, so the recorded reports keep theirs
-        for suffix, typical in ((".tol", False), (".tol.control", True)):
-            write(bench, f"{bench}{suffix}.request.json", with_timeout(dict(fn(typical), netlist=f"{bench}.tol.spice")))
-        write_halftol(bench, with_timeout(fn(True)))
+if __name__ == "__main__":
+    for bench, fn in (("floor", floor), ("transfer", transfer), ("input-node", input_node), ("comparator", comparator)):
+        write(bench, f"{bench}.request.json", fn(False))
+        write(bench, f"{bench}.control.request.json", fn(True))
+        if bench != "transfer":  # tightened tolerances (issue #67): their own deck, so the recorded reports keep theirs
+            for suffix, typical in ((".tol", False), (".tol.control", True)):
+                write(bench, f"{bench}{suffix}.request.json", with_timeout(dict(fn(typical), netlist=f"{bench}.tol.spice")))
+            write_halftol(bench, with_timeout(fn(True)))

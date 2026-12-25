@@ -11,6 +11,7 @@ Each bench is a committed `klt sim` request run on the batch fleet; its `report.
 | `input-node/` | `v(i_in) - vbias` across the input range | 7 |
 | `comparator/` | comparator offset and delay across the `V_trip` band | DR-0003 §3 |
 | `amp-open-loop/` | integrating amplifier open-loop AC | 4 (amplifier) |
+| `amp-offset-mc/` | integrating-amplifier input offset under mismatch, Monte Carlo (`gen_amp_offset_requests.py`, `summarize_amp_offset.py`, `test_summarize_amp_offset.py`); **no fleet record yet** | 3, 4, 7 |
 | `switch-leakage/` | switch and junction leakage operating points | DR-0002 §2.2 |
 | `mixed-check/` | every transfer unit's trip time through the counter model `rtl/current_adc_ctrl.sv`, `count` against `t_trip / T_count`, and below-floor inputs to saturation (a local `klt functional-verification` cocotb run, not a fleet `klt sim` request) | 1, 10 |
 

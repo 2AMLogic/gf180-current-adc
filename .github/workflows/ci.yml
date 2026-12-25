@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 #
-# CI for gf180-current-adc: the signoff gate, its detection test, the bench reducer's test
+# CI for gf180-current-adc: the signoff gate, its detection test, the bench reducers' tests
 # and the two cocotb benches, on every pull request and on every push to `main` (issue #68).
 #
 #   job           check                                                    how
 #   signoff-gate  signoff/run_signoff.sh                                   the drift gate, through the pinned klt
 #                 signoff/test_signoff_gate.py                             its detection test, in a scratch clone
 #   unit-tests    sim/test_summarize_benches.py                            the bench reducer's publication test
+#                 sim/test_summarize_amp_offset.py         the amp-offset reducer's refusal test
 #   cocotb        tb/current_adc_ctrl.fv_request.json                      expected to pass
 #                 sim/mixed-check/mixed_check.fv_request.json              expected to pass
 #                 sim/mixed-check/mixed_check.control.fv_request.json      expected to FAIL
@@ -74,6 +75,9 @@ jobs:
 
       - name: Bench reducer test (sim/test_summarize_benches.py)
         run: python3 sim/test_summarize_benches.py
+
+      - name: Amp-offset reducer test (sim/test_summarize_amp_offset.py)
+        run: python3 sim/test_summarize_amp_offset.py
 
       - name: Committed evidence is unchanged
         run: |
