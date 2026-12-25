@@ -46,8 +46,9 @@ the committed GDS and netlist.
 - **MIM capacitance.** Each of the 13 MIM units is 19.44 × 19.44 µm on the same two nets as
   in the schematic. With `--pdk` the extracted cards bind the PDK subcircuit and carry the
   geometry, not a farad value, so `check.json` states the value the geometry implies at the
-  typical corner: 0.7706 pF per unit (`1.99e-3 fF/µm²` and `2.383e-10 F/m` from the PDK's
-  `sm141064_mim` model), which is the `C_R1 = 0.7702 pF` of `../sim/nominal_values.py` to
+  typical corner, at zero volts and 25 °C: 0.7706 pF per unit (the model's `1.99e-3 F/m²`
+  area and `2.383e-10 F/m` perimeter terms in the PDK's `sm141064_mim.spice`), which is the
+  `C_R1 = 0.7702 pF` of `../sim/nominal_values.py` to
   0.05 %. The `mimcap_ss` and `mimcap_ff` sections apply to the extracted units as they do to
   the schematic's.
 
