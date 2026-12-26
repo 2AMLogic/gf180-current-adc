@@ -19,8 +19,8 @@
         "attest": "yaml",
         "hash_algorithm": "sha256-canonical-yaml-v1",
         "passed": true,
-        "content_hash": "sha256:8725c4e8193d2137ba59d10372b04e29c06256469a7809ba75b1e4400c194398",
-        "raw_content_hash": "sha256:10e78d32de75e987c6ff84d1407904df77a8325d8f63b00e7f844f706b7df0f5"
+        "content_hash": "sha256:7adb3cc974a69403e4cef49dfdeeb6795cc34ceeac8755fe11c58390a2f7b72d",
+        "raw_content_hash": "sha256:306e553d504411e4c99ae5456b9cd6e9308a054eb1b492fb86f62921b64e62a7"
       },
       {
         "check": "present",
@@ -41,14 +41,14 @@
         "role": "hygiene",
         "path": "REPRODUCE.md",
         "passed": true,
-        "content_hash": "sha256:85e3cb9bda1b3be93dbee4e211c0b151fa36d11178a123afb1989218a296e860"
+        "content_hash": "sha256:ffc463c1067c18d041709e082ce6d565a5fb1e9bf2634edc8f834ff9317654a2"
       },
       {
         "check": "present",
         "role": "hygiene",
         "path": "ci/run_fv_request.sh",
         "passed": true,
-        "content_hash": "sha256:73e7eeb7a20eed178cdd379694c4b8a7dd92d63c49a0a81820f37b0879a8fcb1"
+        "content_hash": "sha256:046564b983322e718aceeccac734de6b0111a5c5bde3bf7eb44ed510e7369065"
       },
       {
         "check": "present",
@@ -80,9 +80,9 @@
           "-I",
           "signoff/check_ci_run.py",
           "--run",
-          "51775883513",
+          "51890394683",
           "--sha",
-          "fe617ac0bd67a1f6789f83a10866dbb8e5c4d383"
+          "26bd4b668a8acf4feca3c3718f41f764713370b7"
         ],
         "cwd": ".",
         "exit_status": 0,
@@ -117,7 +117,7 @@
         "path": "signoff/item10-digital.inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:90709b22fbd363c0d632972e7f9b6a4bc9c4247e245de8721bd4b5705f60edbd"
+      "content_hash": "sha256:27a4d420a7a17e2eb5782bcbf8de320625a57d5a720f5af4b42617f1c7f53ba3"
     }
   }
 }

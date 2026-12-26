@@ -43,7 +43,7 @@ Verdict of record ([`tier-report.json`](tier-report.json), rendered from
 | 4 LVS clean | **met** | unmet `no_evidence` | Analog comparison and limits below. Digital has no routed-controller LVS comparison. |
 | 5 Full corner verification vs a ratified spec | unmet `no_evidence` | unmet `no_evidence` | analog: the `sim/` bench records. Digital: `tb/` cocotb record; no gate-level STA (`sta` is null in `flow/reports/synth.json`) |
 | 6 Statistical claims carry Monte Carlo evidence | unmet `no_evidence` | unmet `no_evidence` | none: no record runs Monte Carlo (DR-0006 §5) |
-| 7 Post-layout verification | unmet `no_evidence` | unmet `no_evidence` | none: no extraction, nothing re-simulated on an extracted netlist (DR-0006 §4) |
+| 7 Post-layout verification | unmet `no_evidence` | unmet `no_evidence` | uncited: the analog [extracted simulation comparison](../sim/pex/README.md) covers one typical corner per bench |
 | 8 Characterization report | unmet `no_evidence` | unmet `no_evidence` | none |
 | 9 Testbenches shipped | unmet `no_evidence` | unmet `no_evidence` | `sim/` and `tb/` benches exist; no item 9 inventory or attestation |
 | 10 Repo hygiene | **met** | **met** | cited: the two item-10 attestations ([What item 10 attests](#what-item-10-attests)) |
@@ -177,10 +177,12 @@ partition has its own inventory and envelope, and its manifest entry pins the in
 | `signoff/check_ci_run.py`, `signoff/check_readme.py` | both | content: the two checks |
 
 Each envelope records two checks. `ci-run-on-main` requires run
-[`51775883513`](https://github.com/2AMLogic/gf180-current-adc/actions/runs/51775883513) to be a
-successful `push` run of `ci.yml` on `main` at `fe617ac0bd67a1f6789f83a10866dbb8e5c4d383`. It
-reads the GitHub API, so it is `local_only`: it ran at the attestation, and the gate carries the
-committed outcome and prints `skipped: 1`. `readme-links` runs at every gate.
+[`51890394683`](https://github.com/2AMLogic/gf180-current-adc/actions/runs/51890394683) to be a
+successful `push` run of `ci.yml` on `main` at `26bd4b668a8acf4feca3c3718f41f764713370b7`. The signoff gate,
+unit tests and cocotb benches all passed on the workflow and runner versions listed in the
+inventories. The check reads the GitHub API and is marked `local_only`. It ran at the
+attestation. The gate carries the committed outcome and prints `skipped: 1`.
+`readme-links` runs at every gate.
 
 What it does **not** attest:
 
@@ -438,7 +440,7 @@ The gate prints that finding alongside the LVS diagnostic. When a byte is append
 grader still credits `3.analog` and sets `input_verified: false`.
 
 A changed hygiene file does not move an item-10 row, because the envelope pins the inventory
-alone; the gate's `--attest 10 --check` is what fails. A further set of eight edits checks that:
+alone; the gate's `--attest 10 --check` is what fails. A further set of nine edits checks that:
 
 | Edit | Gate |
 |---|---|
@@ -446,8 +448,8 @@ alone; the gate's `--attest 10 --check` is what fails. A further set of eight ed
 | replace a step's command in `.github/workflows/ci.yml` | fails at `item10-analog` |
 | alter `ci/run_fv_request.sh` | fails at `item10-digital` |
 | drop the README's link to `REPRODUCE.md` | fails at `item10-analog` |
-| edit a count in `evidence/item10-analog.json` | fails at `item10-analog` |
-| change the README's `Design stage` line | passes |
+| edit a count in either item-10 envelope | fails at that partition's item-10 check |
+| add text to the README's status section | passes |
 | add a comment to `.github/workflows/ci.yml` | passes |
 
 On a clean checkout, the test requires all seven cited rows to grade `met`, with a coverage
@@ -569,14 +571,14 @@ with `uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_a
 <scratch>` and compares its hash with the committed stream's. A mismatch exits before
 attestation and prints both hashes. The two item-1 attestations and the item-2 attestation
 write their envelopes to scratch. Item 2 records `--generator` and the fresh build's hash as
-`--regenerated-hash`.
+`--regenerated-hash`. The owner's `--hygiene` option also mints both item-10 envelopes in scratch.
 
 The mint re-pins a scratch copy of the manifest against those envelopes and renders the tier
 report there. The mint requires JSON arrays for `changed` and `skipped` and integer counts
 that match their lengths. A skipped entry or an unreadable or malformed result stops the mint
 with exit 1 before the grader runs. The grader reads the design inputs from the working
 checkout. Once it produces a report (exit 0 or the below-T1 verdict, exit 3), the mint installs
-the three envelopes, manifest and report under `signoff/`. A refusal at attestation, re-pinning
+the minted envelopes, manifest and report under `signoff/`. A refusal at attestation, re-pinning
 or grading leaves the pre-mint files in place, including any edits the operator made before
 invoking the mint. Re-minting an unchanged checkout reproduces the committed bytes. After a
 design-input change, the repository owner stages any input set member the git index does not
@@ -608,10 +610,11 @@ that ran; no check that ran failed.
    under the pinned klt with the PDK present, and a decision on which klt build the record is
    minted under.
 3. **Item 10's CI-run evidence is one run, carried by the gate.** `ci-run-on-main` is
-   `local_only` and cites the run at `fe617ac`; the gate neither re-reads it nor reads later
+   `local_only` and cites the run at `26bd4b6`; the gate neither re-reads it nor reads later
    runs ([What item 10 attests](#what-item-10-attests)).
    [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `run_signoff.sh`, this
-   detection test, `sim/test_summarize_benches.py` and both cocotb requests
+   detection test, the simulation and extraction unit tests, the functional
+   verification provenance test and both cocotb requests
    (`tb/current_adc_ctrl.fv_request.json` and `sim/mixed-check/mixed_check.fv_request.json`,
    through `ci/run_fv_request.sh`) on every pull request and push to `main`, each klt call
    at the `layout/toolchain.json` commit. The mixed check's control request runs there too
@@ -622,9 +625,10 @@ that ran; no check that ran failed.
 4. **Item 9 pins.** No testbench inventory exists. The analog benches' `klt sim --check` verdict
    is `indeterminate` because the PDK include is resolved on the executing host (DR-0006 §5);
    an item 9 attestation would carry that.
-5. **Items 6, 7 and 8 have no artifact at all** (no Monte Carlo, no extraction, no
-   characterization report), and **item 11** has one of the three reads `flow/README.md` gates a
-   digital power claim on.
+5. **Items 6 and 8 have no completed Monte Carlo or characterization record.** For
+   **item 7**, [the extracted simulation comparison](../sim/pex/README.md) covers
+   one typical corner per bench. **Item 11** has one of the three reads
+   `flow/README.md` gates a digital power claim on.
 6. **Item 2's regeneration is re-run at mint only.** The verify gate re-checks the claim as
    recorded and does not build the stream, and the item-2 envelope binds the GDS alone, not the
    generator or its sources. Closing that takes either a `checks` entry in an item-2 inventory

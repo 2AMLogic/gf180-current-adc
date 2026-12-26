@@ -195,8 +195,9 @@ HYGIENE_CASES = [
     ("change a CI step", ".github/workflows/ci.yml", "run: signoff/run_signoff.sh", "run: \"true\"", "item10-analog"),
     ("alter the cocotb runner", "ci/run_fv_request.sh", None, "# altered by test_signoff_gate\n", "item10-digital"),
     ("drop the README link to the guide", "README.md", "](REPRODUCE.md)", "](gone.md)", "item10-analog"),
-    ("alter an item-10 envelope", "signoff/evidence/item10-analog.json", '"passed_count": 9', '"passed_count": 8', "item10-analog"),
-    ("edit the README status section", "README.md", "Design stage: layout-DRC-LVS-clean", "Design stage: extracted-verified", None),
+    ("alter the analog item-10 envelope", "signoff/evidence/item10-analog.json", '"passed_count": 9', '"passed_count": 8', "item10-analog"),
+    ("alter the digital item-10 envelope", "signoff/evidence/item10-digital.json", '"passed_count": 10', '"passed_count": 9', "item10-digital"),
+    ("edit the README status section", "README.md", "## Status\n\n", "## Status\n\nStatus for the current design stage.\n\n", None),
     ("comment on the CI workflow", ".github/workflows/ci.yml", None, "# altered by test_signoff_gate\n", None),
 ]
 

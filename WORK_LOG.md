@@ -10,6 +10,15 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-25
+
+- **PR #78**: pex: extract the analog macro and compare the floor and transfer benches on the extracted netlist (#70)
+- **PR #75**: sim: amplifier input-offset Monte Carlo bench and summary (#71)
+- **PR #76**: sim: tightened-tolerance decks and solver-band reducer for floor, comparator, input-node (refs #67)
+- **PR #74**: ci: run the signoff gate and the unit tests on every pull request (#68)
+- **Issue #71** (closed): Run mismatch Monte Carlo on the integrating amplifier offset and combine it with the comparator offset
+- **Issue #67** (closed): Set and record ngspice tolerances for the floor, comparator and input-node benches, then re-run them
+
 ### 2026-12-22
 
 - **PR #60**: refactor(signoff): drop the layout build from item 1 freshness

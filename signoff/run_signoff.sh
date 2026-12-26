@@ -14,7 +14,7 @@
 #   signoff/run_signoff.sh --mint   regenerate: re-attest into signoff/evidence/, re-pin the
 #                                   manifest's content_hash pins, re-render signoff/tier-report.json.
 #                                   Item 2's regeneration hash is the generator's own output, built
-#                                   fresh in a scratch directory on this host. The three envelopes,
+#                                   fresh in a scratch directory on this host. The minted envelopes,
 #                                   re-pinned manifest and tier report are installed only after
 #                                   the stream comparison, attestations and grading succeed and the
 #                                   re-pin has skipped no entry.
@@ -67,7 +67,7 @@ sha256_of() {
 }
 
 STREAM=layout/build/current_adc_macro.gds
-GENERATOR="uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py"
+GENERATOR=(uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py)
 ANALOG=(--inventory signoff/item1-analog.inventory.json)
 DIGITAL=(--inventory signoff/item1-digital.inventory.json)
 ANALOG10=(--inventory signoff/item10-analog.inventory.json)
@@ -130,7 +130,7 @@ if [ "$MODE" = verify ]; then
   echo "signoff: item 2's regeneration claim was re-checked as recorded ($(jq -r '.provenance.regeneration.regenerated_hash' signoff/evidence/item2-analog.json)); the generator itself last ran at --mint"
 else
   REGEN="$WRAP/regen"
-  uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py --out "$REGEN"
+  "${GENERATOR[@]}" --out "$REGEN"
   REGENERATED="$(sha256_of "$REGEN/current_adc_macro.gds")"
   COMMITTED="$(sha256_of "$STREAM")"
   if [ "$REGENERATED" != "$COMMITTED" ]; then
@@ -144,7 +144,7 @@ else
   cp -R signoff "$STAGE/"
   klt signoff --attest 1 "${ANALOG[@]}" -o "$WRAP/item1-analog.json"
   klt signoff --attest 1 "${DIGITAL[@]}" -o "$WRAP/item1-digital.json"
-  klt signoff "${ITEM2[@]}" --generator "$GENERATOR" --regenerated-hash "$REGENERATED" -o "$WRAP/item2-analog.json"
+  klt signoff "${ITEM2[@]}" --generator "${GENERATOR[*]}" --regenerated-hash "$REGENERATED" -o "$WRAP/item2-analog.json"
   if [ -n "$HYGIENE" ]; then
     klt signoff --attest 10 "${ANALOG10[@]}" -o "$WRAP/item10-analog.json"
     klt signoff --attest 10 "${DIGITAL10[@]}" -o "$WRAP/item10-digital.json"

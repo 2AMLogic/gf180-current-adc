@@ -549,7 +549,7 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:f140a3f6db03f5e51ad6754c393f0788e926588e43346c5dbbc57a53aad4ce18",
+        "content_hash": "sha256:c4dac58098a1309f47f42fb6ac3c78312643d852f6914ca0e883af51ea73dc91",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
@@ -558,7 +558,7 @@
             "path": "signoff/item10-analog.inventory.json",
             "scope": "repo"
           },
-          "content_hash": "sha256:f140a3f6db03f5e51ad6754c393f0788e926588e43346c5dbbc57a53aad4ce18",
+          "content_hash": "sha256:c4dac58098a1309f47f42fb6ac3c78312643d852f6914ca0e883af51ea73dc91",
           "input_verified": true,
           "summary": "T1 item 10 (Repo hygiene): 9/9 attestation checks passed (klt signoff --attest)",
           "source": "signoff/item10-analog.inventory.json",
@@ -588,7 +588,7 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:90709b22fbd363c0d632972e7f9b6a4bc9c4247e245de8721bd4b5705f60edbd",
+        "content_hash": "sha256:27a4d420a7a17e2eb5782bcbf8de320625a57d5a720f5af4b42617f1c7f53ba3",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
@@ -597,7 +597,7 @@
             "path": "signoff/item10-digital.inventory.json",
             "scope": "repo"
           },
-          "content_hash": "sha256:90709b22fbd363c0d632972e7f9b6a4bc9c4247e245de8721bd4b5705f60edbd",
+          "content_hash": "sha256:27a4d420a7a17e2eb5782bcbf8de320625a57d5a720f5af4b42617f1c7f53ba3",
           "input_verified": true,
           "summary": "T1 item 10 (Repo hygiene): 10/10 attestation checks passed (klt signoff --attest)",
           "source": "signoff/item10-digital.inventory.json",

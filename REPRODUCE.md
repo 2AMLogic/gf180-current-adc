@@ -22,15 +22,19 @@ access.
 | Controller cocotb bench | `ci/run_fv_request.sh pass tb/current_adc_ctrl.fv_request.json` | the bench passes; writes no record |
 | Mixed check, and its negative control | `ci/run_fv_request.sh pass sim/mixed-check/mixed_check.fv_request.json` and `ci/run_fv_request.sh fail sim/mixed-check/mixed_check.control.fv_request.json` | the check passes and the control fails; writes no record |
 | `values.json` of the floor, transfer, input-node and comparator benches | `python3 sim/summarize_benches.py`, then `git diff` | the reduction of the committed reports, not a re-simulation |
+| Typical-corner extracted simulation comparison | `python3 sim/pex/summarize_pex.py --check` | the comparison agrees with the committed reports |
 | Figures derived in the spec and DR-0001 to DR-0004 | `python3 spec/decision-records/DR-0002-calc.py` | arithmetic from the stated inputs |
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the gate, the
-detection test, the two cocotb requests and the bench reducer's test.
+detection test, the simulation and extraction unit tests, both cocotb benches,
+the mixed-check negative control and the functional verification provenance test.
+The item 10 CI citation can be checked through the GitHub API with
+`python3 -I signoff/check_ci_run.py --run 51890394683 --sha 26bd4b668a8acf4feca3c3718f41f764713370b7`.
 
 The cocotb runs above do not write the append-only records. The runners that do
 are `tb/run_functional.py` (which also runs the mutation pass) and
-`sim/mixed-check/run_mixed_check.py`; they need a klt with the
-`functional-verification` command and Icarus Verilog.
+`sim/mixed-check/run_mixed_check.py`; they use the pinned klt with its
+`functional-verification` extra and need Icarus Verilog.
 
 ## Not reproducible from a clean checkout alone
 
@@ -40,12 +44,13 @@ All of these need the gf180mcuD PDK (open_pdks
 | Result | Also needs | How |
 |---|---|---|
 | Analog bench reports: `sim/floor/`, `sim/transfer/`, `sim/input-node/`, `sim/comparator/` | the Spot batch fleet (or ngspice and much more local time) | each directory's README gives its requests, klt version and invocation |
+| Analog macro parasitic extraction | the pinned klt | [Extraction and verification commands](layout/pex/README.md#reproduce) |
+| Typical-corner schematic and extracted floor, transfer and switch-junction comparison | ngspice and the recorded simulation build of klt | In a scratch checkout, move the committed reports out of `sim/pex/local/`, then run `python3 sim/pex/run_typical_local.py`, `python3 sim/pex/probe_switch_junction.py` and `python3 sim/pex/summarize_pex.py`. See [the comparison record](sim/pex/README.md). |
 | Amplifier open loop, `sim/amp-open-loop/` | the batch fleet | [`sim/amp-open-loop/README.md`](sim/amp-open-loop/README.md) |
 | Switch leakage, `sim/switch-leakage/` | ngspice for the typical-corner record, the batch fleet for the grids | [`sim/switch-leakage/README.md`](sim/switch-leakage/README.md) |
 | Closed-loop probe, `sim/reports/analog_verification.json` | ngspice | `python3 sim/verify_analog_ngspice.py`, which overwrites the report |
 | Native foundry DRC, `layout/reports/current_adc_macro.foundry_drc.json` | standalone KLayout | the arguments the record lists; [`signoff/README.md`](signoff/README.md) states its limits |
 | Full layout verification | standalone KLayout, Icarus Verilog, a klt with `drc`, `lvs` and `socket-check` | `uv run --no-project --with klayout==0.30.14 python -I layout/verify_current_adc.py`, which overwrites the DRC and LVS reports |
 | Synthesis and place-and-route responses, `flow/reports/` | Yosys, OpenROAD | [`flow/README.md`](flow/README.md). The netlist is not byte-stable across tool versions |
-| The CI run cited by the item 10 attestations | network access to the GitHub API | `python3 -I signoff/check_ci_run.py --run 51775883513 --sha fe617ac0bd67a1f6789f83a10866dbb8e5c4d383` |
 
 Nothing has been measured in silicon; `measurements/` is empty.
