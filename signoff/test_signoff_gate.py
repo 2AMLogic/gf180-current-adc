@@ -63,6 +63,8 @@ added or removed.
 The same comment staged with `git add` is a mint that must be installed: the re-pin moves item
 1's analog pin, the mint exits 0, and the manifest, the analog envelope and the tier report are
 replaced under `signoff/` with every cited row still `met`.
+Renaming either JSON output after a successful mint must make the staged check name both paths
+and fail its exact replacement check.
 
 Last, with the generator comment in place, a stand-in `uvx` answers the re-pin call with
 prose or malformed JSON and a 0 exit. The mint must pass the build comparison, then exit 1
@@ -75,13 +77,16 @@ Exit 0 only when every case meets every expectation.
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+from contextlib import redirect_stdout
 from pathlib import Path
 from typing import NamedTuple
 
@@ -117,6 +122,7 @@ SKIPPED_ENTRY = "skipped item 1.analog (signoff/evidence/item1-analog.json): inp
 UNREADABLE_RESULT = "not a repin report"
 UNREADABLE_REPIN = "re-pin: its result could not be read as a repin report"
 ANALOG_ENVELOPE = "signoff/evidence/item1-analog.json"
+EXACT_REPLACEMENT = "the manifest, the analog envelope and the report alone are replaced"
 
 
 class Case(NamedTuple):
@@ -376,9 +382,11 @@ def mint_installs(clone: Path, gate: str) -> bool:
     mint = subprocess.run([gate, "--mint"], cwd=clone, capture_output=True, text=True, check=False)
     after = signoff_bytes(clone)
 
-    installed = json.loads((clone / REPORT).read_text())
+    installed = json.loads((clone / REPORT).read_text()) if REPORT in after else {}
     met = {key for key, (status, _) in t1_rows(installed).items() if status == "met"}
-    repinned = json.loads((clone / MANIFEST).read_text())["evidence"]["1.analog"]["content_hash"]
+    repinned = None
+    if MANIFEST in after:
+        repinned = json.loads((clone / MANIFEST).read_text())["evidence"]["1.analog"]["content_hash"]
     print(f"  fresh item 1   : exit {item1_rc} status={status_of(item1, item1_err)} content_hash={item1_hash} (manifest pinned {pinned})")
     print(f"  mint           : exit {mint.returncode} (expected 0)")
     print(f"  installed      : 1.analog pin={repinned}, met rows={sorted(met)}")
@@ -387,14 +395,43 @@ def mint_installs(clone: Path, gate: str) -> bool:
         ("item 1 would re-mint under a moved digest", attested(item1_rc, item1, 0) and item1_hash not in (None, pinned)),
         ("mint exits 0 and regenerates the records", mint.returncode == 0 and RECORDS_REGENERATED in mint.stdout),
         ("re-pin names the old and the new pin", f"{pinned} -> {item1_hash}" in mint.stdout),
-        ("manifest pins the new digest", repinned == item1_hash),
+        ("manifest pins the new digest", repinned is not None and repinned == item1_hash),
         ("every cited row met in the installed report", met == CITED and installed.get("t1_met_count") == len(CITED)),
-        ("the manifest, the analog envelope and the report alone are replaced", before.keys() == after.keys() and changed == sorted([MANIFEST, ANALOG_ENVELOPE, REPORT])),
+        (EXACT_REPLACEMENT, before.keys() == after.keys() and changed == sorted([MANIFEST, ANALOG_ENVELOPE, REPORT])),
     ]
     for name, passed in expectations:
         print(f"  {'PASS' if passed else 'FAIL'} {name}")
     restore(clone)
     return all(passed for _, passed in expectations)
+
+
+def check_missing_mint_outputs(clone: Path, gate: str, scratch: Path) -> bool:
+    """Exercise the staged check when a successful mint loses a required JSON output."""
+    wrapper = scratch / "move-mint-output"
+    results = []
+    for path in (MANIFEST, REPORT):
+        moved = f"{path}.moved"
+        wrapper.write_text(
+            f'#!/bin/sh\n{shlex.quote(gate)} "$@" && mv -- {shlex.quote(path)} {shlex.quote(moved)}\n'
+        )
+        wrapper.chmod(0o755)
+        with redirect_stdout(io.StringIO()) as output:
+            installed = mint_installs(clone, str(wrapper))
+        transcript = output.getvalue()
+        lines = transcript.splitlines()
+        file_report = next((line for line in lines if line.startswith("  signoff/")), "")
+        changed = file_report.partition("changed: ")[2].split(", ")
+        passed = (
+            not installed
+            and "  PASS mint exits 0 and regenerates the records" in lines
+            and path in changed
+            and moved in changed
+            and f"  FAIL {EXACT_REPLACEMENT}" in lines
+        )
+        if not passed:
+            print(f"\nRenaming {path} did not produce the expected staged mint failure:\n{transcript}", end="")
+        results.append(passed)
+    return all(results)
 
 
 def check_unreadable_repins(clone: Path, gate: str, scratch: Path) -> bool:
@@ -631,6 +668,7 @@ def main() -> int:
         detected += check_deck_drift(clone, gate, drc_report)
         contained = sum(mint_refused(clone, gate, case) for case in MINT_CASES)
         installed = mint_installs(clone, gate)
+        missing_outputs_detected = check_missing_mint_outputs(clone, gate, Path(scratch))
         unreadable = check_unreadable_repins(clone, gate, Path(scratch))
 
     total = len(CASES) + len(COVERAGE_CASES) + 1
@@ -647,6 +685,7 @@ def main() -> int:
         and freshness_runs
         and freshness_met == 1 + len(FRESHNESS_EDITS)
         and installed
+        and missing_outputs_detected
         and unreadable
         else 1
     )
