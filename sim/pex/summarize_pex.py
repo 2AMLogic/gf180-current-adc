@@ -28,7 +28,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import probe_switch_junction  # noqa: E402
 import run_schematic_dr0007  # noqa: E402
-from gen_pex_requests import CHECK_TOL, EXTRACTED, FLOOR_TOL, LEVELS, deck  # noqa: E402
+from gen_pex_requests import CHECK_TOL, DECKS, EXTRACTED, FLOOR_TOL, deck  # noqa: E402
 from nominal_values import C_R1, C_R2, FLOOR_RES_A  # noqa: E402
 from summarize_benches import reading_band, resolution  # noqa: E402
 
@@ -91,12 +91,9 @@ def verify(report, name, skip_deck=False):
 
 def decks_are_generated():
     """Each deck here is a committed bench deck with the macro include swapped: same stimulus, same tolerances."""
-    for level in LEVELS:
-        for stem, source in ((f"floor-{level}", "floor.tol.spice"), (f"{CHECK}{level}", "floor.halftol.spice")):
-            if (HERE / f"{stem}.spice").read_text() != deck("floor", source, level):
-                fail(f"{stem}.spice is not ../floor/{source} with the macro include swapped")
-    if (HERE / "transfer-extracted.spice").read_text() != deck("transfer", "transfer.spice", "extracted"):
-        fail("transfer-extracted.spice is not ../transfer/transfer.spice with the macro include swapped")
+    for d in DECKS:
+        if (HERE / f"{d.stem}.spice").read_text() != deck(d.bench, d.source, d.level):
+            fail(f"{d.stem}.spice is not ../{d.bench}/{d.source} with the macro include swapped")
 
 
 def units(name):
