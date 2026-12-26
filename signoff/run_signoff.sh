@@ -6,25 +6,50 @@
 #   signoff/run_signoff.sh          verify: check analog DRC and LVS freshness, re-attest both item-1
 #                                   inventories, re-check the item-2 stream attestation as recorded,
 #                                   and re-grade the manifest; exit 0 means no drift
+#   signoff/run_signoff.sh --mint --hygiene
+#                                   --mint, and also re-attest the two item-10 (repo hygiene)
+#                                   envelopes. Re-attesting them is the repository owner's action
+#                                   (pinned klt `docs/cli/signoff.md`, "Item 10"). Needs network
+#                                   for the cited CI run. A plain --mint verifies the existing
+#                                   item-10 envelopes before carrying them forward.
 #   signoff/run_signoff.sh --mint   regenerate: re-attest into signoff/evidence/, re-pin the
 #                                   manifest's content_hash pins, re-render signoff/tier-report.json.
 #                                   Item 2's regeneration hash is the generator's own output, built
-#                                   fresh in a scratch directory on this host. The three envelopes,
+#                                   fresh in a scratch directory on this host. The minted envelopes,
 #                                   re-pinned manifest and tier report are installed only after
 #                                   the stream comparison, attestations and grading succeed and the
 #                                   re-pin has skipped no entry.
 set -euo pipefail
 
+usage() {
+  echo "usage: $0 [verify|--mint [--hygiene]]" >&2
+  exit 2
+}
+
+MODE="${1-verify}"
+HYGIENE="${2-}"
+case $# in
+  0) ;;
+  1) [[ $MODE == verify || $MODE == --mint ]] || usage ;;
+  2) [[ $MODE == --mint && $HYGIENE == --hygiene ]] || usage ;;
+  *) usage ;;
+esac
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-MODE="${1:-verify}"
-case "$MODE" in
-  verify|--mint) ;;
-  *)
-    echo "usage: $0 [verify|--mint]" >&2
-    exit 2
-    ;;
-esac
+
+# The grader follows the manifest. Verify and both mint modes must use the same
+# partition-specific envelopes, including when mint will replace those envelopes.
+MANIFEST=signoff/block-manifest.json
+HYGIENE_PARTITIONS=(analog digital)
+for partition in "${HYGIENE_PARTITIONS[@]}"; do
+  row="10.$partition"
+  envelope="signoff/evidence/item10-$partition.json"
+  if ! jq -e --arg row "$row" --arg file "$envelope" '.evidence[$row].file == $file' "$MANIFEST" >/dev/null; then
+    echo "$MANIFEST: $row must cite $envelope" >&2
+    exit 1
+  fi
+done
 
 WRAP="$(mktemp -d)"
 trap 'rm -rf "$WRAP"' EXIT
@@ -61,7 +86,6 @@ GENERATOR=(uv run --no-project --with klayout==0.30.14 python -I layout/gen_curr
 ANALOG=(--inventory signoff/item1-analog.inventory.json)
 DIGITAL=(--inventory signoff/item1-digital.inventory.json)
 ITEM2=(--attest 2 --input "$STREAM")
-MANIFEST=signoff/block-manifest.json
 
 gate() {
   local name="$1"
@@ -74,6 +98,15 @@ gate() {
   fi
   printf '%s\n' "$out" | jq -c --arg n "$name" '{check: $n, status, fresh_status, drift: (.drift | length), skipped: (.skipped_checks // [] | length), doc_drift}'
   printf '%s\n' "$out" | jq -e '.status == "match" and (.fresh_status // "pass") == "pass"' >/dev/null
+}
+
+check_hygiene() {
+  local partition name status=0
+  for partition in "${HYGIENE_PARTITIONS[@]}"; do
+    name="item10-$partition"
+    gate "$name" --attest 10 --inventory "signoff/$name.inventory.json" --check "signoff/evidence/$name.json" || status=$?
+  done
+  return "$status"
 }
 
 # Item 3 (analog). `klt signoff` re-hashes the stream the cited DRC report names, but a changed
@@ -110,10 +143,16 @@ if [ "$MODE" = verify ]; then
   gate item1-analog --attest 1 "${ANALOG[@]}" --check signoff/evidence/item1-analog.json
   gate item1-digital --attest 1 "${DIGITAL[@]}" --check signoff/evidence/item1-digital.json
   gate item2-analog "${ITEM2[@]}" --check signoff/evidence/item2-analog.json
+  check_hygiene
   gate tier-report --manifest "$MANIFEST" --check signoff/tier-report.json
-  echo "signoff: analog DRC and LVS inputs match, both item-1 attestations, the item-2 stream attestation and the tier report reproduce"
+  echo "signoff: analog DRC and LVS inputs match, both item-1 and both item-10 attestations, the item-2 stream attestation and the tier report reproduce"
+  echo "signoff: item 10's CI-run check is local_only: its committed outcome was carried (skipped: 1), not re-run"
   echo "signoff: item 2's regeneration claim was re-checked as recorded ($(jq -r '.provenance.regeneration.regenerated_hash' signoff/evidence/item2-analog.json)); the generator itself last ran at --mint"
 else
+  if [ -z "$HYGIENE" ] && ! check_hygiene; then
+    echo "item 10: committed repo hygiene evidence no longer verifies; no signoff record was written. Restore the bound inputs or have the owner re-attest with --mint --hygiene." >&2
+    exit 1
+  fi
   REGEN="$WRAP/regen"
   "${GENERATOR[@]}" --out "$REGEN"
   REGENERATED="$(sha256_of "$REGEN/current_adc_macro.gds")"
@@ -130,6 +169,13 @@ else
   klt signoff --attest 1 "${ANALOG[@]}" -o "$WRAP/item1-analog.json"
   klt signoff --attest 1 "${DIGITAL[@]}" -o "$WRAP/item1-digital.json"
   klt signoff "${ITEM2[@]}" --generator "${GENERATOR[*]}" --regenerated-hash "$REGENERATED" -o "$WRAP/item2-analog.json"
+  if [ -n "$HYGIENE" ]; then
+    for partition in "${HYGIENE_PARTITIONS[@]}"; do
+      name="item10-$partition"
+      klt signoff --attest 10 --inventory "signoff/$name.inventory.json" -o "$WRAP/$name.json"
+      ENVELOPES+=("$name")
+    done
+  fi
   for name in "${ENVELOPES[@]}"; do
     if [ ! -s "$WRAP/$name.json" ]; then
       echo "$name: the attestation exited 0 but wrote no envelope; no signoff record was written" >&2

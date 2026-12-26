@@ -4,19 +4,24 @@ The repository-pinned klt grades the mixed-signal manifest. Item 1 attests desig
 both partitions. The analog macro also has a readable GDS reproduced at mint (item 2), a clean
 run of the curated DRC deck within its declared coverage (item 3), and a structural LVS match
 (item 4). The gate checks the stream and deck used for DRC and the inputs to the LVS comparison.
+Both partitions also carry a repository-hygiene attestation (item 10).
 
 Verdict of record ([`tier-report.json`](tier-report.json), rendered from
-[`block-manifest.json`](block-manifest.json)): **`tier: none`, `T1: 5/22 items met`**, 17 items
+[`block-manifest.json`](block-manifest.json)): **`tier: none`, `T1: 7/22 items met`**, 15 items
 `unmet` / `no_evidence`, T2–T4 `tier_not_supported`.
 
 ## Files
 
 | File | Role |
 |---|---|
-| `block-manifest.json` | Mixed-signal partition boundaries, `require_coverage_disclosure: true`, and evidence pins for `1.analog`, `1.digital`, `2.analog`, `3.analog` and `4.analog` |
+| `block-manifest.json` | Mixed-signal partition boundaries, `require_coverage_disclosure: true`, and evidence pins for `1.analog`, `1.digital`, `2.analog`, `3.analog`, `4.analog`, `10.analog` and `10.digital` |
 | `item1-analog.inventory.json` | T1 item 1 attestation inventory, analog partition |
 | `item1-digital.inventory.json` | T1 item 1 attestation inventory, digital partition (sources, synthesis request, synthesis record) |
 | `evidence/item1-analog.json`, `evidence/item1-digital.json` | `klt signoff --attest 1` envelopes, written by the pinned klt on a passing attestation |
+| `item10-analog.inventory.json`, `item10-digital.inventory.json` | T1 item 10 (repo hygiene) attestation inventories |
+| `evidence/item10-analog.json`, `evidence/item10-digital.json` | `klt signoff --attest 10` envelopes; re-attesting them is the repository owner's action |
+| `check_readme.py` | item 10's check that the root README still links the spec table, the reproduction guide and the license |
+| `check_ci_run.py` | item 10's check that the cited CI run on `main` succeeded; `local_only` |
 | `evidence/item2-analog.json` | `klt signoff --attest 2` envelope for the analog GDS, written by the pinned klt on a passing attestation |
 | `../layout/reports/current_adc_macro.drc.json` | the `klt drc` report `3.analog` cites; written by `layout/verify_current_adc.py`, unchanged here |
 | `evidence/item4-analog.lvs.dr0007.json` | Analog LVS comparison against the item 1 SPICE view, cited by the manifest; it supersedes `evidence/item4-analog.lvs.json`, kept as recorded (DR-0007) |
@@ -38,10 +43,10 @@ Verdict of record ([`tier-report.json`](tier-report.json), rendered from
 | 4 LVS clean | **met** | unmet `no_evidence` | Analog comparison and limits below. Digital has no routed-controller LVS comparison. |
 | 5 Full corner verification vs a ratified spec | unmet `no_evidence` | unmet `no_evidence` | analog: the `sim/` bench records. Digital: `tb/` cocotb record; no gate-level STA (`sta` is null in `flow/reports/synth.json`) |
 | 6 Statistical claims carry Monte Carlo evidence | unmet `no_evidence` | unmet `no_evidence` | none: no record runs Monte Carlo (DR-0006 §5) |
-| 7 Post-layout verification | unmet `no_evidence` | unmet `no_evidence` | none: no extraction, nothing re-simulated on an extracted netlist (DR-0006 §4) |
+| 7 Post-layout verification | unmet `no_evidence` | unmet `no_evidence` | uncited: the analog [extracted simulation comparison](../sim/pex/README.md) covers one typical corner per bench |
 | 8 Characterization report | unmet `no_evidence` | unmet `no_evidence` | none |
 | 9 Testbenches shipped | unmet `no_evidence` | unmet `no_evidence` | `sim/` and `tb/` benches exist; no item 9 inventory or attestation |
-| 10 Repo hygiene | unmet `no_evidence` | unmet `no_evidence` | none: no item 10 inventory. CI runs the gate since `.github/workflows/ci.yml`; the attestation waits for a run on `main` and is the owner's action (Unresolved checks, 3) |
+| 10 Repo hygiene | **met** | **met** | cited: the two item-10 attestations ([What item 10 attests](#what-item-10-attests)) |
 | 11 Power delivery (structural) | unmet `no_evidence` | unmet `no_evidence` | digital: gate 1 of `flow/README.md` (`power.pdn: true` in `flow/reports/par.json`); gates 2 and 3 not run. Analog: no `klt erc` read |
 | T2, T3, T4 | unmet `tier_not_supported` | unmet `tier_not_supported` | outside what this toolkit can check |
 
@@ -157,6 +162,47 @@ that statement.
 The digital partition has no item-2 attestation: no routed GDS is committed (`flow/build/` is
 scratch), so `2.digital` stays `unmet` / `no_evidence`. Item 2 says nothing about whether the
 layout is DRC-clean, LVS-matched or extracted (items 3, 4 and 7).
+
+## What item 10 attests
+
+The checklist asks for "a README stating what the block is, its spec table, and how to reproduce
+every result; a license; CI that at minimum keeps the harness and evidence formats valid". Each
+partition has its own inventory and envelope, and its manifest entry pins the inventory's hash.
+
+| Listed file | Partition | Bound how |
+|---|---|---|
+| `README.md` | both | presence only: its status section changes as the design advances. `check_readme.py` requires visible Markdown links to the spec table, the guide and the license |
+| [`REPRODUCE.md`](../REPRODUCE.md) | both | content: how to reproduce each recorded result, and which need the PDK or the batch fleet |
+| `LICENSE` | both | content |
+| `spec/target-spec.md` | both | presence only: it changes through the ratification process, which has its own reviews |
+| `.github/workflows/ci.yml` | both | canonical YAML parse: a changed step, trigger or permission is drift, a comment is not |
+| `ci/run_fv_request.sh` | digital | content: the script CI's cocotb job calls |
+| `signoff/check_ci_run.py`, `signoff/check_readme.py` | both | content: the two checks |
+
+Each envelope records two checks. `ci-run-on-main` requires run
+[`51896261790`](https://github.com/2AMLogic/gf180-current-adc/actions/runs/51896261790) to be a
+successful `push` run of `ci.yml` on `main` at `25b90c38e3b5b5e179e4e483ea8d7d3a56ca7dd0`. The signoff gate,
+unit tests and cocotb benches all passed on the workflow and runner versions listed in the
+inventories. The check reads the GitHub API and is marked `local_only`. It ran at the
+attestation. The gate carries the committed outcome and prints `skipped: 1`.
+`readme-links` runs at every gate with the Markdown parser pinned in
+`check_readme.py`. The parser is fetched on first use.
+
+What it does **not** attest:
+
+- Whether the reproduction instructions work. The envelope binds the guide's
+  bytes, and the README itself is bound by presence.
+- That CI passes on the current tree. The cited run is one commit; later runs are visible on the
+  pull request and on `main`, and nothing here reads them.
+- That CI covers the whole block. CI runs no analog simulation, synthesis, place-and-route or
+  mutation pass.
+
+**Re-attesting is the repository owner's action** (pinned klt `docs/cli/signoff.md`, "Item 10").
+A plain `run_signoff.sh --mint` checks both committed item-10 envelopes before
+regenerating records and refuses if either check fails. The owner's
+`run_signoff.sh --mint --hygiene` re-attests them with the live CI-run check.
+The pull request that does it names the hygiene files, and the owner approves
+and merges it.
 
 ## What analog item 3 credits
 
@@ -345,8 +391,8 @@ foundry-runset LVS comparison.
 ## Detection test
 
 `python3 signoff/test_signoff_gate.py` clones the committed `HEAD` into a scratch directory,
-confirms the gate passes there, then applies eleven mutations one at a time. Eight exercise
-item 1 or item 2 attestations, two edit the DRC coverage declaration, and one changes the deck
+confirms the gate passes there, then applies thirteen mutations one at a time. Ten exercise
+item 1, item 2 or item 10 attestations, two edit the DRC coverage declaration, and one changes the deck
 hash recorded in the DRC report.
 
 The clean gate run must show the analog item-1 check running rather than carried: the gate
@@ -367,13 +413,15 @@ the committed view. Result on this record: `4/4 freshness script expectations me
 | alter `flow/reports/synth.json` | exit 3, `drifted` | `1.digital` `unmet` / `stale_evidence` | `met` | exit 0 (hash pin is the detector) |
 | alter `layout/build/current_adc_macro.gds` (append bytes) | exit 3, `drifted` | `2.analog` `unmet` / `stale_evidence` | `met` | exit 0 (the stream still loads; the hash pin is the detector) |
 | remove `layout/build/current_adc_macro.gds` | exit 1, refused: `stream not found` | `2.analog` `unmet` / `unverifiable_provenance` | `met` | exit 1, refused: `stream not found` |
+| append a newline to `signoff/item10-analog.inventory.json` | exit 3, `drifted` | `10.analog` `unmet` / `stale_evidence` | `met` | not run |
+| append a newline to `signoff/item10-digital.inventory.json` | exit 3, `drifted` | `10.digital` `unmet` / `stale_evidence` | `met` | not run |
 
-"Every other cited row" includes both item-1 rows, `2.analog`, `3.analog` and `4.analog`, excluding the mutated row:
-a mutation on one row leaves the others `met`, which is the rows being tracked separately.
+Each inventory mutation affects just its own row. These tests use the committed
+item-10 envelopes and run offline once the tool cache is populated.
 `2.digital` reads `unmet` / `no_evidence` under every mutation. For every mutation
 `signoff/run_signoff.sh` itself exits non-zero.
 
-`4.analog` is among the rows that stay `met` under all eight, including the three mutations that
+`4.analog` is among the rows that stay `met` under all ten, including the three mutations that
 move an input the analog LVS report binds. The grader keeps crediting the row there; the ordinary
 gate runs `klt lvs --check` for each one, and the test checks its exit status and finding.
 
@@ -387,8 +435,8 @@ So a moved stream withdraws layout credit (`2.analog`) through the grader and is
 only by the gate: `4.analog` pins the same stream hash, but the grader does not withdraw an LVS
 citation when that input moves.
 
-The two attestation columns are asserted per mutation, not as alternatives: each case passes only
-on the result its row names. A refusal is accepted for the removed-stream case alone, and only
+The test asserts the result in each applicable attestation column. A refusal is
+accepted for the removed-stream case alone, and only
 with the message `stream not found: layout/build/current_adc_macro.gds`, the stream that case
 removed. Control: with the two direct item-2 calls pointed at a nonexistent `wrong-input.gds`,
 both stream cases are refused for the wrong reason and the two checks fail.
@@ -408,7 +456,29 @@ The test also checks the DRC diagnostics for both GDS mutations in the table abo
 The gate prints that finding alongside the LVS diagnostic. When a byte is appended, the manifest
 grader still credits `3.analog` and sets `input_verified: false`.
 
-On a clean checkout, the test requires all five cited rows to grade `met`, with a coverage
+Verify and both mint modes require each item 10 manifest row to cite its own
+envelope, `signoff/evidence/item10-analog.json` or `signoff/evidence/item10-digital.json`.
+The gate rejects a mismatched citation before running klt. An unsupported argument
+such as `--mint --hygiene --dry-run` exits with usage status 2 before tool setup.
+
+The pins identify the inventories, and the grader also checks the hashes of
+content-bound files in each envelope. A changed guide makes both rows stale.
+A changed cocotb runner makes the digital row stale. The gate's
+`--attest 10 --check` also reruns the presence and README-link checks. The
+hygiene cases exercise these gate results.
+
+| Edit | Gate |
+|---|---|
+| alter `REPRODUCE.md` or `LICENSE` | fails at `item10-analog` |
+| change the value of a step's command in `.github/workflows/ci.yml` | both item-10 checks fail |
+| alter `ci/run_fv_request.sh` | fails at `item10-digital` |
+| drop the fixture README's guide link, hide it in a comment or inline code, or leave it without a label | both item-10 checks fail |
+| give the fixture README a visible `./REPRODUCE.md` link | passes |
+| edit a count in either item-10 envelope | fails at that partition's item-10 check |
+| add a second visible guide link and status text to the repository README | passes |
+| quote a CI step's command or add a comment to `.github/workflows/ci.yml` | passes |
+
+On a clean checkout, the test requires all seven cited rows to grade `met`, with a coverage
 declaration on `3.analog` and `3.digital` graded `unmet` / `no_evidence`. The three
 DRC-specific mutations exercise those checks independently of the stream attestation.
 
@@ -425,11 +495,12 @@ the files under `signoff/` immediately before and after each refused mint.
 
 | Refused mint | Edit in the clone | The mint must | `signoff/` |
 |---|---|---|---|
-| stream not reproduced | the VSS pin label in `layout/gen_current_adc.py` moved 5 nm | exit 1 at the build comparison, naming the fresh and the committed hash | all 13 files unchanged |
-| attestation fails | a comment appended to `layout/gen_current_adc.py`; `rtl/current_adc_ctrl.sv` altered | pass the build comparison, then exit 3 at the digital attestation | all 13 files unchanged |
-| re-pin skips an entry | a comment appended to `layout/gen_current_adc.py`, which is then removed from the git index (`git rm --cached`) | pass the build comparison and the attestations, then exit 1 at the re-pin, naming `1.analog` and `input_not_verified`, without the `records regenerated` line | all 13 files unchanged |
-| re-pin result unreadable | a comment appended to the generator; a stand-in `uvx` answers the re-pin with prose, invalid array types, or invalid counts and exits 0 | pass the build comparison, then exit 1 at the re-pin, naming the unreadable result and omitting the `records regenerated` line | all 13 files unchanged |
-| grading refuses the manifest | a comment appended to the generator and the manifest kind changed to `mixed_signal` | re-pin the new analog item 1 digest, then exit 1 with the grader's invalid-kind error | all 13 files unchanged, including the manifest as edited |
+| carried item 10 evidence drifts | a comment appended to the generator, plus an edit to `REPRODUCE.md` or `ci/run_fv_request.sh` | exit 1 before the build comparison, reporting drift for both partitions or just digital, respectively | every file unchanged |
+| stream not reproduced | the VSS pin label in `layout/gen_current_adc.py` moved 5 nm | exit 1 at the build comparison, naming the fresh and the committed hash | all 20 files unchanged |
+| attestation fails | a comment appended to `layout/gen_current_adc.py`; `rtl/current_adc_ctrl.sv` altered | pass the build comparison, then exit 3 at the digital attestation | all 20 files unchanged |
+| re-pin skips an entry | a comment appended to `layout/gen_current_adc.py`, which is then removed from the git index (`git rm --cached`) | pass the build comparison and the attestations, then exit 1 at the re-pin, naming `1.analog` and `input_not_verified`, without the `records regenerated` line | all 20 files unchanged |
+| re-pin result unreadable | a comment appended to the generator; a stand-in `uvx` answers the re-pin with prose, invalid array types, or invalid counts and exits 0 | pass the build comparison, then exit 1 at the re-pin, naming the unreadable result and omitting the `records regenerated` line | all 20 files unchanged |
+| grading refuses the manifest | a comment appended to the generator and the manifest kind changed to `mixed_signal` | re-pin the new analog item 1 digest, then exit 1 with the grader's invalid-kind error | all 20 files unchanged, including the manifest as edited |
 
 The generator edit in each case changes the analog item 1 digest while its SPICE view still
 reproduces. The tests with the unmodified tool check that digest before minting so an early
@@ -459,10 +530,13 @@ From a clean checkout, with `uv` on `PATH` (the pinned klt is fetched into `uv`'
 first run builds it):
 
 ```bash
-signoff/run_signoff.sh            # verify DRC and LVS inputs, the three attestations and the tier report
+signoff/run_signoff.sh            # verify DRC and LVS inputs, the five attestations and the tier report
 python3 signoff/test_signoff_gate.py   # the detection test above
 signoff/run_signoff.sh --mint     # regenerate the records after a design-input change
+signoff/run_signoff.sh --mint --hygiene   # owner: also re-attest item 10 (needs network)
 ```
+
+How to reproduce the block's other recorded results is in [`REPRODUCE.md`](../REPRODUCE.md).
 
 `run_signoff.sh` reads `klt_install` from `layout/toolchain.json`, puts that build on `PATH`
 for its own run, and refuses to continue unless `layout/toolchain_pin.py`'s capability check
@@ -475,6 +549,8 @@ klt lvs --check "$(jq -r '.evidence["4.analog"].file' signoff/block-manifest.jso
 klt signoff --attest 1 --inventory signoff/item1-analog.inventory.json  --check signoff/evidence/item1-analog.json
 klt signoff --attest 1 --inventory signoff/item1-digital.inventory.json --check signoff/evidence/item1-digital.json
 klt signoff --attest 2 --input layout/build/current_adc_macro.gds --check signoff/evidence/item2-analog.json
+klt signoff --attest 10 --inventory signoff/item10-analog.inventory.json  --check signoff/evidence/item10-analog.json
+klt signoff --attest 10 --inventory signoff/item10-digital.inventory.json --check signoff/evidence/item10-digital.json
 klt signoff --manifest signoff/block-manifest.json --check signoff/tier-report.json
 ```
 
@@ -522,14 +598,16 @@ with `uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_a
 <scratch>` and compares its hash with the committed stream's. A mismatch exits before
 attestation and prints both hashes. The two item-1 attestations and the item-2 attestation
 write their envelopes to scratch. Item 2 records `--generator` and the fresh build's hash as
-`--regenerated-hash`.
+`--regenerated-hash`. The owner's `--hygiene` option also mints both item-10 envelopes
+in scratch. Without that option, the mint checks both existing item-10 envelopes
+before building the stream and reuses them only if both checks pass.
 
 The mint re-pins a scratch copy of the manifest against those envelopes and renders the tier
 report there. The mint requires JSON arrays for `changed` and `skipped` and integer counts
 that match their lengths. A skipped entry or an unreadable or malformed result stops the mint
 with exit 1 before the grader runs. The grader reads the design inputs from the working
 checkout. Once it produces a report (exit 0 or the below-T1 verdict, exit 3), the mint installs
-the three envelopes, manifest and report under `signoff/`. A refusal at attestation, re-pinning
+the minted envelopes, manifest and report under `signoff/`. A refusal at attestation, re-pinning
 or grading leaves the pre-mint files in place, including any edits the operator made before
 invoking the mint. Re-minting an unchanged checkout reproduces the committed bytes. After a
 design-input change, the repository owner stages any input set member the git index does not
@@ -551,7 +629,7 @@ a different grading ruleset is a different yardstick, and `--require-grading-rul
 Each is a gap in this baseline, named with what would close it. None is a failure of a check
 that ran; no check that ran failed.
 
-1. **Items 5–11 and digital items 2–4 are uncited.** The analog benches and digital cocotb
+1. **Items 5–9 and 11, and digital items 2–4, are uncited.** The analog benches and digital cocotb
    record exist. Any citation needs to disclose the scope of the evidence, including schematic
    simulation at nominal devices with ngspice's default tolerances and no Monte Carlo
    (DR-0006 §2.1, §2.3, §5). The digital partition has no committed routed GDS or controller
@@ -560,25 +638,26 @@ that ran; no check that ran failed.
    by hash and by its input hash against the RTL, not re-derived. Closing this takes a re-run
    under the pinned klt with the PDK present, and a decision on which klt build the record is
    minted under.
-3. **CI runs the gate, but no run on `main` exists yet and item 10 is unattested.**
+3. **Item 10's CI-run evidence is one run, carried by the gate.** `ci-run-on-main` is
+   `local_only` and cites the run at `25b90c3`; the gate neither re-reads it nor reads later
+   runs ([What item 10 attests](#what-item-10-attests)).
    [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `run_signoff.sh`, this
-   detection test, `sim/test_summarize_benches.py` and both cocotb requests
+   detection test, the simulation and extraction unit tests, the functional
+   verification provenance test and both cocotb requests
    (`tb/current_adc_ctrl.fv_request.json` and `sim/mixed-check/mixed_check.fv_request.json`,
    through `ci/run_fv_request.sh`) on every pull request and push to `main`, each klt call
    at the `layout/toolchain.json` commit. The mixed check's control request runs there too
    and must fail, which is how the job shows that a failing cocotb test fails it. Not run in
    CI: the mutation pass behind `tb/reports/*/mutation_response.json` (`klt
    functional-verification --mutations`), which the record runner performs by hand, and the
-   analog `klt sim` benches, which need the PDK and the batch fleet. Item 10 (repo hygiene)
-   still has no inventory: the attestation cites a run on `main`, which exists only after the
-   workflow merges, and re-attesting is the owner's action (the pinned klt's `signoff` docs,
-   "Item 10"). Both partitions' inventories follow in a second PR.
+   analog `klt sim` benches, which need the PDK and the batch fleet.
 4. **Item 9 pins.** No testbench inventory exists. The analog benches' `klt sim --check` verdict
    is `indeterminate` because the PDK include is resolved on the executing host (DR-0006 §5);
    an item 9 attestation would carry that.
-5. **Items 6, 7 and 8 have no artifact at all** (no Monte Carlo, no extraction, no
-   characterization report), and **item 11** has one of the three reads `flow/README.md` gates a
-   digital power claim on.
+5. **Items 6 and 8 have no completed Monte Carlo or characterization record.** For
+   **item 7**, [the extracted simulation comparison](../sim/pex/README.md) covers
+   one typical corner per bench. **Item 11** has one of the three reads
+   `flow/README.md` gates a digital power claim on.
 6. **Item 2's regeneration is re-run at mint only.** The verify gate re-checks the claim as
    recorded and does not build the stream, and the item-2 envelope binds the GDS alone, not the
    generator or its sources. Closing that takes either a `checks` entry in an item-2 inventory
@@ -611,6 +690,7 @@ design inputs of each partition are committed and consistent with their derived 
 the hashes above. Item 2 attests that the generator reproduced the readable analog GDS at mint.
 Item 3 records zero violations among the 80 rules the curated DRC deck evaluated on that GDS.
 Item 4 records the structural LVS comparison within the limits listed above.
+Item 10 attests repository hygiene: the listed files and the two checks above.
 
 **Draft-spec measurements, not validated claims:** every simulated figure in the tree stays as
 [`DR-0006`](../spec/decision-records/DR-0006-recorded-evidence-and-status.md) records it against
@@ -624,5 +704,5 @@ Nothing here moves a row's status or reads a below-floor value as a number.
 **Held decisions:** the open output-port row (#15, #20) is not a pass criterion of this baseline
 and nothing under `signoff/` depends on its outcome.
 
-**Tier:** `tier: none`. A T1 claim needs all 22 items to be `met`. Five qualify. Tier awards are separate from
+**Tier:** `tier: none`. A T1 claim needs all 22 items to be `met`. Seven qualify. Tier awards are separate from
 this record (`product/everyblock/grants.md`, per `docs/design-evidence-tiers.md`).

@@ -26,6 +26,9 @@ committed `values.tol.json` byte for byte. A bench in `PENDING` that has any of 
 one, fails. As the negative control for the solver-band marking, a reading put under its band must come out
 `unresolved` (and one put over it `resolved`).
 
+The historical grid comparison must accept matching reports, including failed controls. It must
+report an early difference and missing or malformed reports even when the final control matches.
+
 Exit 0 only when the clean runs reproduce the committed files and every case meets its expectations.
 """
 
@@ -174,6 +177,46 @@ def verdict(expectations: list[tuple[str, bool]]) -> bool:
     return all(passed for _, passed in expectations)
 
 
+def check_grid_comparison(scratch: Path) -> bool:
+    recorded, rerun = scratch / "recorded", scratch / "rerun"
+    for bench in BENCHES:
+        for suffix, name, status in (("", "report.json", "pass"), (".control", "control.report.json", "fail")):
+            before = recorded / bench / name
+            after = rerun / f"{bench}{suffix}" / "report.json"
+            before.parent.mkdir(parents=True, exist_ok=True)
+            after.parent.mkdir(parents=True)
+            corners = [
+                {"corner_id": corner_id, "status": status, "measurements": [{"name": "v_a", "value": 1.0}]}
+                for corner_id in ("tt", "ss")
+            ]
+            report = {"status": status, "measurements": [], "corners": corners}
+            before.write_text(json.dumps(report))
+            after.write_text(json.dumps({**report, "corners": corners[::-1], "runtime_s": 2.0}))
+
+    command = [sys.executable, str(ROOT / "sim" / "compare_grid_reports.py"), str(recorded), str(rerun)]
+    match = subprocess.run(command, capture_output=True, text=True, check=False)
+    changed = rerun / "floor" / "report.json"
+    report = json.loads(changed.read_text())
+    report["corners"][0]["measurements"][0]["value"] = 0.0
+    changed.write_text(json.dumps(report))
+    difference = subprocess.run(command, capture_output=True, text=True, check=False)
+
+    missing = rerun / "transfer.control" / "report.json"
+    missing.unlink()
+    malformed = rerun / "input-node" / "report.json"
+    malformed.write_text("{")
+    unreadable = subprocess.run(command, capture_output=True, text=True, check=False)
+    print("\nhistorical grid and control comparison")
+    return verdict([
+        ("matching results include failed controls", match.returncode == 0 and "8/8" in match.stdout),
+        ("an early measurement difference fails the comparison",
+         difference.returncode == 1 and str(changed) in difference.stdout and "7/8" in difference.stdout),
+        ("missing and malformed reports both fail the comparison",
+         unreadable.returncode == 1 and str(missing) in unreadable.stderr
+         and str(malformed) in unreadable.stderr and "5/8" in unreadable.stdout),
+    ])
+
+
 def main() -> int:
     committed = {bench: (ROOT / "sim" / bench / "values.json").read_bytes() for bench in BENCHES}
     with tempfile.TemporaryDirectory() as name:
@@ -213,9 +256,10 @@ def main() -> int:
             )
 
         banded = check_tightened(scratch)
+        grids_match = check_grid_comparison(scratch)
 
     print(f"\n{contained}/{len(MUTATIONS)} failed reductions left values.json unchanged; solver-band checks {'passed' if banded else 'FAILED'}")
-    return 0 if contained == len(MUTATIONS) and banded else 1
+    return 0 if contained == len(MUTATIONS) and banded and grids_match else 1
 
 
 if __name__ == "__main__":

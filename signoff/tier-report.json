@@ -9,9 +9,9 @@
   "tier": null,
   "t1_item_count": 22,
   "build_t1_item_count": 22,
-  "t1_met_count": 5,
+  "t1_met_count": 7,
   "unmet_reason_counts": {
-    "no_evidence": 17
+    "no_evidence": 15
   },
   "source_doc": "docs/design-evidence-tiers.md",
   "source_doc_content_hash": "sha256:6df22f04827861ce3f33e4a8753e1bcee7c78c79fdd806e2d04802efab2f05ca",
@@ -541,10 +541,36 @@
       "partition_boundary": "current_adc_macro (design/current_adc_macro.spice, layout/build/current_adc_macro.gds): integrating amplifier current_adc_amp, bias current_adc_bias, the MIM integration bank with its reset, range and park switches, the trip divider and the vendored comparator_dut; pins i_in, vbias, rst_sw, range_r2, comp_clk, comp_out, comp_outb, VDD, VSS",
       "text": "a README stating what the block is, its spec table, and how to reproduce every result; a license; CI that at minimum keeps the harness and evidence formats valid.",
       "notes": [],
-      "status": "unmet",
-      "reason": "no_evidence",
+      "status": "met",
+      "reason": null,
       "graded_by_build": true,
-      "citation": null
+      "citation": {
+        "file": "signoff/evidence/item10-analog.json",
+        "command": null,
+        "kind": "generic",
+        "check_status": "pass",
+        "content_hash": "sha256:95586cc4f1cb734eaf0e321ccb30cfb540a0e565dce0cffed9189ea2a56c2832",
+        "input_verified": true,
+        "exit_status": 0,
+        "artifact_binding": {
+          "t1_item": 10,
+          "path": {
+            "path": "signoff/item10-analog.inventory.json",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:95586cc4f1cb734eaf0e321ccb30cfb540a0e565dce0cffed9189ea2a56c2832",
+          "input_verified": true,
+          "summary": "T1 item 10 (Repo hygiene): 9/9 attestation checks passed (klt signoff --attest)",
+          "source": "signoff/item10-analog.inventory.json",
+          "attestation": {
+            "producer": "klt signoff --attest",
+            "inventory_schema_version": 1,
+            "check_count": 9,
+            "passed_count": 9,
+            "description": "Analog partition (current_adc_macro): repository hygiene. README (presence only), reproduction guide, license, spec table (presence only), CI workflow and the two hygiene checks. CI runs the signoff gate over this partition; it runs no analog simulation."
+          }
+        }
+      }
     },
     {
       "tier": "T1",
@@ -554,10 +580,36 @@
       "partition_boundary": "current_adc_ctrl (rtl/current_adc_ctrl.sv): conversion state machine and 15-bit saturating counter; drives the macro's rst_sw, range_r2 and comp_clk and samples its comp_out and comp_outb",
       "text": "a README stating what the block is, its spec table, and how to reproduce every result; a license; CI that at minimum keeps the harness and evidence formats valid.",
       "notes": [],
-      "status": "unmet",
-      "reason": "no_evidence",
+      "status": "met",
+      "reason": null,
       "graded_by_build": true,
-      "citation": null
+      "citation": {
+        "file": "signoff/evidence/item10-digital.json",
+        "command": null,
+        "kind": "generic",
+        "check_status": "pass",
+        "content_hash": "sha256:2d8c01bbeaee17c7a86110f469a855828b3c15ee593add21d275b434cb34d5ef",
+        "input_verified": true,
+        "exit_status": 0,
+        "artifact_binding": {
+          "t1_item": 10,
+          "path": {
+            "path": "signoff/item10-digital.inventory.json",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:2d8c01bbeaee17c7a86110f469a855828b3c15ee593add21d275b434cb34d5ef",
+          "input_verified": true,
+          "summary": "T1 item 10 (Repo hygiene): 10/10 attestation checks passed (klt signoff --attest)",
+          "source": "signoff/item10-digital.inventory.json",
+          "attestation": {
+            "producer": "klt signoff --attest",
+            "inventory_schema_version": 1,
+            "check_count": 10,
+            "passed_count": 10,
+            "description": "Digital partition (current_adc_ctrl): repository hygiene. README (presence only), reproduction guide, license, spec table (presence only), CI workflow, the cocotb request runner it calls and the two hygiene checks. CI runs no synthesis, place-and-route or mutation pass."
+          }
+        }
+      }
     },
     {
       "tier": "T1",

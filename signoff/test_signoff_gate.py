@@ -25,8 +25,14 @@ the clone and runs four checks through the pinned klt:
   `klt lvs --check`, by exit and finding, even though the manifest grader still credits analog
   item 4.
 
-Each case names the one result it expects from the two attestation calls (`check_exit`,
-`fresh_exit`), and only that result passes: a refusal counts for the case that removed the
+The two item-10 (repo hygiene) inventory mutations exercise the check, grader and gate against
+the committed envelopes. A second set edits the inventoried files or envelopes. The gate must
+detect drift and enforce the README links. It lists the `local_only` CI-run check as skipped.
+With the tools cached, these cases run offline. Fresh item-10 attestations run the live CI check
+and are reserved for the owner mint.
+
+Each case names its expected `check_exit` and, where it runs a fresh attestation, `fresh_exit`.
+A refusal counts for the case that removed the
 stream, and only when it names that stream. A case whose call is refused for any other reason
 (a wrong `--input`, say) fails.
 
@@ -41,8 +47,10 @@ For each stream mutation the gate must also report DRC input-hash drift. The two
 mutations must identify the exact missing or extra declaration on analog item 3. A changed
 DRC deck hash alone must refuse both verify and mint, even with matching LVS inputs.
 
-Last, four mints that must be refused, each run as `signoff/run_signoff.sh --mint` in the clone:
+The following mints must be refused when run as `signoff/run_signoff.sh --mint` in the clone:
 
+- the generator gains a comment and a bound hygiene file is edited. Either partition's drift
+  must stop a plain mint before it builds the stream or writes any records;
 - the generator is edited so that it no longer reproduces the committed stream, which is left in
   place: the mint must exit 1 at the build comparison, naming both hashes;
 - the generator gains a comment (its hash moves, what it builds does not) and the RTL is altered
@@ -55,7 +63,7 @@ Last, four mints that must be refused, each run as `signoff/run_signoff.sh --min
 - the generator gains the same comment and the manifest kind is misspelled. All three attestations
   must pass and item 1 must be re-pinned before grading rejects that kind.
 
-All four cases keep item 1's analog attestation passing under a moved set digest (checked before the
+All cases keep item 1's analog attestation passing under a moved set digest (checked before the
 mint runs), so a mint that wrote that envelope ahead of the refusal would leave it disagreeing
 with the manifest's pin. Every file under `signoff/` must keep its original bytes, with none
 added or removed.
@@ -94,7 +102,7 @@ REPORT = "signoff/tier-report.json"
 DRC_ENTRY = "3.analog"
 STREAM = "layout/build/current_adc_macro.gds"
 LVS_REFERENCE = "layout/build/current_adc_macro.spice"
-CITED = {(1, "analog"), (1, "digital"), (2, "analog"), (3, "analog"), (4, "analog")}
+CITED = {(1, "analog"), (1, "digital"), (2, "analog"), (3, "analog"), (4, "analog"), (10, "analog"), (10, "digital")}
 MISSING = "stream not found"
 GENERATOR = "layout/gen_current_adc.py"
 VSS_LABEL = 'p.label("VSS", 4_200, 98_000, L_M4_LBL)'
@@ -117,6 +125,12 @@ SKIPPED_ENTRY = "skipped item 1.analog (signoff/evidence/item1-analog.json): inp
 UNREADABLE_RESULT = "not a repin report"
 UNREADABLE_REPIN = "re-pin: its result could not be read as a repin report"
 ANALOG_ENVELOPE = "signoff/evidence/item1-analog.json"
+GENERATOR_COMMENT = (GENERATOR, None, "# altered by test_signoff_gate\n")
+README = "README.md"
+GUIDE_LINK = "[Reproduction guide](REPRODUCE.md)"
+README_FIXTURE = "# Current-input ADC\n\n[Spec table](spec/target-spec.md) and [license](LICENSE).\n\n"
+CI_WORKFLOW = ".github/workflows/ci.yml"
+ITEM10_CHECKS = ("item10-analog", "item10-digital")
 
 
 class Case(NamedTuple):
@@ -126,7 +140,7 @@ class Case(NamedTuple):
     path: str
     replacement: str | bytes | None
     check_exit: int
-    fresh_exit: int
+    fresh_exit: int | None
     lvs_check: tuple[int, str] | None = None  # where the mutation moves an LVS input: the gate's exit and its `klt lvs --check` finding
 
 
@@ -134,23 +148,38 @@ class MintCase(NamedTuple):
     label: str
     edits: tuple[tuple[str, str | None, str], ...]  # (path, the text to replace or None to append, the new text)
     mint_exit: int
-    stops_at: str  # "build", "attest", "repin", or "grade"
+    stops_at: str  # "hygiene", "build", "attest", "repin", or "grade"
     untracked: tuple[str, ...] = ()  # paths removed from the git index once the edits are in place
+    hygiene_drift: tuple[str, ...] = ()
 
 
 MINT_CASES = [
+    MintCase(
+        "shared item 10 evidence has drifted",
+        (GENERATOR_COMMENT, ("REPRODUCE.md", None, "altered by test_signoff_gate\n")),
+        1,
+        "hygiene",
+        hygiene_drift=("item10-analog", "item10-digital"),
+    ),
+    MintCase(
+        "digital item 10 evidence has drifted",
+        (GENERATOR_COMMENT, ("ci/run_fv_request.sh", None, "# altered by test_signoff_gate\n")),
+        1,
+        "hygiene",
+        hygiene_drift=("item10-digital",),
+    ),
     # Moves the VSS pin label 5 nm: the stream the generator builds changes, the SPICE view item 1 checks does not.
     MintCase("stream not reproduced", ((GENERATOR, VSS_LABEL, VSS_LABEL.replace("4_200", "4_205")),), 1, "build"),
     # The comment moves the generator's hash and nothing it builds; the RTL edit fails the digital freshness check.
     MintCase(
         "attestation fails",
-        ((GENERATOR, None, "# altered by test_signoff_gate\n"), ("rtl/current_adc_ctrl.sv", None, "// altered by test_signoff_gate\n")),
+        (GENERATOR_COMMENT, ("rtl/current_adc_ctrl.sv", None, "// altered by test_signoff_gate\n")),
         3,
         "attest",
     ),
     MintCase(
         "re-pin skips an entry",
-        ((GENERATOR, None, "# altered by test_signoff_gate\n"),),
+        (GENERATOR_COMMENT,),
         1,
         "repin",
         untracked=(GENERATOR,),
@@ -158,7 +187,7 @@ MINT_CASES = [
     MintCase(
         "grading refuses the manifest",
         (
-            (GENERATOR, None, "# altered by test_signoff_gate\n"),
+            GENERATOR_COMMENT,
             (MANIFEST, '"kind": "mixed-signal"', '"kind": "mixed_signal"'),
         ),
         1,
@@ -175,7 +204,47 @@ CASES = [
     Case("alter derived", 1, "digital", "flow/reports/synth.json", '"instance_count": 220', 3, 0),
     Case("alter stream", 2, "analog", STREAM, b"\0", 3, 0, (3, "[DRIFTED] environment.layout_sha256")),
     Case("remove stream", 2, "analog", STREAM, None, 1, 1, (4, "[UNVERIFIABLE] environment.layout_sha256")),
+    Case("alter inventory", 10, "analog", "signoff/item10-analog.inventory.json", "\n", 3, None),
+    Case("alter inventory", 10, "digital", "signoff/item10-digital.inventory.json", "\n", 3, None),
 ]
+
+# Edits to what the item-10 envelopes bind, and edits they must tolerate.
+# (label, path, the text to replace or None to append, the new text, checks that must drift)
+HYGIENE_CASES = [
+    ("alter the reproduction guide", "REPRODUCE.md", None, "altered by test_signoff_gate\n", ITEM10_CHECKS),
+    ("alter the license", "LICENSE", None, "altered by test_signoff_gate\n", ITEM10_CHECKS),
+    ("alter the cocotb runner", "ci/run_fv_request.sh", None, "# altered by test_signoff_gate\n", ("item10-digital",)),
+    ("alter the analog item-10 envelope", "signoff/evidence/item10-analog.json", '"passed_count": 9', '"passed_count": 8', ("item10-analog",)),
+    ("alter the digital item-10 envelope", "signoff/evidence/item10-digital.json", '"passed_count": 10', '"passed_count": 9', ("item10-digital",)),
+    ("comment on the CI workflow", CI_WORKFLOW, None, "# altered by test_signoff_gate\n", ()),
+]
+
+# Each case replaces the README with a fixture whose guide link is under test.
+README_LINK_CASES = [
+    ("drop the README link to the guide", "", ITEM10_CHECKS),
+    ("hide the README link in a comment", f"<!-- {GUIDE_LINK} -->", ITEM10_CHECKS),
+    ("show the README link as inline code", f"`{GUIDE_LINK}`", ITEM10_CHECKS),
+    ("leave the README link without a label", "[](REPRODUCE.md)", ITEM10_CHECKS),
+    ("use a dot-relative README link", "[Reproduction guide](./REPRODUCE.md)", ()),
+]
+
+# Use a YAML 1.2 round trip so quoting and block style cannot change which run value we edit.
+# Only this mutation needs the YAML parser. The detection suite still runs with python3.
+WORKFLOW_EDIT = """\
+import sys
+from pathlib import Path
+
+from ruamel.yaml import YAML
+from ruamel.yaml.scalarstring import DoubleQuotedScalarString
+
+path = Path(sys.argv[1])
+yaml = YAML()
+yaml.preserve_quotes = True
+workflow = yaml.load(path)
+step = next(step for job in workflow["jobs"].values() for step in job.get("steps", []) if "run" in step)
+step["run"] = DoubleQuotedScalarString(step["run"] + sys.argv[2])
+yaml.dump(workflow, path)
+"""
 
 
 # Mutations of the `coverage_disclosed` declaration on the analog DRC citation: the coverage field,
@@ -217,7 +286,7 @@ def status_of(payload: dict | None, stderr: str = "") -> str:
 def attest_args(item: int, partition: str) -> list[str]:
     if item == 2:
         return ["--attest", "2", "--input", STREAM]
-    return ["--attest", "1", "--inventory", f"signoff/item1-{partition}.inventory.json"]
+    return ["--attest", str(item), "--inventory", f"signoff/item{item}-{partition}.inventory.json"]
 
 
 def t1_rows(report: dict | None) -> dict[tuple[int, str], tuple[str, str | None]]:
@@ -244,12 +313,6 @@ def check_as_expected(case: Case, rc: int, payload: dict | None, stderr: str) ->
     if case.check_exit == 1:
         return refused(rc, payload, stderr, case.path)
     return case.check_exit == 3 and drifted(rc, payload)
-
-
-def fresh_as_expected(case: Case, rc: int, payload: dict | None, stderr: str) -> bool:
-    if case.fresh_exit == 1:
-        return refused(rc, payload, stderr, case.path)
-    return attested(rc, payload, case.fresh_exit)
 
 
 def apply(clone: Path, path: str, replacement: str | bytes | None) -> None:
@@ -327,7 +390,18 @@ def mint_refused(clone: Path, gate: str, case: MintCase) -> bool:
     after = signoff_bytes(clone)
 
     named = NOT_REPRODUCED.search(mint.stderr)
-    if case.stops_at == "build":
+    if case.stops_at == "hygiene":
+        checks = gate_checks(mint.stdout)
+        stopped = (
+            "committed repo hygiene evidence no longer verifies" in mint.stderr
+            and REPRODUCED not in mint.stdout
+            and RECORDS_REGENERATED not in mint.stdout
+            and all(
+                checks.get(check, {}).get("status") == ("drifted" if check in case.hygiene_drift else "match")
+                for check in ("item10-analog", "item10-digital")
+            )
+        )
+    elif case.stops_at == "build":
         stopped = named is not None and named.group(2) == committed and named.group(1) != committed and REPRODUCED not in mint.stdout
     else:
         stopped = named is None and f"{REPRODUCED} ({committed})" in mint.stdout
@@ -513,6 +587,89 @@ def check_coverage(clone: Path, gate: str, drc_report: str) -> int:
     return detected
 
 
+def hygiene_result(clone: Path, gate: str, label: str, drifts: tuple[str, ...], applied: bool = True) -> bool:
+    run = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False)
+    checks = gate_checks(run.stdout)
+    print(f"\n{label}: gate exit {run.returncode}")
+    expectations = [
+        ("edit applied", applied),
+        ("gate fails" if drifts else "gate passes", (run.returncode != 0) == bool(drifts)),
+    ]
+    for check in ITEM10_CHECKS:
+        expected = "drifted" if check in drifts else "match"
+        expectations.append((f"{check} {expected}", checks.get(check, {}).get("status") == expected))
+    return report_verdict(expectations)
+
+
+def check_hygiene(clone: Path, gate: str) -> tuple[int, int]:
+    results = []
+    for label, path, anchor, text, drifts in HYGIENE_CASES:
+        results.append(hygiene_result(clone, gate, label, drifts, edit(clone, path, anchor, text)))
+        restore(clone)
+
+    readme = clone / README
+    for label, link, drifts in README_LINK_CASES:
+        readme.write_text(f"{README_FIXTURE}{link}\n", encoding="utf-8")
+        results.append(hygiene_result(clone, gate, label, drifts))
+
+    restore(clone)
+    # Exercise the real README with a second visible link and updated status copy.
+    original = readme.read_text(encoding="utf-8")
+    readme.write_text(f"{GUIDE_LINK}\n\n{original}\n\nDesign status updated.\n", encoding="utf-8")
+    results.append(hygiene_result(clone, gate, "add a guide link and status text to the repository README", ()))
+    restore(clone)
+
+    workflow_edit = [
+        "uv", "run", "--no-project", "--with", "ruamel.yaml==0.18.16",
+        "python3", "-c", WORKFLOW_EDIT, CI_WORKFLOW,
+    ]
+    workflow = clone / CI_WORKFLOW
+    subprocess.run([*workflow_edit, ""], cwd=clone, check=True)
+    results.append(hygiene_result(clone, gate, "quote a CI step's command", ()))
+    quoted = workflow.read_bytes()
+    subprocess.run([*workflow_edit, "\nexit 99"], cwd=clone, check=True)
+    results.append(hygiene_result(clone, gate, "change the quoted CI step's command", ITEM10_CHECKS, workflow.read_bytes() != quoted))
+    restore(clone)
+    return sum(results), len(results)
+
+
+def check_hygiene_citations(clone: Path, gate: str) -> bool:
+    manifest_path = clone / MANIFEST
+    original = manifest_path.read_text()
+    results = []
+    for partition, other in (("analog", "digital"), ("digital", "analog")):
+        manifest = json.loads(original)
+        evidence = manifest["evidence"]
+        row = f"10.{partition}"
+        expected = evidence[row]["file"]
+        evidence[row]["file"] = evidence[f"10.{other}"]["file"]
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+        before = signoff_bytes(clone)
+        for args in (["verify"], ["--mint"], ["--mint", "--hygiene"]):
+            run = subprocess.run([gate, *args], cwd=clone, capture_output=True, text=True)
+            results.append((
+                f"{' '.join(args)} rejects the wrong {row} citation and preserves signoff/",
+                run.returncode == 1 and f"{row} must cite {expected}" in run.stderr and signoff_bytes(clone) == before,
+            ))
+        restore(clone)
+    return report_verdict(results)
+
+
+def check_gate_usage(clone: Path, gate: str) -> bool:
+    # Only the shell is available. Invalid arguments must fail before tool setup.
+    bash = shutil.which("bash")
+    env = {**os.environ, "PATH": ""}
+    before = signoff_bytes(clone)
+    results = []
+    for args in (["--mint", "--hygiene", "--dry-run"], ["verify", "--hygiene"], ["--mint", ""], [""]):
+        run = subprocess.run([bash, gate, *args], cwd=clone, env=env, capture_output=True, text=True)
+        results.append((
+            f"{args!r} is rejected with usage before any records are written",
+            run.returncode == 2 and run.stderr.startswith("usage:") and signoff_bytes(clone) == before,
+        ))
+    return report_verdict(results)
+
+
 def check_deck_drift(clone: Path, gate: str, drc_report: str) -> bool:
     path = clone / drc_report
     report = json.loads(path.read_text())
@@ -545,11 +702,15 @@ def main() -> int:
         baseline = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False)
         analog = gate_checks(baseline.stdout).get("item1-analog", {})
         freshness_runs = analog.get("skipped") == 0
+        hygiene_skips = [gate_checks(baseline.stdout).get(f"item10-{p}", {}).get("skipped") for p in ("analog", "digital")]
         print(f"clean checkout {head[:12]}: run_signoff.sh exit {baseline.returncode}, item1-analog skipped={analog.get('skipped')}")
         if baseline.returncode != 0:
             print(baseline.stdout[-2000:] + baseline.stderr[-2000:])
             return 1
 
+        if hygiene_skips != [1, 1]:
+            print(f"  FAIL expected the CI-run check alone to be listed as skipped per item-10 check, got {hygiene_skips}")
+            return 1
         freshness_met = freshness_script(clone)
         entry = json.loads((clone / MANIFEST).read_text())["evidence"][DRC_ENTRY]
         _, graded, _ = klt(clone, "--manifest", MANIFEST)
@@ -561,7 +722,7 @@ def main() -> int:
             and rows.get((3, "digital")) == ("unmet", "no_evidence")
             and isinstance(entry.get("coverage_disclosed"), dict)
         ):
-            print("  FAIL expected five cited rows with analog DRC coverage disclosed and digital DRC uncited")
+            print("  FAIL expected seven cited rows with analog DRC coverage disclosed and digital DRC uncited")
             return 1
         drc_report = entry["file"]
 
@@ -573,7 +734,6 @@ def main() -> int:
 
             attest_rc, attest, attest_err = klt(clone, *args, "--check", envelope)
             report_rc, report, _ = klt(clone, "--manifest", MANIFEST, "--check", REPORT)
-            fresh_rc, fresh, fresh_err = klt(clone, *args)
             gate_run = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False)
             gate_rc = gate_run.returncode
             fresh_report = (report or {}).get("fresh") or {}
@@ -590,11 +750,19 @@ def main() -> int:
                     and all(rows.get(other) == ("met", None) for other in others)
                     and rows.get((2, "digital")) == ("unmet", "no_evidence"),
                 ),
-                ("fresh attest", fresh_as_expected(case, fresh_rc, fresh, fresh_err)),
                 ("gate fails", gate_rc != 0),
                 ("records untouched", records_untouched(clone, drc_report)),
             ]
             print(f"\n{case.label}: {case.path}")
+            if case.fresh_exit is not None:
+                fresh_rc, fresh, fresh_err = klt(clone, *args)
+                fresh_ok = (
+                    refused(fresh_rc, fresh, fresh_err, case.path)
+                    if case.fresh_exit == 1
+                    else attested(fresh_rc, fresh, case.fresh_exit)
+                )
+                expectations.append(("fresh attest", fresh_ok))
+                print(f"  fresh attest   : exit {fresh_rc} (expected {case.fresh_exit}) status={status_of(fresh, fresh_err)}")
             if case.lvs_check is not None:
                 lvs_exit, finding = case.lvs_check
                 print(gate_run.stdout + gate_run.stderr)
@@ -616,7 +784,6 @@ def main() -> int:
             detected += ok
             print(f"  attest --check : exit {attest_rc} (expected {case.check_exit}) status={status_of(attest, attest_err)} fresh_status={(attest or {}).get('fresh_status')}")
             print(f"  manifest --check: exit {report_rc} status={(report or {}).get('status')} item1[analog]={rows.get((1, 'analog'))} item1[digital]={rows.get((1, 'digital'))} item2[analog]={rows.get((2, 'analog'))} item2[digital]={rows.get((2, 'digital'))} item4[analog]={rows.get((4, 'analog'))}")
-            print(f"  fresh attest   : exit {fresh_rc} (expected {case.fresh_exit}) status={status_of(fresh, fresh_err)}")
             print(f"  gate           : exit {gate_rc}")
             for name, passed in expectations:
                 print(f"  {'PASS' if passed else 'FAIL'} {name}")
@@ -625,12 +792,16 @@ def main() -> int:
 
         detected += check_coverage(clone, gate, drc_report)
         detected += check_deck_drift(clone, gate, drc_report)
+        hygiene, hygiene_total = check_hygiene(clone, gate)
+        citations_ok = check_hygiene_citations(clone, gate)
+        usage_ok = check_gate_usage(clone, gate)
         contained = sum(mint_refused(clone, gate, case) for case in MINT_CASES)
         installed = mint_installs(clone, gate)
         unreadable = check_unreadable_repins(clone, gate, Path(scratch))
 
     total = len(CASES) + len(COVERAGE_CASES) + 1
     print(f"\n{detected}/{total} mutations detected")
+    print(f"{hygiene}/{hygiene_total} item-10 expectations met")
     print(f"{contained}/{len(MINT_CASES)} refused mints left signoff/ unchanged")
     print(f"analog item 1 freshness check runs under the ordinary gate: {'PASS' if freshness_runs else 'FAIL'} (skipped={analog.get('skipped')})")
     print(f"{freshness_met}/{1 + len(FRESHNESS_EDITS)} freshness script expectations met")
@@ -639,6 +810,9 @@ def main() -> int:
     return (
         0
         if detected == total
+        and hygiene == hygiene_total
+        and citations_ok
+        and usage_ok
         and contained == len(MINT_CASES)
         and freshness_runs
         and freshness_met == 1 + len(FRESHNESS_EDITS)

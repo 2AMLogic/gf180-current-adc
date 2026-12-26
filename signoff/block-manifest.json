@@ -110,6 +110,14 @@
     "4.analog": {
       "file": "signoff/evidence/item4-analog.lvs.dr0007.json",
       "content_hash": "sha256:c7b5199bd94098502a81e1a6684e611d9450be94d4396c53261d3cafd529b38a"
+    },
+    "10.analog": {
+      "file": "signoff/evidence/item10-analog.json",
+      "content_hash": "sha256:95586cc4f1cb734eaf0e321ccb30cfb540a0e565dce0cffed9189ea2a56c2832"
+    },
+    "10.digital": {
+      "file": "signoff/evidence/item10-digital.json",
+      "content_hash": "sha256:2d8c01bbeaee17c7a86110f469a855828b3c15ee593add21d275b434cb34d5ef"
     }
   }
 }

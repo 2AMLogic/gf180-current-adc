@@ -38,8 +38,9 @@ they win. `WORK_PLAN.md` is a generated snapshot of the tracker, not direction.
   place-and-route response, with no DRC or LVS record and no signoff
   ([`rtl/`](rtl/README.md), [`tb/`](tb/README.md), [`flow/`](flow/README.md);
   DR-0006 §2.2, §2.4).
-- **Signoff baseline:** `tier: none`, T1 2 of 22 items met. Only item 1 (design
-  sources) is attested, once per partition (`signoff/README.md`, from #46).
+- **Signoff baseline:** `tier: none`, T1 7 of 22 items met: design sources
+  (item 1) and repo hygiene (item 10) in both partitions, and the analog
+  macro's layout, DRC and LVS (items 2 to 4) (`signoff/README.md`).
 - **Not done, as DR-0006 §4 and §5 record it:** no parasitic extraction and
   nothing re-simulated on an extracted netlist; no Monte Carlo; solver
   tolerances unset, so the floor, comparator-offset and most input-node
@@ -91,10 +92,6 @@ It does not order them against each other (see the open questions).
   `flow/reports/par.json` (DR-0006 §2.4). The flow ran in a different cell
   family from the one the macro's row pitch follows (DR-0006 §5, "Controller
   library").
-- **Attest T1 item 10 (repo hygiene).** CI runs the gate on every pull request
-  and push to `main` (`.github/workflows/ci.yml`, #68). Once a run on `main`
-  exists, both partitions need an item 10 inventory and an owner's attestation
-  (`signoff/README.md`, "Unresolved checks", 3).
 
 ## Later
 
