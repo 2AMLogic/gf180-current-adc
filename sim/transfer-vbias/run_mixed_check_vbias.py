@@ -186,7 +186,8 @@ def main() -> int:
         _fail(str(exc))
     fv_cmd = _resolve_fv_cmd()
     when = dt.datetime.now(dt.timezone.utc)
-    rid = f"{when.strftime('%Y%m%d-%H%M%S')}-{_git('rev-parse', '--short=8', 'HEAD')}"
+    base_commit = _git("rev-parse", "HEAD")
+    rid = f"{when.strftime('%Y%m%d-%H%M%S')}-{base_commit[:8]}"
     out = args.reports_dir.resolve() / rid
     out.mkdir(parents=True)  # raises if it exists: evidence is append-only
     hashes = {p.relative_to(REPO_ROOT).as_posix(): _sha256(p) for p in INPUTS}
@@ -311,7 +312,7 @@ Linear estimate {verdicts['row3_linear_estimate']}. Counter limit {COUNT_MAX}. I
 ## Provenance
 
 - **Tool versions**: `klt {klt_version}`; `{env.get('engine')}` `{env.get('engine_version')}`; cocotb `{env.get('cocotb_version')}`; `random_seed = {env.get('random_seed')}`
-- **Base commit at run start**: `{_git('rev-parse', 'HEAD')}`
+- **Base commit at run start**: `{base_commit}`
 - **Timestamp (UTC)**: `{when.strftime('%Y-%m-%dT%H:%M:%SZ')}`
 - **Reproduce**: `python3 sim/transfer-vbias/run_mixed_check_vbias.py`
 
