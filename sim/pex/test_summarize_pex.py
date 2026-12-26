@@ -2,13 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 """Checks for `summarize_pex.py`: the committed reports reduce, and a damaged record is refused.
 
-Two records reduce from one tree: the grid, each request's fleet report under `reports/` when
-there is one, and the typical-corner record, the local reports, read whether or not a fleet
-report shadows them. The schematic-side local reports ran on the macro before DR-0007 changed it
-(`SUPERSEDED`); they are reduced as that earlier version and `comparison.json` names them. The
-schematic as DR-0007 corrected it (`run_schematic_dr0007.py`) must have run the macro in the tree.
-The grid may come from another client than the local record and is held to the same engine, model
-library and PDK.
+Two records reduce from one tree: the grid, each request's fleet reports under `reports/` when
+there are any, and the typical-corner record, the local reports, read whether or not a fleet
+report shadows them. A further fleet run is added as `reports/<request>.<n>.report.json` beside
+the first and never replaces it; a unit's reading is the earliest there is, a later run fills in
+the units left without one, and a later failed or unlaunched unit never hides an earlier reading.
+The schematic-side local reports ran on the macro before DR-0007 changed it (`SUPERSEDED`); they
+are reduced as that earlier version and `comparison.json` names them. The schematic as DR-0007
+corrected it (`run_schematic_dr0007.py`) must have run the macro in the tree. The reports of a
+request, and the grid against the local record, may come from other clients and are held to the
+same engine, model library and PDK.
 
 Each case builds on a deep copy of a committed local report, on a synthetic fleet report built
 from one, or on a synthetic corner; nothing in the tree is left changed. Run from the repository
@@ -153,7 +156,7 @@ class Reduce(Scratch):
         report = copy.deepcopy(REPORT)
         report["environment"]["engine_version"] = "46"
         self.write("floor-schematic.1.report.json", report)
-        with self.assertRaisesRegex(SystemExit, "another engine, model library, PDK or client"):
+        with self.assertRaisesRegex(SystemExit, "ran on another engine, model library or PDK than floor-schematic.0.report.json"):
             sp.main([])
 
     def test_the_schematic_side_is_read_as_the_pre_dr0007_record_and_named_so(self):
@@ -162,13 +165,13 @@ class Reduce(Scratch):
         self.assertEqual(out["macro_sha256"], sp.sha256(sp.ROOT / sp.MACRO))
         pre = {name: {sp.MACRO: "pre-DR-0007"} for name in ("floor-schematic", "floor-check-schematic")}
         self.assertEqual(out["typical_record"]["earlier_netlists"], pre)
-        # the grid's floor ran on the fleet, on the macro in the tree; its halved check and the transfer baseline did not
-        self.assertEqual(out["earlier_netlists"], {"floor-check-schematic": {sp.MACRO: "pre-DR-0007"}, "sim/transfer/report.json": {sp.MACRO: "pre-DR-0007"}})
+        # the grid's floor, halved checks and transfer ran on the fleet, on the macro in the tree; the transfer baseline did not
+        self.assertEqual(out["earlier_netlists"], {"sim/transfer/report.json": {sp.MACRO: "pre-DR-0007"}})
         after = out["typical_record"]["floor_after_dr0007"]
         self.assertEqual({(r["clocks"], sp.is_value(r["schematic"]), sp.is_value(r["extracted"])) for r in after},
                          {("stopped", True, True), ("running", True, True)})
-        self.assertEqual(out["typical_record"]["sources"]["floor-schematic"],
-                         {"origin": "local", "units": 2, "klt_version": "0.10.12.dev16+g9ff9a5764e1a"})
+        self.assertEqual({k: out["typical_record"]["sources"]["floor-schematic"][k] for k in ("origin", "units", "klt_versions")},
+                         {"origin": "local", "units": 2, "klt_versions": ["0.10.12.dev16+g9ff9a5764e1a"]})
 
     def test_an_earlier_netlist_version_is_read_only_for_the_path_and_hash_recorded(self):
         pre = next(iter(sp.SUPERSEDED[sp.MACRO]))
@@ -211,6 +214,7 @@ class Reduce(Scratch):
 
 
 FLEET_KLT = "0.10.13.dev209+g30cb0af6b79c"  # a client newer than the local reports'; the fleet's may differ from them
+LATER_KLT = "0.10.14.dev1+g000000000000"  # the client of a later run
 
 
 def unit_corner(unit, head, measurements, status="pass"):
@@ -239,7 +243,14 @@ def transfer_corners(trip=lambda u: None if u["supply_v"]["viin_na"] == 0.1 else
     return out
 
 
-def fleet(name, corners, klt=FLEET_KLT, pdk=None, **environment):
+def put(name, report, run=""):
+    """`report` as the fleet report `reports/<name>.report.json`, or `<name>.<run>.report.json`, a later run."""
+    (sp.HERE / "reports").mkdir(exist_ok=True)
+    (sp.HERE / "reports" / f"{name}{f'.{run}' if run else ''}.report.json").write_text(json.dumps(report))
+    return report
+
+
+def fleet(name, corners, klt=FLEET_KLT, pdk=None, run="", **environment):
     """A fleet report of `corners` under reports/, on the netlists in the tree, every job verified, client `klt`."""
     report = json.loads((sp.HERE / "local" / f"{name}.0.report.json").read_text())
     for entry in report["environment"]["netlist_closure"]:
@@ -252,8 +263,7 @@ def fleet(name, corners, klt=FLEET_KLT, pdk=None, **environment):
     if pdk:
         report["provenance"]["pdk"]["version"] = pdk
     report["corners"], report["corner_count"] = corners, len(corners)
-    (sp.HERE / "reports").mkdir(exist_ok=True)
-    (sp.HERE / "reports" / f"{name}.report.json").write_text(json.dumps(report))
+    return put(name, report, run)
 
 
 def the_grid(**kw):
@@ -267,7 +277,26 @@ def fleet_report(name):
     return json.loads((sp.HERE / "reports" / f"{name}.report.json").read_text())
 
 
-class Fleet(Scratch):
+def without_result(report, pick, status="lost_shard"):
+    """`report` with the corners where `pick(corner)` holds not passing: an unlaunched shard's units keep no
+    measurement; any other status keeps its readings and is still no result."""
+    for c in report["corners"]:
+        if pick(c):
+            c["status"] = status
+            if status == "lost_shard":
+                c["measurements"] = [{"name": n, "value": None, "status": "absent"} for n in ("v_a", "v_b", "i_in_floor")]
+    return report
+
+
+class Grid(Scratch):
+    """A scratch tree with no fleet report: a case builds the grid it needs from synthetic reports."""
+
+    def setUp(self):
+        super().setUp()
+        shutil.rmtree(sp.HERE / "reports", ignore_errors=True)
+
+
+class Fleet(Grid):
     """A fleet report under reports/ is the grid; the local reports stay beside it as the typical-corner record."""
 
     def test_the_grid_is_read_from_reports_and_the_typical_record_stays_the_local_one(self):
@@ -296,10 +325,10 @@ class Fleet(Scratch):
         self.assertEqual(sp.main(["--check"]), 0)
 
     def test_the_grid_may_run_on_another_client_than_the_local_record_and_each_names_its_own(self):
-        the_grid(klt="0.10.14.dev1+g000000000000")
+        the_grid(klt=LATER_KLT)
         out = sp.reduce()
-        self.assertEqual({v["klt_version"] for v in out["sources"].values()}, {"0.10.14.dev1+g000000000000"})
-        self.assertEqual({v["klt_version"] for v in out["typical_record"]["sources"].values()}, {"0.10.12.dev16+g9ff9a5764e1a"})
+        self.assertEqual({tuple(v["klt_versions"]) for v in out["sources"].values()}, {(LATER_KLT,)})
+        self.assertEqual({tuple(v["klt_versions"]) for v in out["typical_record"]["sources"].values()}, {("0.10.12.dev16+g9ff9a5764e1a",)})
         self.assertEqual(sorted(out["environment"]), ["engine_version", "models_lib_sha256", "pdk_version"])
 
     def test_a_grid_source_on_another_engine_or_model_library_than_its_peers_is_refused(self):
@@ -345,11 +374,51 @@ class Fleet(Scratch):
 
     def test_a_fleet_job_that_did_not_verify_its_upload_or_finish_is_refused(self):
         the_grid()
-        for field, value in (("netlist_closure_verified_by", None), ("runner_compatibility", "mismatch"), ("state", "running")):
-            report = fleet_report("transfer-extracted")
+        pristine = fleet_report("transfer-extracted")
+        for field, value, message in (("netlist_closure_verified_by", None, "did not verify"), ("runner_compatibility", "mismatch", "did not verify"),
+                                      ("state", "running", "did not finish"), ("state", "timeout", "did not finish")):
+            report = copy.deepcopy(pristine)
             report["environment"]["remote"]["fleet"][0][field] = value
-            (sp.HERE / "reports" / "transfer-extracted.report.json").write_text(json.dumps(report))
-            with self.assertRaisesRegex(SystemExit, "klt-sim-0 did not verify"):
+            put("transfer-extracted", report)
+            with self.assertRaisesRegex(SystemExit, f"klt-sim-0 {message}"):
+                sp.reduce()
+
+    def test_a_finished_shard_whose_unit_did_not_converge_is_read_and_the_unit_is_named(self):
+        """A shard that ran to its verdict on a verified worker is `failed` when a unit of it errored: its other
+        units are readings, the errored one is named as having no result, and the report says so."""
+        the_grid()
+        report = fleet_report("floor-extracted")
+        unit = next(c for c in report["corners"] if c["process"] == "fs" and c["temperature_c"] == -40 and c["supply_v"]["vclkhi"] == 0)
+        without_result(report, lambda c: c is unit, status="error")  # ngspice aborted its transient: no measurement
+        unit["diagnostics"] = [{"severity": "error", "code": "timestep_too_small"}]
+        shard = report["environment"]["remote"]["fleet"][0]
+        shard.update(state="failed", exit_code="4")
+        put("floor-extracted", report)
+        out = sp.reduce()
+        self.assertEqual(out["sources"]["floor-extracted"]["reports"][0]["jobs"], {"failed": 1, "unlaunched": 0})
+        self.assertEqual(out["floor_units"]["extracted_without_result"], [unit["corner_id"]])
+        self.assertEqual((out["row6_gate"]["verdict"], out["row6_gate"]["units_with_value"]), ("within limit", 15))  # -40 C is not a Row 6 unit
+        for field, value in (("netlist_closure_verified_by", None), ("runner_compatibility", "mismatch")):
+            damaged = copy.deepcopy(report)
+            damaged["environment"]["remote"]["fleet"][0][field] = value
+            put("floor-extracted", damaged)
+            with self.assertRaisesRegex(SystemExit, "klt-sim-0 did not verify"):  # a failed shard stands on the same verification
+                sp.reduce()
+
+    def test_a_single_job_fleet_report_is_held_to_the_same_verification(self):
+        """A request that fits one job records it as `environment.remote` itself, not under `fleet`: the two-unit
+        halving checks. It is verified as each shard of a split run is."""
+        the_grid()
+        single = fleet_report(f"{sp.CHECK}extracted")
+        single["environment"]["remote"] = single["environment"]["remote"]["fleet"][0]
+        put(f"{sp.CHECK}extracted", single)
+        self.assertEqual(sp.reduce()["halving_checked"], ["schematic", "extracted"])
+        for field, value, message in (("netlist_closure_verified_by", None, "did not verify"), ("runner_compatibility", "mismatch", "did not verify"),
+                                      ("state", "running", "did not finish")):
+            damaged = copy.deepcopy(single)
+            damaged["environment"]["remote"][field] = value
+            put(f"{sp.CHECK}extracted", damaged)
+            with self.assertRaisesRegex(SystemExit, f"klt-sim-0 {message}"):
                 sp.reduce()
 
     def test_a_halving_check_is_read_only_beside_the_floor_side_of_its_own_origin(self):
@@ -448,6 +517,104 @@ class Fleet(Scratch):
             c["corner_id"] = "another-format/" + c["corner_id"]
         fleet("transfer-extracted", corners)
         self.assertEqual(sp.reduce()["transfer_units"]["compared"], 225)
+
+
+class LaterRun(Grid):
+    """A further fleet run is added as `reports/<request>.<n>.report.json` beside the first; a unit's reading is the
+    earliest there is, and nothing committed is replaced."""
+
+    def test_reports_are_read_first_run_first_then_by_run_number(self):
+        the_grid()
+        for n in (10, 2, 1):
+            put("floor-extracted", fleet_report("floor-extracted"), n)
+        self.assertEqual([p.name for p in sp.sources("floor-extracted")[1]],
+                         ["floor-extracted.report.json", "floor-extracted.1.report.json", "floor-extracted.2.report.json",
+                          "floor-extracted.10.report.json"])
+        self.assertEqual([r["file"] for r in sp.load("floor-extracted")["reports"]], [f"reports/{p.name}" for p in sp.sources("floor-extracted")[1]])
+
+    def test_a_later_run_fills_in_the_units_the_first_left_without_a_reading(self):
+        the_grid()
+        typical_hot = lambda c: c["process"] == "typical" and c["temperature_c"] == 125
+        put("floor-extracted", without_result(fleet_report("floor-extracted"), typical_hot))
+        fleet("floor-extracted", floor_corners("floor-extracted"), run=1, klt=LATER_KLT)
+        self.assertEqual(sp.main([]), 0)
+        self.assertEqual(sp.main(["--check"]), 0)
+        out = sp.reduce()
+        source = out["sources"]["floor-extracted"]
+        self.assertEqual([(r["file"], r["units"], r["read"]) for r in source["reports"]],
+                         [("reports/floor-extracted.report.json", 90, 90), ("reports/floor-extracted.1.report.json", 90, 6)])
+        self.assertEqual((source["repeats"], source["kept_earlier"], source["filled_in_by_later"]), (90, 84, 6))
+        self.assertEqual(source["i_in_floor"], {"compared": 84, "reference": "solver band", "max_shift": 0.0,
+                                                "max_over_reference": 0.0, "outside_reference": []})
+        self.assertEqual((source["below_floor_again"], source["across_floor"]), (0, []))
+        gate = out["row6_gate"]
+        self.assertEqual((gate["verdict"], gate["units_with_value"], gate["units_without_result"]), ("within limit", 15, 0))
+        self.assertEqual(out["floor_units"]["extracted_without_result"], [])
+
+    def test_a_later_failed_or_unlaunched_unit_never_hides_an_earlier_reading(self):
+        the_grid()
+        ff = lambda c: c["process"] == "ff"
+        for status in ("lost_shard", "fail", "error"):
+            put("floor-extracted", without_result(fleet_report("floor-extracted"), ff, status), 1)
+            out = sp.reduce()
+            gate = out["row6_gate"]
+            self.assertEqual((gate["verdict"], gate["units_with_value"], gate["units_without_result"]), ("within limit", 15, 0), status)
+            self.assertEqual({u["status"] for u in gate["units"] if u["process"] == "ff"}, {"pass"})
+            self.assertEqual(out["floor_units"]["extracted_without_result"], [])
+            source = out["sources"]["floor-extracted"]
+            self.assertEqual((source["repeats"], source["kept_earlier"], source["filled_in_by_later"], source["reports"][1]["read"]),
+                             (90, 90, 0, 0), status)
+
+    def test_a_later_run_on_another_client_is_read_beside_the_first_and_each_is_named(self):
+        the_grid()
+        fleet("floor-extracted", floor_corners("floor-extracted"), run=1, klt=LATER_KLT)
+        source = sp.reduce()["sources"]["floor-extracted"]
+        self.assertEqual(source["klt_versions"], sorted((FLEET_KLT, LATER_KLT)))
+        self.assertEqual([(r["file"], r["klt_version"], r["read"]) for r in source["reports"]],
+                         [("reports/floor-extracted.report.json", FLEET_KLT, 90), ("reports/floor-extracted.1.report.json", LATER_KLT, 0)])
+        self.assertEqual(source["units"], 90)
+
+    def test_a_later_run_on_another_engine_model_library_or_pdk_is_refused(self):
+        the_grid()
+        for kw in ({"engine_version": "46"}, {"models_lib_sha256": "0" * 64}, {"pdk": "open_pdks 0000"}):
+            fleet("floor-extracted", floor_corners("floor-extracted"), run=1, **kw)
+            with self.assertRaisesRegex(SystemExit, "floor-extracted.1.report.json ran on another engine, model library or PDK than floor-extracted.report.json"):
+                sp.reduce()
+
+    def test_a_later_run_whose_job_did_not_verify_its_upload_is_refused_even_when_it_only_repeats(self):
+        the_grid()
+        later = fleet("floor-extracted", floor_corners("floor-extracted"))
+        later["environment"]["remote"]["fleet"][0]["netlist_closure_verified_by"] = None
+        put("floor-extracted", later, 1)
+        with self.assertRaisesRegex(SystemExit, "klt-sim-0 did not verify"):
+            sp.reduce()
+
+    def test_a_report_that_is_not_a_numbered_run_is_refused(self):
+        the_grid()
+        (sp.HERE / "reports" / "floor-extracted.r2.report.json").write_text("{}")
+        with self.assertRaisesRegex(SystemExit, "floor-extracted.r2.report.json is not a report of floor-extracted"):
+            sp.reduce()
+
+    def test_a_repeat_that_read_differently_is_named_and_the_earlier_reading_stands(self):
+        the_grid()
+        fleet("floor-extracted", floor_corners("floor-extracted", i_in=lambda u: 4.4e-13 if u["process"]["name"] == "ff" else 4e-13), run=1)
+        out = sp.reduce()
+        source = out["sources"]["floor-extracted"]
+        self.assertEqual(source["i_in_floor"]["outside_reference"], sorted(c["corner_id"] for c in floor_corners("floor-extracted", i_in=lambda u: 4.4e-13 if u["process"]["name"] == "ff" else 4e-13) if c["process"] == "ff"))
+        self.assertAlmostEqual(source["i_in_floor"]["max_shift"], 4e-14)
+        unit = next(u for u in out["row6_gate"]["units"] if (u["process"], u["vdd"]) == ("ff", 2.97))
+        self.assertEqual((unit["i_in_A"], unit["status"]), (4e-13, "pass"))
+
+    def test_a_later_transfer_run_is_read_the_same_way(self):
+        the_grid()
+        fleet("transfer-extracted", transfer_corners(trip=lambda u: 5.1e-5), run=1)
+        out = sp.reduce()
+        source = out["sources"]["transfer-extracted"]
+        self.assertEqual((source["units"], source["repeats"], source["kept_earlier"], source["filled_in_by_later"]), (225, 225, 225, 0))
+        self.assertEqual(source["ramp_v_per_s"]["max_over_reference"], 0.0)
+        self.assertAlmostEqual(source["t_trip_sim"]["max_shift"], 2.0)  # per cent: the 45 corners with a trip, 5e-5 against 5.1e-5
+        self.assertEqual(source["t_trip_sim"]["compared"], 180)
+        self.assertEqual(out["transfer_units"]["compared"], 225)
 
 
 class Rules(unittest.TestCase):
