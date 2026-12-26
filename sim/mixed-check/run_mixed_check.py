@@ -226,8 +226,6 @@ def main() -> int:
     transfer_units = json.loads(INPUTS["sim/transfer/values.json"].read_text())
 
     fv_cmd = _resolve_fv_cmd()
-    ver_proc = subprocess.run([*fv_cmd, "--version"], capture_output=True, text=True, check=True)
-    klt_ver = ver_proc.stdout.strip()
 
     when = dt.datetime.now(dt.timezone.utc)
     short_sha = _git("rev-parse", "--short=8", "HEAD")
@@ -240,6 +238,7 @@ def main() -> int:
     input_hashes = {name: _sha256(path) for name, path in INPUTS.items()}
 
     base = _run_fv(fv_cmd, REQUEST, out / "run")
+    klt_version = base["provenance"]["klt_version"]
     (out / "fv_response.json").write_text(_sanitize_host_paths(json.dumps(base, indent=2)) + "\n")
     control = _run_fv(fv_cmd, CONTROL_REQUEST, out / "control")
     (out / "control.fv_response.json").write_text(_sanitize_host_paths(json.dumps(control, indent=2)) + "\n")
@@ -345,7 +344,7 @@ Expected count is `t_trip / T_count` with `t_trip` measured from the `rst_sw` re
 
 Every artifact the two reports name is kept byte-exact as `klt` wrote it, so each recorded `sha256` verifies against the file it names. The top-level `results_icarus.xml` and `control.results_icarus.xml` are the host-path-redacted reading copies.
 
-- **Tool versions**: `{klt_ver}`; `{env.get('engine')}` `{env.get('engine_version')}`; cocotb `{env.get('cocotb_version')}`; `random_seed = {env.get('random_seed')}`
+- **Tool versions**: `klt {klt_version}`; `{env.get('engine')}` `{env.get('engine_version')}`; cocotb `{env.get('cocotb_version')}`; `random_seed = {env.get('random_seed')}`
 - **Base commit at run start**: `{head_sha}`
 - **Timestamp (UTC)**: `{stamp}`
 - **Reproduce**: `python3 sim/mixed-check/run_mixed_check.py`

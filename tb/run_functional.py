@@ -172,8 +172,6 @@ def main() -> int:
     proposals = args.proposals.resolve()
 
     fv_cmd = _resolve_fv_cmd()
-    ver_proc = subprocess.run([*fv_cmd, "--version"], capture_output=True, text=True, check=True)
-    klt_ver = ver_proc.stdout.strip()
 
     when = dt.datetime.now(dt.timezone.utc)
     short_sha = _git("rev-parse", "--short=8", "HEAD")
@@ -184,6 +182,7 @@ def main() -> int:
     out.mkdir(parents=True)
 
     base = _run_fv(fv_cmd, out / "run")
+    klt_version = base["provenance"]["klt_version"]
     (out / "fv_response.json").write_text(_sanitize_host_paths(json.dumps(base, indent=2)) + "\n")
     xml_candidates = list((out / "run").glob("results*.xml"))
     if not xml_candidates:
@@ -242,7 +241,7 @@ def main() -> int:
     head_sha = _git("rev-parse", "HEAD")
     stamp = when.strftime("%Y-%m-%dT%H:%M:%SZ")
     tools = (
-        f"`{klt_ver}`; `{env.get('engine')}` `{env.get('engine_version')}`; "
+        f"`klt {klt_version}`; `{env.get('engine')}` `{env.get('engine_version')}`; "
         f"cocotb `{env.get('cocotb_version')}`; `random_seed = {env.get('random_seed')}`"
     )
     rel = out.resolve().relative_to(REPO_ROOT) if out.resolve().is_relative_to(REPO_ROOT) else out
