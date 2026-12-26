@@ -57,7 +57,7 @@ sha256_of() {
 }
 
 STREAM=layout/build/current_adc_macro.gds
-GENERATOR="uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py"
+GENERATOR=(uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py)
 ANALOG=(--inventory signoff/item1-analog.inventory.json)
 DIGITAL=(--inventory signoff/item1-digital.inventory.json)
 ITEM2=(--attest 2 --input "$STREAM")
@@ -115,7 +115,7 @@ if [ "$MODE" = verify ]; then
   echo "signoff: item 2's regeneration claim was re-checked as recorded ($(jq -r '.provenance.regeneration.regenerated_hash' signoff/evidence/item2-analog.json)); the generator itself last ran at --mint"
 else
   REGEN="$WRAP/regen"
-  uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py --out "$REGEN"
+  "${GENERATOR[@]}" --out "$REGEN"
   REGENERATED="$(sha256_of "$REGEN/current_adc_macro.gds")"
   COMMITTED="$(sha256_of "$STREAM")"
   if [ "$REGENERATED" != "$COMMITTED" ]; then
@@ -129,7 +129,7 @@ else
   cp -R signoff "$STAGE/"
   klt signoff --attest 1 "${ANALOG[@]}" -o "$WRAP/item1-analog.json"
   klt signoff --attest 1 "${DIGITAL[@]}" -o "$WRAP/item1-digital.json"
-  klt signoff "${ITEM2[@]}" --generator "$GENERATOR" --regenerated-hash "$REGENERATED" -o "$WRAP/item2-analog.json"
+  klt signoff "${ITEM2[@]}" --generator "${GENERATOR[*]}" --regenerated-hash "$REGENERATED" -o "$WRAP/item2-analog.json"
   for name in "${ENVELOPES[@]}"; do
     if [ ! -s "$WRAP/$name.json" ]; then
       echo "$name: the attestation exited 0 but wrote no envelope; no signoff record was written" >&2
