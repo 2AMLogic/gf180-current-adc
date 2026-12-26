@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Detection test for the bench reducer's publication step: a report a bench cannot reduce must fail the run and leave every `values.json` as it was.
 
-Copies the reducer, its nominal constants and the four benches' `report.json` from the working tree into a scratch
+Copies the reducer, its nominal constants and solver-option patterns and the four benches' `report.json` from the working tree into a scratch
 directory (the working tree is never written; the reducer reads everything relative to its own file), runs the documented
 CLI there and confirms it produces the four `values.json` byte for byte as committed, each with its summary table on
 stdout. Then, one at a time, the committed `values.json` files are put in place, one required measurement is removed
@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS = ("summarize_benches.py", "nominal_values.py")
+SCRIPTS = ("summarize_benches.py", "nominal_values.py", "solver_options.py")
 BENCHES = ("floor", "transfer", "input-node", "comparator")
 
 

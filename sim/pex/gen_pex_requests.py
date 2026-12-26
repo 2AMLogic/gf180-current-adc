@@ -16,10 +16,13 @@ Run from the repository root: python3 sim/pex/gen_pex_requests.py
 """
 import json
 import pathlib
-import re
+import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 SIM = HERE.parent
+sys.path.insert(0, str(SIM))
+from solver_options import ASSIGNMENT, ORDERED_LINE  # noqa: E402
+
 SCHEMATIC = "../../design/current_adc_macro.spice"
 EXTRACTED = "../../layout/pex/current_adc_macro.pex.sim.spice"
 LEVELS = {"schematic": SCHEMATIC, "extracted": EXTRACTED}
@@ -64,10 +67,10 @@ def typical_hot(u):
 
 def tolerances(text):
     """`reltol`, `vntol`, `abstol` of a deck's one tolerance line, as floats."""
-    lines = re.findall(r"^\.options reltol=\S+ vntol=\S+ abstol=\S+$", text, re.M)
+    lines = ORDERED_LINE.findall(text)
     if len(lines) != 1:
         raise SystemExit(f"expected one tolerance line, found {len(lines)}")
-    return {k: float(v) for k, v in re.findall(r"(reltol|vntol|abstol)=(\S+)", lines[0])}
+    return {k: float(v) for k, v in ASSIGNMENT.findall(lines[0])}
 
 
 FLOOR_TOL = tolerances((SIM / "floor" / "floor.tol.spice").read_text())
