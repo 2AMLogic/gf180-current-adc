@@ -2,21 +2,25 @@
 # SPDX-License-Identifier: Apache-2.0
 """Reduce the #70 reports to `comparison.json`, the schematic-to-extracted value per corner.
 
-Per request, a fleet report `reports/<request>.report.json` is read when there is one and
-otherwise the local single-unit reports `local/<request>.<n>.report.json` (README.md); the
-schematic side of the transfer bench is the committed `../transfer/report.json`. The floor
-readings are marked with the solver band of `../summarize_benches.py` at the tolerances of the
-deck each report ran. It refuses: a report whose recorded netlist hashes are not those of the
-files in the tree (a fleet report also unless each worker verified the upload it ran), unless the
-report names a version of a netlist that `SUPERSEDED` records, in which case `comparison.json`
-says so beside the figures; a deck that is not what
-`gen_pex_requests.py` writes from the committed bench decks, so the two sides of a pair share
-stimulus and tolerances; and a pair run on different engines, models or PDK. The schematic as
-DR-0007 corrected it (`run_schematic_dr0007.py`) is reduced the same way against the extracted
-netlist, and must have run the macro in the tree.
+Two records are reduced from one tree, each from its own sources. The grid is, per request, the
+fleet report `reports/<request>.report.json` when there is one and otherwise the local
+single-unit reports `local/<request>.<n>.report.json`; the schematic side of the transfer bench
+is the committed `../transfer/report.json`. The typical-corner record (`typical_record`) is the
+local reports of 2026-12-25, read whether or not a fleet report shadows them, so the figures the
+issue first published stay beside the grid that supersedes them. The floor readings are marked
+with the solver band of `../summarize_benches.py` at the tolerances of the deck each report ran.
+It refuses: a report whose recorded netlist hashes are not those of the files in the tree (a fleet
+report also unless each worker verified the upload it ran), unless the report names a version of
+a netlist that `SUPERSEDED` records, in which case `comparison.json` says so beside the figures;
+a deck that is not what `gen_pex_requests.py` writes from the committed bench decks, so the two
+sides of a pair share stimulus and tolerances; and sources run on different engines, model
+libraries or PDK. The client (`klt`) may differ between the fleet and the local runs and is named
+per source. The schematic as DR-0007 corrected it (`run_schematic_dr0007.py`) is reduced the same
+way against the extracted netlist, and must have run the macro in the tree.
     python3 sim/pex/summarize_pex.py            write `comparison.json` and print the tables
     python3 sim/pex/summarize_pex.py --check    exit 1 if `comparison.json` is not what this writes
 """
+import collections
 import hashlib
 import json
 import pathlib
@@ -35,9 +39,12 @@ from summarize_benches import reading_band, resolution  # noqa: E402
 GATE_A = 10e-12  # target-spec Row 6 candidate: extracted-simulation gate at 125 C, clocks and strobe running
 CHECK = "floor-check-"
 FLOOR_REQUESTS = ("floor-schematic", "floor-extracted", f"{CHECK}schematic", f"{CHECK}extracted")
+GRID = (*FLOOR_REQUESTS, "transfer-extracted")  # the requests the fleet runs
+CORRECTED = run_schematic_dr0007.NAME
+TYPICAL = (*GRID, CORRECTED)  # the local typical-corner record: the grid's reports and the corrected schematic
 SCHEMATIC_TRANSFER = ROOT / "sim" / "transfer" / "report.json"
 MACRO = "design/current_adc_macro.spice"
-CORRECTED = run_schematic_dr0007.NAME
+ENV = ("engine_version", "models_lib_sha256", "pdk_version")
 # Versions of a netlist that committed reports ran on and the tree no longer holds. DR-0007 set the
 # three switches' declared junctions in the macro to the drawn sizes (`0.75p` / `3.5u` to `1p` / `4u`).
 # The schematic-side reports here and `../transfer/report.json` were run before it and are
@@ -57,16 +64,17 @@ def sha256(path):
 
 
 # ---- what was run -----------------------------------------------------------------------
-def sources(name):
-    """`("batch", [fleet report])` or `("local", the single-unit reports of request `name`)`."""
+def sources(name, local=False):
+    """`("batch", [fleet report])` or `("local", the single-unit reports of request `name`)`; `local` reads the
+    local reports even when a fleet report shadows them."""
     fleet = HERE / "reports" / f"{name}.report.json"
-    if fleet.is_file():
+    if fleet.is_file() and not local:
         return "batch", [fleet]
     return "local", sorted((HERE / "local").glob(f"{name}.*.report.json"),
                            key=lambda p: int(p.name.split(".")[-3]))
 
 
-def verify(report, name, skip_deck=False):
+def verify(report, name, *, skip_deck=False):
     """Every repo file a report hashed is the file in the tree, or a version `SUPERSEDED` records; each fleet
     worker verified the upload it ran (it runs include-rewritten copies, so its own digests are not the
     client's). Returns {path: version} for what was read as an earlier version of its file."""
@@ -84,6 +92,8 @@ def verify(report, name, skip_deck=False):
             earlier[entry["path"]] = version
     remote = report["environment"].get("remote") or {}
     for job in remote.get("fleet", []) if isinstance(remote, dict) else []:
+        if job is None:
+            continue  # an unlaunched shard (capacity refused past its retries): its units report `lost_shard`, and coverage names them
         if (job.get("netlist_closure_verified_by"), job.get("runner_compatibility"), job.get("state")) != ("worker", "match", "done"):
             fail(f"{name}: fleet job {job.get('job_id')} did not verify the uploaded netlists, match the client or finish")
     return earlier
@@ -100,16 +110,16 @@ def units(name):
     return json.loads((HERE / f"{name}.request.json").read_text())["corners"]["units"]
 
 
-def load(name, skip_deck=False):
+def load(name, local=False):
     """(origin, corners, environment, earlier netlists) of request `name`: its reports verified, all run in
-    one environment."""
-    origin, paths = sources(name)
+    one environment, (engine, model library, PDK, client)."""
+    origin, paths = sources(name, local)
     if not paths:
         fail(f"{name}: no report under reports/ or local/")
     corners, facts, earlier = [], None, {}
     for path in paths:
         report = json.loads(path.read_text())
-        earlier.update(verify(report, f"{name}: {path.name}", skip_deck))
+        earlier.update(verify(report, f"{name}: {path.name}"))
         if report["corner_count"] != len(report["corners"]) or not report["corners"]:
             fail(f"{name}: {path.name} holds {report['corner_count']} corners")
         for corner in report["corners"]:
@@ -123,6 +133,29 @@ def load(name, skip_deck=False):
             fail(f"{name}: {path.name} ran on another engine, model library, PDK or client")
         facts = here
     return origin, corners, facts, earlier
+
+
+def gathered(local):
+    """{name: load(name)} for every request of one record, the grid's and, for the local record, the corrected
+    schematic's too; every source shares one engine, model library and PDK, the simulation environment the two
+    sides of a comparison have to have run in. The client may differ: the fleet's from the local runs'. A fleet
+    report must have run the netlists in the tree: the runs from before DR-0007 are the local record."""
+    loaded = {name: load(name, local) for name in (TYPICAL if local else GRID)}
+    facts = {name: v[2][:3] for name, v in loaded.items()}
+    if len(set(facts.values())) != 1:
+        stray = sorted(n for n, f in facts.items() if f != next(iter(facts.values())))
+        fail(f"{'the local record' if local else 'the grid'}: {', '.join(stray)} ran on another engine, model library or PDK than the rest")
+    stale = [f"{n} ({', '.join(v[3])})" for n, v in loaded.items() if v[3] and v[0] == "batch"]
+    if stale:
+        fail(f"the grid: {', '.join(stale)} ran on an earlier version of a netlist; the runs before DR-0007 are the local record")
+    return loaded
+
+
+def header(loaded, earlier=None):
+    """What a record was read from, per source (its origin, its units, its client), and which of them ran an
+    earlier version of a netlist."""
+    return {"sources": {n: {"origin": v[0], "units": len(v[1]), "klt_version": v[2][3]} for n, v in loaded.items()},
+            "earlier_netlists": {**{n: v[3] for n, v in loaded.items() if v[3]}, **(earlier or {})}}
 
 
 # ---- floor --------------------------------------------------------------------------------
@@ -162,6 +195,21 @@ def compare(schematic, extracted):
     return sorted(rows, key=lambda r: (r["temperature_c"], r["vdd"], r["clocks"], r["process"] != "typical", r["process"]))
 
 
+def unit_key(u):
+    """A floor request's unit by the corner it runs."""
+    return u["process"]["name"], u["temperature_c"], u["supply_v"]["vdd"], "running" if u["supply_v"]["vclkhi"] > 0 else "stopped"
+
+
+def coverage(rows, request_units):
+    """Per side, the corners of a comparison that gave no reading, and the request's units that have no row at all
+    (the extracted report does not hold them), each by corner."""
+    have = {(r["process"], r["temperature_c"], r["vdd"], r["clocks"]) for r in rows}
+    return {f"{side}_without_result": [r["corner_id"] for r in rows if r[side]["reading"] == "no result"]
+            for side in ("schematic", "extracted")} | {
+        "units_not_compared": [{"process": u["process"]["name"], "temperature_c": u["temperature_c"], "vdd": u["supply_v"]["vdd"],
+                                "clocks": unit_key(u)[3]} for u in request_units if unit_key(u) not in have]}
+
+
 def convergence(base, tight, level):
     """Each halved-tolerance unit against its FLOOR_TOL reading: converged when it moved by less than that band."""
     by_corner = {key(r[level]): r for r in base}
@@ -172,44 +220,40 @@ def convergence(base, tight, level):
             fail(f"{CHECK}{level}: {corner['corner_id']} has no reading at the floor tolerances")
         a = by_corner[key(b)][level]
         difference = None if a["i_in_A"] is None or b["i_in_A"] is None else b["i_in_A"] - a["i_in_A"]
+        band = a.get("solver_band_A")
         out.append({"level": level, "corner_id": corner["corner_id"], "i_in_A": a["i_in_A"],
-                    "i_in_halved_tolerance_A": b["i_in_A"], "solver_band_A": a.get("solver_band_A"),
-                    "difference_A": difference, "converged": None if difference is None else abs(difference) <= a["solver_band_A"]})
+                    "i_in_halved_tolerance_A": b["i_in_A"], "solver_band_A": band,
+                    "difference_A": difference, "converged": None if difference is None else abs(difference) <= band})
     return out
 
 
 def gate(floor, request_units):
-    """Row 6's extracted-simulation gate over the request's 125 C clocks-running units."""
-    held = {(u["process"]["name"], u["supply_v"]["vdd"]) for u in request_units
-            if u["temperature_c"] == 125 and u["supply_v"]["vclkhi"] > 0}
+    """Row 6's extracted-simulation gate over the request's 125 C clocks-running units: every unit by corner, its
+    absolute extracted reading against the limit, and a verdict that stays `incomplete` while any unit has no
+    reading (a failed, an absent one)."""
+    held = sorted({(u["process"]["name"], u["supply_v"]["vdd"]) for u in request_units
+                   if u["temperature_c"] == 125 and u["supply_v"]["vclkhi"] > 0})
     if not held:
         fail("the floor request holds no 125 C clocks-running unit")
-    rows = [r for r in floor if r["temperature_c"] == 125 and r["clocks"] == "running"]
-    if not {(r["process"], r["vdd"]) for r in rows} <= held:
+    rows = {(r["process"], r["vdd"]): r for r in floor if r["temperature_c"] == 125 and r["clocks"] == "running"}
+    if not set(rows) <= set(held):
         fail("a 125 C clocks-running reading is not a unit of the floor request")
-    values = [r["extracted"] for r in rows if is_value(r["extracted"])]
-    below = sum(r["extracted"]["reading"] == "below floor" for r in rows)
-    worst = max((abs(v["i_in_A"]) for v in values), default=None)
-    if len(values) + below < len(held):
-        verdict = "incomplete"
-    else:
-        verdict = "within limit" if worst is None or worst <= GATE_A else "exceeds limit"
-    return {"limit_A": GATE_A, "request_units": len(held), "units_with_value": len(values), "units_below_floor": below,
-            "units_without_result": len(held) - len(values) - below, "worst_extracted_abs_A": worst, "verdict": verdict}
-
-
-def probe():
-    """The switch-junction probe beside the two clocks-stopped readings of its corner (README.md, floor)."""
-    name = "switch-junction"
-    report = json.loads((HERE / "local" / f"{name}.0.report.json").read_text())
-    verify(report, name)
-    if (HERE / f"{name}.pex.sim.spice").read_text() != probe_switch_junction.netlist():
-        fail(f"{name}.pex.sim.spice is not the bench netlist with the three switches' junctions set to the schematic's")
-    if (HERE / f"{name}.spice").read_text() != probe_switch_junction.deck():
-        fail(f"{name}.spice is not floor-extracted.spice with its include pointed at {name}.pex.sim.spice")
-    corner = report["corners"][0]
-    side = floor_side(corner, FLOOR_TOL)
-    return {"unit": corner["corner_id"], "status": corner["status"], "i_in_A": side["i_in_A"], "reading": side["reading"]}
+    out = []
+    for process, vdd in held:
+        r, e = rows.get((process, vdd)), rows.get((process, vdd), {}).get("extracted")
+        out.append({"corner_id": r["corner_id"] if r else None, "process": process, "vdd": vdd,
+                    "status": e["status"] if e else "missing", "i_in_A": e["i_in_A"] if e else None,
+                    "reading": e["reading"] if e else "no result", "solver": e.get("solver") if e else None})
+    values = [u for u in out if is_value(u)]
+    below = [u for u in out if u["reading"] == "below floor"]
+    worst = max(values, key=lambda u: abs(u["i_in_A"]), default=None)
+    over = [u["corner_id"] for u in values if abs(u["i_in_A"]) > GATE_A]
+    verdict = ("incomplete" if len(values) + len(below) < len(held)
+               else "exceeds limit" if over else "within limit")
+    return {"limit_A": GATE_A, "request_units": len(held), "units_with_value": len(values), "units_below_floor": len(below),
+            "units_without_result": len(held) - len(values) - len(below), "units_over_limit": over,
+            "worst_extracted_abs_A": abs(worst["i_in_A"]) if worst else None, "worst_unit": worst["corner_id"] if worst else None,
+            "verdict": verdict, "units": out}
 
 
 def kickback(floor):
@@ -227,112 +271,200 @@ def kickback(floor):
     return out
 
 
+def probe():
+    """The switch-junction probe beside the two clocks-stopped readings of its corner (README.md, floor)."""
+    name = "switch-junction"
+    report = json.loads((HERE / "local" / f"{name}.0.report.json").read_text())
+    verify(report, name)
+    if (HERE / f"{name}.pex.sim.spice").read_text() != probe_switch_junction.netlist():
+        fail(f"{name}.pex.sim.spice is not the bench netlist with the three switches' junctions set to the schematic's")
+    if (HERE / f"{name}.spice").read_text() != probe_switch_junction.deck():
+        fail(f"{name}.spice is not floor-extracted.spice with its include pointed at {name}.pex.sim.spice")
+    corner = report["corners"][0]
+    side = floor_side(corner, FLOOR_TOL)
+    return {"unit": corner["corner_id"], "status": corner["status"], "i_in_A": side["i_in_A"], "reading": side["reading"]}
+
+
 # ---- transfer ------------------------------------------------------------------------------
+def tkey(corner):
+    """A transfer corner by its stimulus, not by the client's corner-id string."""
+    s = corner["supply_v"]
+    return corner["process"], corner["temperature_c"], s["vdd"], s["viin_na"], s["vr2sel"]
+
+
 def transfer_side(corner, cap, iin):
-    v = {m["name"]: m.get("value") for m in corner["measurements"]}
+    """The ramp and the trip time of one corner; a corner that did not pass gave none."""
+    v = {m["name"]: m.get("value") for m in corner["measurements"]} if corner["status"] == "pass" else {}
     ramp = v.get("ramp_v_per_s")
     return {"status": corner["status"], "ramp_v_per_s": ramp, "t_trip_sim_s": v.get("t_trip_sim"),
             "c_nom_slope_over_iin": None if ramp is None else cap * ramp / (iin * 1e-9)}
 
 
 def transfer(schematic, extracted):
-    sch = {c["corner_id"]: c for c in schematic}
-    if not {c["corner_id"] for c in extracted} <= set(sch):
+    sch = {tkey(c): c for c in schematic}
+    if not {tkey(c) for c in extracted} <= set(sch):
         fail("transfer: an extracted corner is not on the schematic side")
     rows = []
     for c in extracted:
         s = c["supply_v"]
         row = {"corner_id": c["corner_id"], "process": c["process"], "temperature_c": c["temperature_c"],
                "vdd": s["vdd"], "iin_nA": s["viin_na"], "range": "R2" if s["vr2sel"] else "R1"}
-        for side, corner in (("schematic", sch[c["corner_id"]]), ("extracted", c)):
+        for side, corner in (("schematic", sch[tkey(c)]), ("extracted", c)):
             row[side] = transfer_side(corner, C_R2 if s["vr2sel"] else C_R1, s["viin_na"])
         a, b = row["schematic"], row["extracted"]
-        for key, name in (("ramp_v_per_s", "ramp_change_pct"), ("t_trip_sim_s", "t_trip_change_pct")):
-            row[name] = None if not a[key] or not b[key] else 100 * (b[key] / a[key] - 1)
+        for k, name in (("ramp_v_per_s", "ramp_change_pct"), ("t_trip_sim_s", "t_trip_change_pct")):
+            row[name] = None if not a[k] or not b[k] else 100 * (b[k] / a[k] - 1)
+        failed = a["status"] != "pass" or b["status"] != "pass"
+        row["ramp"] = "no result" if failed else "compared"
+        if failed:
+            row["trip"] = "no result"
+        elif a["t_trip_sim_s"] is None and b["t_trip_sim_s"] is None:
+            row["trip"] = "outside window"  # neither side trips in the window: the 100 pA points, slope only
+        else:
+            row["trip"] = "compared" if row["t_trip_change_pct"] is not None else "unavailable"  # one side trips, the other does not
         rows.append(row)
     return sorted(rows, key=lambda r: (r["range"], r["iin_nA"], r["temperature_c"], r["vdd"], r["process"] != "typical", r["process"]))
 
 
+def transfer_summary(rows, request, baseline):
+    """What the 225-corner comparison covers: per measurement, how many corners compared, and the corners
+    where a result is missing (`outside window`: neither side trips, the 100 pA slope points)."""
+    def span(name):
+        v = [r[name] for r in rows if r[name] is not None]
+        return {"min": min(v), "max": max(v)} if v else None
+    return {"request": request, "compared": len(rows), "schematic_baseline": baseline,
+            "trip": dict(collections.Counter(r["trip"] for r in rows)), "ramp": dict(collections.Counter(r["ramp"] for r in rows)),
+            "trip_unavailable": [r["corner_id"] for r in rows if r["trip"] in ("unavailable", "no result")],
+            "ramp_unavailable": [r["corner_id"] for r in rows if r["ramp"] != "compared"],
+            "ramp_change_pct": span("ramp_change_pct"), "trip_change_pct": span("t_trip_change_pct")}
+
+
 # ---- reduce ---------------------------------------------------------------------------------
+def record(sides, origins, schematic, baseline):
+    """The comparison blocks over one set of sources. A halving check is read only beside the floor side of its
+    own origin: the local pre-DR-0007 check against the local floor, a fleet check against the fleet grid."""
+    floor = compare(sides["floor-schematic"], sides["floor-extracted"])
+    rows = transfer(schematic, sides["transfer-extracted"])
+    halved = [level for level in ("schematic", "extracted") if origins[f"{CHECK}{level}"] == origins[f"floor-{level}"]]
+    return {
+        "floor_units": dict(request=len(units("floor-extracted")), compared=len(floor), **coverage(floor, units("floor-extracted"))),
+        "row6_gate": gate(floor, units("floor-extracted")),
+        "floor_convergence": [c for level in halved for c in convergence(floor, sides[f"{CHECK}{level}"], level)],
+        "halving_checked": halved,
+        "floor": floor, "kickback": kickback(floor),
+        "transfer_units": transfer_summary(rows, len(units("transfer-extracted")), baseline), "transfer": rows,
+    }
+
+
 def reduce():
     decks_are_generated()
-    sides, origin, facts, earlier = {}, {}, None, {}
-    for name in (*FLOOR_REQUESTS, CORRECTED, "transfer-extracted"):
-        origin[name], sides[name], env, sup = load(name)
-        if facts is not None and env != facts:
-            fail(f"{name} ran on another engine, model library, PDK or client than the rest")
-        facts, earlier[name] = env, sup
-    if earlier[CORRECTED] or (HERE / f"{CORRECTED}.request.json").read_text() != run_schematic_dr0007.request():
+    grid, typical = gathered(local=False), gathered(local=True)
+    env = next(iter(grid.values()))[2][:3]
+    if next(iter(typical.values()))[2][:3] != env:
+        fail("the local record ran on another engine, model library or PDK than the grid")
+    if typical[CORRECTED][3] or (HERE / f"{CORRECTED}.request.json").read_text() != run_schematic_dr0007.request():
         fail(f"{CORRECTED}: not run on the netlists in the tree as run_schematic_dr0007.py requests them")
-    extracted = sides["transfer-extracted"]
 
     schematic = json.loads(SCHEMATIC_TRANSFER.read_text())
-    earlier["sim/transfer/report.json"] = verify(schematic, "sim/transfer/report.json", skip_deck=True)  # its deck predates two comment-only edits
+    earlier = verify(schematic, "sim/transfer/report.json", skip_deck=True)  # its deck predates two comment-only edits
     if (schematic["environment"]["engine_version"], schematic["environment"]["models_lib_sha256"],
-            schematic["provenance"]["pdk"]["version"]) != env[:3]:
+            schematic["provenance"]["pdk"]["version"]) != env:
         fail("transfer: the schematic report ran on another engine, model library or PDK than the extracted one")
     as_run = {e.get("path"): e.get("sha256") for e in schematic["environment"]["netlist_closure"]}
-    if as_run.get(MACRO) != sha256(ROOT / MACRO) and MACRO not in earlier["sim/transfer/report.json"]:
+    if as_run.get(MACRO) != sha256(ROOT / MACRO) and MACRO not in earlier:
         fail("transfer: the schematic report was run on another macro netlist")
+    baseline = {"report": "sim/transfer/report.json", "macro_netlist": earlier.get(MACRO, "the tree's"),
+                "klt_version": schematic["provenance"]["klt_version"]}
 
-    floor = compare(sides["floor-schematic"], sides["floor-extracted"])
-    after = compare(sides[CORRECTED], sides["floor-extracted"])
-    conv = (convergence(floor, sides[f"{CHECK}schematic"], "schematic")
-            + convergence(floor, sides[f"{CHECK}extracted"], "extracted"))
+    local = {n: v[1] for n, v in typical.items()}
+    after = compare(local[CORRECTED], local["floor-extracted"])
     return {
-        "sources": {name: {"origin": o, "units": len(sides[name])} for name, o in origin.items()},
-        "environment": dict(zip(("engine_version", "models_lib_sha256", "pdk_version", "klt_version"), facts)),
+        **header(grid, {"sim/transfer/report.json": earlier} if earlier else None),
+        "environment": dict(zip(ENV, env)),
         "macro_sha256": sha256(ROOT / MACRO),
-        "earlier_netlists": {name: sup for name, sup in earlier.items() if sup},
         "floor_tolerances": FLOOR_TOL, "floor_check_tolerances": CHECK_TOL,
-        "floor_units": {"request": len(units("floor-extracted")), "compared": len(floor)},
-        "row6_gate": gate(floor, units("floor-extracted")),
-        "floor_convergence": conv, "floor": floor, "kickback": kickback(floor), "switch_junction_probe": probe(),
-        "floor_after_dr0007": after, "kickback_after_dr0007": kickback(after),
-        "transfer_units": {"request": len(units("transfer-extracted")), "compared": len(extracted)},
-        "transfer": transfer(schematic["corners"], extracted),
+        **record({n: v[1] for n, v in grid.items()}, {n: v[0] for n, v in grid.items()}, schematic["corners"], baseline),
+        "typical_record": {
+            **header(typical),
+            **record(local, {n: v[0] for n, v in typical.items()}, schematic["corners"], baseline),
+            "floor_after_dr0007": after, "kickback_after_dr0007": kickback(after), "switch_junction_probe": probe(),
+        },
     }
 
 
 def show(out):
+    def floor_table(title, rows):
+        print(f"{title} (A): T, clocks, process, vdd | schematic | extracted | extracted/schematic | readings")
+        for r in rows:
+            a, b = r["schematic"], r["extracted"]
+            ratio = "n/a" if r["extracted_over_schematic"] is None else format(r["extracted_over_schematic"], ".4f")
+            print(f" {r['temperature_c']:>4} C {r['clocks']:>7} {r['process']:>7} {r['vdd']} V | {a['i_in_A']} | {b['i_in_A']} | {ratio} | "
+                  f"{a['reading']} | {b['reading']}")
+
+    def gates(rec):
+        g = rec["row6_gate"]
+        print(f" row6 gate: {g['verdict']}; {g['units_with_value']} of {g['request_units']} units with a value, "
+              f"{g['units_below_floor']} below the floor, {g['units_without_result']} without a result; "
+              f"worst {g['worst_extracted_abs_A']} A at {g['worst_unit']}; over the limit: {g['units_over_limit']}")
+        for u in g["units"]:
+            if not is_value(u):
+                print(f"   {u['process']:>7} {u['vdd']} V: {u['status']}, {u['reading']}")
+        fu = rec["floor_units"]
+        print(f" floor: {fu['compared']} of {fu['request']} units compared; without a result: schematic {len(fu['schematic_without_result'])}, "
+              f"extracted {len(fu['extracted_without_result'])}; not compared: {len(fu['units_not_compared'])}; halving checked on: {rec['halving_checked']}")
+        for c in rec["floor_convergence"]:
+            moved = "n/a" if c["difference_A"] is None else f"{c['difference_A']:.3e} A"
+            band = "no band" if c["solver_band_A"] is None else f"{c['solver_band_A']:.3e} A"
+            print(f" halving ({c['level']}) {c['corner_id']}: {c['i_in_A']} at the floor tolerances, "
+                  f"{c['i_in_halved_tolerance_A']} halved; moved {moved} against {band}; converged = {c['converged']}")
+        print("kickback (A), clocks running minus stopped: schematic ; extracted")
+        for k in rec["kickback"]:
+            print(f" {k['temperature_c']:>4} C {k['process']:>7} {k['vdd']} V: {k['schematic_A']} ; {k['extracted_A']}")
+
+    def transfer_table(rec):
+        t = rec["transfer_units"]
+        print(f" transfer: {t['compared']} of {t['request']} corners against {t['schematic_baseline']['report']} "
+              f"(macro {t['schematic_baseline']['macro_netlist']}, klt {t['schematic_baseline']['klt_version']}); trip {t['trip']}, ramp {t['ramp']}")
+        print(f" ramp change %: {t['ramp_change_pct']}; trip change %: {t['trip_change_pct']}")
+        print(f" trip unavailable: {t['trip_unavailable']}; ramp unavailable: {t['ramp_unavailable']}")
+        print(" transfer: range, iin, T, process, vdd | ramp change % | trip change % | trip | C_nom*slope/iin schematic, extracted")
+
+        def pct(x):
+            return "n/a" if x is None else format(x, "+.4f") + " %"
+
+        def ratio(side):
+            return "n/a" if side["c_nom_slope_over_iin"] is None else format(side["c_nom_slope_over_iin"], ".4f")
+        for r in rec["transfer"]:
+            print(f" {r['range']} {r['iin_nA']:>8} nA {r['temperature_c']:>4} C {r['process']:>7} {r['vdd']} V | "
+                  f"{pct(r['ramp_change_pct'])} | {pct(r['t_trip_change_pct'])} | {r['trip']} | {ratio(r['schematic'])}, {ratio(r['extracted'])}")
+
     env = out["environment"]
-    print(f"engine ngspice {env['engine_version']}, client klt {env['klt_version']}, PDK {env['pdk_version']}")
-    print("sources:", {k: f"{v['origin']} ({v['units']} units)" for k, v in out["sources"].items()})
+    print(f"engine ngspice {env['engine_version']}, PDK {env['pdk_version']}, model library {env['models_lib_sha256'][:12]}")
     print("floor tolerances:", out["floor_tolerances"], "halved:", out["floor_check_tolerances"])
-    print("row6 gate:", out["row6_gate"])
-    for c in out["floor_convergence"]:
-        print(f" halving ({c['level']}) {c['corner_id']}: {c['i_in_A']:.6e} A at the floor tolerances, "
-              f"{c['i_in_halved_tolerance_A']:.6e} A halved; moved {c['difference_A']:.3e} A against a band of "
-              f"{c['solver_band_A']:.3e} A; converged = {c['converged']}")
-    print("floor (A): T, clocks, process, vdd | schematic | extracted | extracted/schematic | readings")
-    for r in out["floor"]:
-        a, b = r["schematic"], r["extracted"]
-        ratio = "n/a" if r["extracted_over_schematic"] is None else format(r["extracted_over_schematic"], ".4f")
-        print(f" {r['temperature_c']:>4} C {r['clocks']:>7} {r['process']:>7} {r['vdd']} V | {a['i_in_A']} | {b['i_in_A']} | {ratio} | "
-              f"{a['reading']} | {b['reading']}")
-    pr = out["switch_junction_probe"]
-    stopped = next((r for r in out["floor"] if r["clocks"] == "stopped" and r["corner_id"] == pr["unit"]), None)
+    print(f" macro in the tree {out['macro_sha256'][:12]}; run on an earlier version of it: {sorted(out['earlier_netlists'])}")
+
+    def sources(rec):
+        return {k: f"{v['origin']} ({v['units']} units, klt {v['klt_version']})" for k, v in rec["sources"].items()}
+    print("sources:", sources(out))
+    gates(out)
+    floor_table("floor", out["floor"])
+    transfer_table(out)
+
+    rec = out["typical_record"]
+    print("typical-corner record, the local reports:")
+    print(" sources:", sources(rec))
+    print(f" run on an earlier version of the macro: {sorted(rec['earlier_netlists'])}")
+    gates(rec)
+    floor_table("floor, pre-DR-0007 schematic", rec["floor"])
+    pr = rec["switch_junction_probe"]
+    stopped = next((r for r in rec["floor"] if r["clocks"] == "stopped" and r["corner_id"] == pr["unit"]), None)
     print(f" switch-junction probe {pr['unit']}: {pr['i_in_A']} ; beside schematic {stopped['schematic']['i_in_A'] if stopped else None}"
           f" and extracted {stopped['extracted']['i_in_A'] if stopped else None}")
-    print(f" macro in the tree {out['macro_sha256'][:12]}; run on an earlier version of it: {sorted(out['earlier_netlists'])}")
-    print("floor after DR-0007 (A): T, clocks, process, vdd | schematic | extracted | extracted/schematic | readings")
-    for r in out["floor_after_dr0007"]:
-        a, b = r["schematic"], r["extracted"]
-        ratio = "n/a" if r["extracted_over_schematic"] is None else format(r["extracted_over_schematic"], ".4f")
-        print(f" {r['temperature_c']:>4} C {r['clocks']:>7} {r['process']:>7} {r['vdd']} V | {a['i_in_A']} | {b['i_in_A']} | {ratio} | "
-              f"{a['reading']} | {b['reading']}")
-    for k in out["kickback_after_dr0007"]:
+    floor_table("floor after DR-0007", rec["floor_after_dr0007"])
+    for k in rec["kickback_after_dr0007"]:
         print(f" kickback after DR-0007 {k['temperature_c']:>4} C {k['process']:>7} {k['vdd']} V: schematic {k['schematic_A']} ; "
               f"extracted {k['extracted_A']}")
-    print("kickback (A), clocks running minus stopped: schematic ; extracted")
-    for k in out["kickback"]:
-        print(f" {k['temperature_c']:>4} C {k['process']:>7} {k['vdd']} V: {k['schematic_A']} ; {k['extracted_A']}")
-    print("transfer: range, iin, T, process, vdd | ramp change % | trip change % | C_nom*slope/iin schematic, extracted")
-    for r in out["transfer"]:
-        trip = "not reached" if r["t_trip_change_pct"] is None else format(r["t_trip_change_pct"], "+.4f") + " %"
-        print(f" {r['range']} {r['iin_nA']:>8} nA {r['temperature_c']:>4} C {r['process']:>7} {r['vdd']} V | "
-              f"{r['ramp_change_pct']:+.4f} % | {trip} | {r['schematic']['c_nom_slope_over_iin']:.4f}, "
-              f"{r['extracted']['c_nom_slope_over_iin']:.4f}")
+    transfer_table(rec)
 
 
 def main(argv):
