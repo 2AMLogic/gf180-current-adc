@@ -18,6 +18,7 @@ import shutil
 import tempfile
 import unittest
 
+import gen_pex_requests as g
 import summarize_pex as sp
 
 REPORT = json.loads((sp.HERE / "local" / "floor-extracted.1.report.json").read_text())
@@ -109,6 +110,20 @@ class Reduce(Scratch):
         deck.write_text(deck.read_text().replace("reltol=5e-7", "reltol=1e-6"))
         with self.assertRaisesRegex(SystemExit, "floor-schematic.spice is not ../floor/floor.tol.spice"):
             sp.main([])
+
+    def test_each_deck_of_the_shared_list_edited_in_turn_is_refused_by_name(self):
+        """Every deck `gen_pex_requests.py` writes is held to its own bench deck, and the refusal names it."""
+        for d in sp.DECKS:
+            with self.subTest(deck=d.stem):
+                path = sp.HERE / f"{d.stem}.spice"
+                pristine = path.read_text()
+                path.write_text(pristine.replace("Cl1 comp_out gnd_n 5f", "Cl1 comp_out gnd_n 6f"))
+                try:
+                    self.assertNotEqual(path.read_text(), pristine, "the edit did not take")
+                    with self.assertRaisesRegex(SystemExit, f"{d.stem}.spice is not ../{d.bench}/{d.source}"):
+                        sp.main([])
+                finally:
+                    path.write_text(pristine)
 
     def test_probe_netlist_edited_is_refused(self):
         netlist = sp.HERE / "switch-junction.pex.sim.spice"
@@ -259,6 +274,24 @@ class Rules(unittest.TestCase):
         self.assertAlmostEqual(out["extracted"]["c_nom_slope_over_iin"], 0.7702e-12 * 990.0 / 1e-9)
         with self.assertRaisesRegex(SystemExit, "not on the schematic side"):
             sp.transfer([tcorner(1, 1000.0, 5e-5)], [dict(tcorner(1, 990.0, None), corner_id="other")])
+
+
+class Generated(unittest.TestCase):
+    """The generator's side of the shared list: its writer reproduces the committed decks and requests."""
+
+    def test_the_writer_reproduces_the_committed_decks_and_requests_byte_for_byte(self):
+        """`generate()` over `DECKS` into a scratch directory: every deck and request comes back as committed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            out, committed = pathlib.Path(tmp), g.HERE
+            g.HERE = out
+            try:
+                g.generate()
+            finally:
+                g.HERE = committed
+            for d in g.DECKS:
+                for suffix in (".spice", ".request.json"):
+                    with self.subTest(file=d.stem + suffix):
+                        self.assertEqual((out / (d.stem + suffix)).read_bytes(), (committed / (d.stem + suffix)).read_bytes())
 
 
 if __name__ == "__main__":

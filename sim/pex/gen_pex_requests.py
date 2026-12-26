@@ -12,11 +12,13 @@ each request is that deck's committed request pointed at the new deck:
 
 The floor benches are the ones issue #67 tightened: the tolerances live in the deck, the same on
 both sides. `transfer` keeps the simulator defaults its committed schematic report ran with.
+`DECKS` is the one list of these; `summarize_pex.py` holds each committed deck to it.
 Run from the repository root: python3 sim/pex/gen_pex_requests.py
 """
 import json
 import pathlib
 import sys
+from typing import Callable, NamedTuple
 
 HERE = pathlib.Path(__file__).resolve().parent
 SIM = HERE.parent
@@ -76,9 +78,32 @@ def tolerances(text):
 FLOOR_TOL = tolerances((SIM / "floor" / "floor.tol.spice").read_text())
 CHECK_TOL = tolerances((SIM / "floor" / "floor.halftol.spice").read_text())
 
+
+class Deck(NamedTuple):
+    """`stem.spice` is `../bench/source` with the macro include at `level`; `stem.request.json` is
+    `../bench/request_source`, kept to the units `keep` keeps (all of them when it is None)."""
+    stem: str
+    bench: str
+    source: str
+    level: str
+    request_source: str
+    keep: Callable[[dict], bool] | None = None
+
+
+DECKS = (
+    Deck("floor-schematic", "floor", "floor.tol.spice", "schematic", "floor.tol.request.json"),
+    Deck("floor-extracted", "floor", "floor.tol.spice", "extracted", "floor.tol.request.json"),
+    Deck("floor-check-schematic", "floor", "floor.halftol.spice", "schematic", "floor.tol.request.json", typical_hot),
+    Deck("floor-check-extracted", "floor", "floor.halftol.spice", "extracted", "floor.tol.request.json", typical_hot),
+    Deck("transfer-extracted", "transfer", "transfer.spice", "extracted", "transfer.request.json"),
+)
+
+
+def generate():
+    """Write every deck of `DECKS` and its request."""
+    for d in DECKS:
+        write(d.stem, deck(d.bench, d.source, d.level), request(d.bench, d.request_source, d.keep))
+
+
 if __name__ == "__main__":
-    for level in LEVELS:
-        write(f"floor-{level}", deck("floor", "floor.tol.spice", level), request("floor", "floor.tol.request.json"))
-        write(f"floor-check-{level}", deck("floor", "floor.halftol.spice", level),
-              request("floor", "floor.tol.request.json", typical_hot))
-    write("transfer-extracted", deck("transfer", "transfer.spice", "extracted"), request("transfer", "transfer.request.json"))
+    generate()
