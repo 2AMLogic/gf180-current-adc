@@ -19,6 +19,10 @@ The other four `values.json` must keep their bytes in every case. A run that exi
 non-zero after moving a `values.json`: that is a bench publishing its rows before its reductions and summary have
 succeeded, the clobber this test exists to detect.
 
+The transfer-vbias controls also exercise grid-level failures where every corner passed.
+A failed or missing spread, unexplained partial coverage, copied process measurements, and
+substituted or duplicated operating points must leave the published transfer values intact.
+
 Then the tightened-tolerance reduction (issue #67). Its runs are not recorded yet (`PENDING`), so for a pending bench the
 three reports are stand-ins built in scratch from its committed reports, stamped with the hash of the deck each would run.
 They exercise the code and are not evidence. A recorded bench uses its committed reports, and the CLI must reproduce its
@@ -152,8 +156,11 @@ def check_vbias_rejections(scratch: Path, committed: bytes) -> bool:
         (scratch / "sim/transfer-vbias/report.json").write_text(json.dumps(report))
         run = reduce_benches(scratch)
         print(f"\ntransfer-vbias: {label}")
-        ok &= verdict([("rejected with the cause", run.returncode != 0 and all(s in run.stderr for s in expected)),
-                       ("values.json preserved", output(scratch, "transfer-vbias") == committed)])
+        passed = verdict([("rejected with the cause", run.returncode != 0 and all(s in run.stderr for s in expected)),
+                          ("values.json preserved", output(scratch, "transfer-vbias") == committed)])
+        if not passed:
+            print(f"  exit {run.returncode}: {run.stderr[-1000:]}")
+        ok &= passed
     return ok
 
 
@@ -274,7 +281,9 @@ def main() -> int:
         grid_checked = check_vbias_rejections(scratch, committed["transfer-vbias"])
         banded = check_tightened(scratch)
 
-    print(f"\n{contained}/{len(MUTATIONS)} failed reductions left values.json unchanged; solver-band checks {'passed' if banded else 'FAILED'}")
+    print(f"\n{contained}/{len(MUTATIONS)} missing-measurement checks passed; "
+          f"transfer-vbias grid checks {'passed' if grid_checked else 'FAILED'}; "
+          f"solver-band checks {'passed' if banded else 'FAILED'}")
     return 0 if contained == len(MUTATIONS) and grid_checked and banded else 1
 
 
