@@ -12,13 +12,13 @@ import pathlib
 import re
 
 from nominal_values import C_R1
+from solver_options import ASSIGNMENT
 from transfer_timing import TRANSIENT_STOP_S
 
 HERE = pathlib.Path(__file__).resolve().parent
 MODELS = {"pdk": "gf180mcuD", "lib": "libs.tech/ngspice/sm141064.ngspice"}
 OPTS = {"ngspice_init": ["set num_threads=1", "set measureprec=12", "set numdgt=12"]}
 TOL_LINE = re.compile(r"^\.options reltol=.*$", re.M)
-TOL = re.compile(r"(reltol|vntol|abstol)=(\S+)")
 TIMEOUT_S = 130
 TEMPS = [-40, 27, 125]
 VDDS = [2.97, 3.3, 3.63]
@@ -68,7 +68,7 @@ def write_halftol(bench, control):
     """Tolerance-halving check (issue #67): the typical control again, on a copy of the deck with
     `reltol`, `vntol` and `abstol` halved. The tolerances live in the deck, not the request, so the
     report's netlist hash covers them."""
-    deck, n = TOL_LINE.subn(lambda m: ".options " + " ".join(f"{k}={float(v) / 2:g}" for k, v in TOL.findall(m[0])),
+    deck, n = TOL_LINE.subn(lambda m: ".options " + " ".join(f"{k}={float(v) / 2:g}" for k, v in ASSIGNMENT.findall(m[0])),
                             (HERE / bench / f"{bench}.tol.spice").read_text())
     if n != 1:
         raise ValueError(f"{bench}.tol.spice: expected one tolerance line, found {n}")

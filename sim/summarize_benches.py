@@ -11,9 +11,9 @@ import hashlib
 import json
 import pathlib
 import collections
-import re
 
 from nominal_values import C_R1, C_R2, FLOOR_RES_A
+from solver_options import TOL_NAMES, assignment
 from transfer_timing import trip_time_ps
 import transfer_vbias_grid
 
@@ -131,9 +131,6 @@ def comparator():
 
 
 # ---- tightened-tolerance runs -------------------------------------------------
-TOL_NAMES = ("reltol", "vntol", "abstol")
-
-
 def tolerances(b, report="tol.report.json", name=None):
     """`reltol`, `vntol` and `abstol` as recorded for a report: read from the deck `name` (default
     the tightened deck), and only if that deck is the one the report ran (`environment.netlist_sha256`)."""
@@ -142,7 +139,7 @@ def tolerances(b, report="tol.report.json", name=None):
     ran = json.loads((HERE / b / report).read_text())["environment"]["netlist_sha256"]
     if hashlib.sha256(deck).hexdigest() != ran:
         raise ValueError(f"{b}/{report}: {name} is not the deck this report ran, so its tolerances are not recorded")
-    found = dict(re.findall(r"\b(reltol|vntol|abstol)=(\S+)", "\n".join(
+    found = dict(assignment(r"\b").findall("\n".join(
         line for line in deck.decode().splitlines() if line.startswith(".options"))))
     if set(found) != set(TOL_NAMES):
         raise ValueError(f"{name} does not set all of {', '.join(TOL_NAMES)}")

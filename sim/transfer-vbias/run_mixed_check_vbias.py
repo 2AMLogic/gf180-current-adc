@@ -53,6 +53,7 @@ INPUTS = [
     HERE.parent / "nominal_values.py",
     HERE.parent / "gen_bench_requests.py",
     HERE.parent / "summarize_benches.py",
+    HERE.parent / "solver_options.py",
     HERE.parent / "transfer_vbias_grid.py",
     HERE.parent / "transfer_timing.py",
     REPO_ROOT / "tb" / "test_current_adc_ctrl.py",

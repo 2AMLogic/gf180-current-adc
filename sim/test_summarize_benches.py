@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Detection test for the bench reducer's publication step: a report a bench cannot reduce must fail the run and leave every `values.json` as it was.
 
-Copies the reducer, its nominal constants and the five benches' `report.json` from the working tree into a scratch
-directory (the working tree is never written; the reducer reads everything relative to its own file), runs the documented
+Copies the reducer, its helper modules and the five benches' `report.json` into a scratch directory
+(the working tree is never written; the reducer reads everything relative to its own file), runs the documented
 CLI there and confirms it produces the five `values.json` byte for byte as committed, each with its summary table on
 stdout. Then, one at a time, the committed `values.json` files are put in place, one required measurement is removed
 from the first corner of a scratch report and the CLI is rerun:
@@ -45,8 +45,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS = ("summarize_benches.py", "nominal_values.py", "transfer_timing.py", "transfer_vbias_grid.py",
-           "gen_bench_requests.py")
+SCRIPTS = ("summarize_benches.py", "nominal_values.py", "solver_options.py", "transfer_timing.py",
+           "transfer_vbias_grid.py", "gen_bench_requests.py")
 BENCHES = ("floor", "transfer", "transfer-vbias", "input-node", "comparator")
 
 
