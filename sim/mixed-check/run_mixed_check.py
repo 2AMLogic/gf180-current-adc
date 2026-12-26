@@ -19,8 +19,8 @@ below-floor input has exactly one reading; every value reading carries a count-d
 and is labelled uncalibrated while no below-floor reading carries one; the observed
 `count - expected` stays inside the offset the bench states (R1: `0.2 <= d < 1.3`, R2:
 `-1 < d <= 0`); and the control run failed each per-current test by exactly the 2 counts it
-adds. klt resolution, path redaction, artifact keeping and record verification are imported
-from `tb/run_functional.py`.
+adds. klt resolution, the klt launch, path redaction, artifact keeping and record verification
+are imported from `tb/run_functional.py`.
 """
 
 from __future__ import annotations
@@ -30,11 +30,9 @@ from collections import Counter
 import datetime as dt
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
 import shutil
-import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
@@ -46,6 +44,7 @@ from run_functional import (  # noqa: E402
     _git,
     _keep_artifacts,
     _resolve_fv_cmd,
+    _run_fv,
     _sanitize_host_paths,
     _verify_record,
 )
@@ -60,6 +59,7 @@ INPUTS = {
     "sim/floor/values.json": HERE.parent / "floor" / "values.json",
     "rtl/current_adc_ctrl.sv": REPO_ROOT / "rtl" / "current_adc_ctrl.sv",
     "sim/mixed-check/test_mixed_check.py": BENCH,
+    "sim/transfer_timing.py": HERE.parent / "transfer_timing.py",
     "sim/nominal_values.py": HERE.parent / "nominal_values.py",
     "tb/test_current_adc_ctrl.py": REPO_ROOT / "tb" / "test_current_adc_ctrl.py",
     "sim/mixed-check/mixed_check.fv_request.json": REQUEST,
@@ -86,21 +86,6 @@ def _fail(message: str) -> None:
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def _run_fv(fv_cmd: list[str], request: Path, outdir: Path) -> dict:
-    env = {k: v for k, v in dict(os.environ).items() if k != "PYTHONPATH"}
-    proc = subprocess.run(
-        [*fv_cmd, "functional-verification", str(request), "-o", str(outdir), "--format", "json"],
-        cwd=REPO_ROOT,
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if not proc.stdout.strip():
-        sys.exit(f"klt functional-verification failed (exit {proc.returncode}):\n{proc.stderr}")
-    return json.loads(proc.stdout)
 
 
 def _readings(report: dict, run_dir: Path) -> list[dict]:

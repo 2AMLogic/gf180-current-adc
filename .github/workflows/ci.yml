@@ -121,6 +121,9 @@ jobs:
       - name: Mixed check negative control, which must fail (sim/mixed-check/mixed_check.control.fv_request.json)
         run: ci/run_fv_request.sh fail sim/mixed-check/mixed_check.control.fv_request.json
 
+      - name: Transfer crossings, binding corners and near-limit RTL counts
+        run: python3 sim/transfer-vbias/test_transfer_limits.py
+
       - name: Functional verification record provenance (ci/test_fv_record_provenance.py)
         run: python3 ci/test_fv_record_provenance.py
 
