@@ -22,13 +22,13 @@ The Row 3 miss is a miss of the DRAFT candidate under the row's own worst-case a
 | Netlist | `../transfer/transfer.spice` (includes `design/current_adc_macro.spice` and, through it, `design/vendor/comparator.spice`; no `.control`), as committed, `243d1f78..` |
 | Requests | `transfer-vbias.request.json` (the grid, 540 units), `transfer-vbias.control.request.json` (negative control, 4 units) |
 | PDK | gf180mcuD, open_pdks `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7` (`report.json` `provenance.pdk.version`) |
-| Engine | ngspice 47, `batch` backend (`aws-batch-fleet`, Spot); grid job `klt-sim-49d81592224d` on `m6i.4xlarge`, `us-east-1`, 188 s, 8 workers (`environment.remote`); control job `klt-sim-375486caced6` |
+| Engine | ngspice 47, `batch` backend (`aws-batch-fleet`, Spot); grid job `klt-sim-49d81592224d` on `m6i.4xlarge`, `us-east-1`, 188 s, 8 workers (`environment.remote`); control job `klt-sim-375486caced6`, `m6i.4xlarge`, 25 s |
 | Client | `klt 0.10.13.dev46+gddcbf117d7a3`, the dispatch host's own; the fleet runner is `0.10.0` and reports `runner_compatibility = match` |
-| Invocation | `klt sim sim/transfer-vbias/transfer-vbias.request.json --max-units-per-job 540 --wait-for-capacity 600 --portable-paths -o <dir>`, then the same for the control request |
-| Capacity | the grid's launch was refused 3 times (`batch_no_capacity`, shared vCPU budget) and admitted on the 4th attempt after 181 s of the 600 s wait (`environment.remote.capacity_wait`); the control's wait is recorded in its report |
+| Invocation | `klt sim sim/transfer-vbias/transfer-vbias.request.json --max-units-per-job 540 --wait-for-capacity 600 --portable-paths -o <dir>`, then the control request with `--wait-for-capacity 3000` |
+| Capacity | the grid's launch was refused 3 times (`batch_no_capacity`, shared vCPU budget) and admitted on the 4th attempt after 181 s of the 600 s wait; the control's was refused 6 times and admitted after 1,332 s of its 3,000 s wait (`environment.remote.capacity_wait` in each report). The first control job, `klt-sim-5d07458a4705`, exhausted a 600 s wait without launching and was resubmitted; nothing ran under it |
 | Date | 2026-12-26 |
 | Netlist level | schematic only; no extracted (PEX) run |
-| Output | `report.json`, `control.report.json`, `values.json`; mixed check `reports/20261226-060716-18fa4922/` |
+| Output | `report.json`, `control.report.json`, `values.json`; mixed check `reports/20261226-060716-18fa4922/`; the macro-drift probe `macro-drift.probe.request.json`, `macro-drift.old-macro.report.json`, `macro-drift.new-macro.report.json` (under "klt sim --check") |
 | Coverage | 540 of 540 units `pass`; 0 failed, 0 errored, 0 inconclusive. Request status `pass_partial` because `t_trip_sim` is optional and absent at the 90 units at 100 pA, whose trip falls after the deck's 1.2 ms run, as at 1.0 V |
 
 ## Measurements
@@ -121,11 +121,13 @@ For Row 10 the terms go the other way and the limit still holds with 2.01x to sp
 
 - **A trip later than the window saturates** (`test_late_trip_saturates`, passed): on each range a trip just inside the 32,768-clock window reads as a count with a count-derived current (R1 32,766, R2 32,764; `ovf` = 0), and a trip driven after the window reads `count` = 32,767, `ovf` = 1, 32,768 count clocks and no count-derived current, and stays so when the late `comp_out` arrives. The runner refuses a record where this is not so, and one where a transfer unit saturates without exactly that reading.
 - **Trips fed 2 count clocks late** (`mixed_check.control.fv_request.json`, `MIXED_CHECK_CONTROL=trip_late_by_2_counts`): the model is left alone, so every count test must fail, and does: `control.fv_response.json` status `fail`, 6 of 8 tests, each count test at its first unit with `count` exactly 2 above the model (8,766 for 8,764 at 100 pA; 893 for 891 at 1 nA; 92 for 90 at 10 nA on R1; 8,992 for 8,990 at 10 nA on R2; 898 for 896 at 100 nA; 89 for 87 at 1 uA). `test_inputs` and `test_late_trip_saturates` drive no unit trip and pass. The runner refuses a record unless the control fails in exactly this way.
-- **Process axis** (`transfer-vbias.control.request.json`): the same measurements at every corner on the typical model sections with the process names kept. Its cross-process spread check (`ramp_v_per_s_process_spread`, a `derive` over the `process` axis) must fail, and does: `control.report.json` status `fail`, that check `fail`, every corner `pass`. The grid request carries the same check and it passes.
+- **Process axis** (`transfer-vbias.control.request.json`, 4 units on the fleet): the same measurements at every corner on the typical model sections with the process names kept (`typical`, `ff`; 3.3 V, 27 C, 100 nA on R2; both `vbias`). Its cross-process spread check (`ramp_v_per_s_process_spread`, a `derive` over the `process` axis, minimum 0.001) must fail, and does: `control.report.json` status `fail`, that check `fail` in both `vbias` groups with a spread of 0.0, every corner `pass`. The grid request carries the same check and it passes.
 
 ## klt sim --check
 
-`klt sim --check sim/transfer-vbias/report.json` reports `status: match`, `diagnosis: intact`: the three repo-side `environment.netlist_closure` entries (the deck, `design/current_adc_macro.spice`, `design/vendor/comparator.spice`) are `OK`. As in `../transfer/README.md`, the fourth include, `$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice`, is resolved by the executing host and is accepted on the report's PDK stamp, not hashed.
+`klt sim --check` on `report.json` and on `control.report.json` reports `status: drifted`, `diagnosis: indeterminate`. Two of the three repo-side `environment.netlist_closure` entries (the deck, `243d1f78..`, and `design/vendor/comparator.spice`, `0df618e7..`) are `OK`; the third, `design/current_adc_macro.spice`, is `DRIFTED`: both reports ran the macro at `97a3fe38f9bb3128a9101ed12433516238acbb204c66cbaab115b3b7a2efae69`, and the tree now holds `95f1685362cf3683d542fbc0208c4871ac1b0c1a79b62d8cf6614f55fc5ea8ab`. The edit landed on `main` after the grid had run (PR #80, DR-0007): the three integration switches' junctions `ad`/`as` 0.75p to 1p and `pd`/`ps` 3.5u to 4u, so that the schematic declares the junctions the layout draws. The fourth include, `$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice`, is resolved by the executing host and is accepted on the report's PDK stamp, as in `../transfer/README.md`.
+
+**The drift does not move a count.** `macro-drift.probe.request.json` is the grid request cut to its four binding corners (both Row 3 corners, the Row 10 corner on R2, and the Row 10 corner on R1 at 100 pA) without the process-axis check, run locally (`--backend local`, ngspice 47 on the dispatch host, `klt 0.10.13.dev46+gddcbf117d7a3`) against a copy of the tree with the macro at each hash: `macro-drift.old-macro.report.json` carries `97a3fe38..` and `macro-drift.new-macro.report.json` `95f16853..` in `environment.netlist_closure[1]`, the deck and comparator entries being equal. The old-macro run reproduces the fleet's `t_trip_sim` at its three simulated corners to all ten digits recorded. Between the two macros the trip time moves by at most 0.0018 % (`ss`, 3.63 V, 125 C, 10 nA on R2: 777.041589 to 777.027840 us), 0.0008 % at the R1 Row 3 corner and 0.0002 % at the R2 one: under 0.001 counts at every binding case, against a one-count margin. The counts in this record therefore stand for the macro as committed; the grid was not re-run, and a record that re-runs it supersedes this one.
 
 ## Notes
 
@@ -141,9 +143,13 @@ For Row 10 the terms go the other way and the limit still holds with 2.01x to sp
 
 ```
 f6abc547b8ec0e4b259d059ebf473a58191eb6bdca8da618b50868fb2c9d0474  report.json
+395807487a664e70676106cb922069b36e7abfde9c72d1b41d262702df3f7e3b  control.report.json
 b203099ea72515e517cd5f3c547bdfab583bce09fc13bd521242b534fdad4357  values.json
 e984b4b7df38b0743e39b0cce761002785ce493e51b1d5eb211f2d81882eb73c  transfer-vbias.request.json
 74745caa5209a336be170a73c4a70e78a00d47782927074ebc04b9aef2c1df74  transfer-vbias.control.request.json
+1456c2eaf3fd9b07c3aed013688650e43801541e584878931fe2a185f15e3332  macro-drift.old-macro.report.json
+6ba5372a270c3e73eb6bff672d4c2f3d19e3750467de3d7c969f378d7b80f86a  macro-drift.new-macro.report.json
+dec5dbd789d1742b08dbf89cc8a53881f6421ae3001eb562b0d6dfdd36dd9c50  macro-drift.probe.request.json
 736157ef2bdcfe91f50307f17f3bbf66043876c57138410a19d2a0652fa28daa  test_mixed_check_vbias.py
 320fedffc1ee7d9edc85dd750ad501dd457a180ffa278169a098ba54edc6ff2f  run_mixed_check_vbias.py
 2e1a2181c80586aef361cbee79eef597a87012a44711b4e17355e38cab956672  mixed_check.fv_request.json
@@ -166,4 +172,4 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  reports/202612
 e98a7f8512529c19d5b0dbf7d1b85f05a6b5de00737d201b4a14309c1f22aa3d  reports/20261226-060716-18fa4922/run/test_icarus.log
 ```
 
-`record.md` itself carries the input digests; `control.report.json` is listed here once it is committed.
+`record.md` itself carries the input digests.
