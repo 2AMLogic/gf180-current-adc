@@ -20,10 +20,8 @@ import argparse
 import datetime as dt
 import json
 import math
-import os
 from pathlib import Path
 import re
-import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
@@ -32,7 +30,14 @@ sys.path.insert(0, str(HERE.parent / "mixed-check"))
 sys.path.insert(0, str(REPO_ROOT / "tb"))
 from run_mixed_check import _fail, _readings, _sha256  # noqa: E402
 from summarize_benches import vbias_replay_inputs  # noqa: E402
-from run_functional import _git, _keep_artifacts, _resolve_fv_cmd, _sanitize_host_paths, _verify_record  # noqa: E402
+from run_functional import (  # noqa: E402
+    _git,
+    _keep_artifacts,
+    _resolve_fv_cmd,
+    _run_fv,
+    _sanitize_host_paths,
+    _verify_record,
+)
 
 REQUEST = HERE / "mixed_check.fv_request.json"
 CONTROL_REQUEST = HERE / "mixed_check.control.fv_request.json"
@@ -160,17 +165,6 @@ def check(readings: list[dict], control: dict, base: dict, units: list[dict]) ->
         late = label == "late"
         if (r["ovf"], r["has_count_derived_current"]) != (int(late), not late) or (late and r["count"] != COUNT_MAX):
             _fail(f"{label} trip on {rng}: {r}")
-
-
-def _run_fv(fv_cmd: list[str], request: Path, outdir: Path) -> dict:
-    env = {k: v for k, v in dict(os.environ).items() if k != "PYTHONPATH"}
-    proc = subprocess.run(
-        [*fv_cmd, "functional-verification", str(request), "-o", str(outdir), "--format", "json"],
-        cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=False,
-    )
-    if not proc.stdout.strip():
-        sys.exit(f"klt functional-verification failed (exit {proc.returncode}):\n{proc.stderr}")
-    return json.loads(proc.stdout)
 
 
 def main() -> int:
