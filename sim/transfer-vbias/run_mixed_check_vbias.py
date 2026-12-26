@@ -56,6 +56,7 @@ INPUTS = [
     HERE.parent / "transfer_vbias_grid.py",
     HERE.parent / "transfer_timing.py",
     REPO_ROOT / "tb" / "test_current_adc_ctrl.py",
+    REPO_ROOT / "tb" / "run_functional.py",
     REQUEST,
     CONTROL_REQUEST,
 ]
