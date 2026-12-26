@@ -41,13 +41,13 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:caa7f4bda6c096cc211b772485da30cf83fe32bf7affb2c3e1d7902f9add8859",
+        "content_hash": "sha256:52a1f4d8af2d20b1870330f1a3ec0d552d1c250427cccec236706ff7d5f105ab",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
           "t1_item": 1,
           "path": null,
-          "content_hash": "sha256:caa7f4bda6c096cc211b772485da30cf83fe32bf7affb2c3e1d7902f9add8859",
+          "content_hash": "sha256:52a1f4d8af2d20b1870330f1a3ec0d552d1c250427cccec236706ff7d5f105ab",
           "input_verified": true,
           "members": [
             {
@@ -55,7 +55,7 @@
                 "path": "design/current_adc_macro.spice",
                 "scope": "repo"
               },
-              "content_hash": "sha256:97a3fe38f9bb3128a9101ed12433516238acbb204c66cbaab115b3b7a2efae69",
+              "content_hash": "sha256:95f1685362cf3683d542fbc0208c4871ac1b0c1a79b62d8cf6614f55fc5ea8ab",
               "status": "verified"
             },
             {
@@ -71,7 +71,7 @@
                 "path": "layout/build/current_adc_macro.spice",
                 "scope": "repo"
               },
-              "content_hash": "sha256:fdc9559f45ad50e85e7e65faf22b0f951aa355a96e37a0e6df988623c22a9867",
+              "content_hash": "sha256:2954ee70ac3234d4d2dac19cea5c4ed76f71220c03d01cd56bfdbff16f81f541",
               "status": "verified"
             },
             {
@@ -367,7 +367,7 @@
       "reason": null,
       "graded_by_build": true,
       "citation": {
-        "file": "signoff/evidence/item4-analog.lvs.json",
+        "file": "signoff/evidence/item4-analog.lvs.dr0007.json",
         "command": null,
         "kind": "lvs",
         "check_status": "match",

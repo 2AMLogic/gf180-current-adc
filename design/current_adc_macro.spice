@@ -92,10 +92,12 @@ Xamp  vbias  i_in p_bias amp_out VDD VSS current_adc_amp
 XM_invp range_r2_n range_r2 VDD VDD pfet_03v3 W=4u L=0.5u nf=1 m=1
 XM_invn range_r2_n range_r2 VSS VSS nfet_03v3 W=2u L=0.5u nf=1 m=1
 
-* DR-0002 section 2.1/2.2 Bias-2 low-leakage NMOS switches (W=1u, L=2u)
-XM_rst   amp_out rst_sw     i_in    VSS nfet_03v3 W=1u L=2u nf=1 m=1 ad=0.75p as=0.75p pd=3.5u ps=3.5u
-XM_range c2_node range_r2   i_in    VSS nfet_03v3 W=1u L=2u nf=1 m=1 ad=0.75p as=0.75p pd=3.5u ps=3.5u
-XM_park  amp_out range_r2_n c2_node VSS nfet_03v3 W=1u L=2u nf=1 m=1 ad=0.75p as=0.75p pd=3.5u ps=3.5u
+* DR-0002 section 2.1/2.2 Bias-2 low-leakage NMOS switches (W=1u, L=2u).
+* ad/as/pd/ps are the junctions the layout draws (1 x 1 um per S/D), which LVS does not
+* compare; layout/pex/check_pex.py fails if they differ (DR-0007).
+XM_rst   amp_out rst_sw     i_in    VSS nfet_03v3 W=1u L=2u nf=1 m=1 ad=1p as=1p pd=4u ps=4u
+XM_range c2_node range_r2   i_in    VSS nfet_03v3 W=1u L=2u nf=1 m=1 ad=1p as=1p pd=4u ps=4u
+XM_park  amp_out range_r2_n c2_node VSS nfet_03v3 W=1u L=2u nf=1 m=1 ad=1p as=1p pd=4u ps=4u
 
 * Matched 10-unit Option-B MIM integration bank (0.7702 pF/unit: 1 unit R1, +9 units R2 = 7.702 pF)
 * Bottom plate (Metal4) driven by low-impedance amp_out to shield i_in / c2_node top plates.

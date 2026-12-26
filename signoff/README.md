@@ -19,12 +19,14 @@ Verdict of record ([`tier-report.json`](tier-report.json), rendered from
 | `evidence/item1-analog.json`, `evidence/item1-digital.json` | `klt signoff --attest 1` envelopes, written by the pinned klt on a passing attestation |
 | `evidence/item2-analog.json` | `klt signoff --attest 2` envelope for the analog GDS, written by the pinned klt on a passing attestation |
 | `../layout/reports/current_adc_macro.drc.json` | the `klt drc` report `3.analog` cites; written by `layout/verify_current_adc.py`, unchanged here |
-| `evidence/item4-analog.lvs.json` | Analog LVS comparison against the item 1 SPICE view |
+| `evidence/item4-analog.lvs.dr0007.json` | Analog LVS comparison against the item 1 SPICE view, cited by the manifest; it supersedes `evidence/item4-analog.lvs.json`, kept as recorded (DR-0007) |
 | `tier-report.json` | the machine-readable `klt signoff --manifest` result (`-o`, exit `3` is the below-T1 verdict of record) |
 | `check_analog_freshness.py` | the analog inventory's freshness check: render the SPICE view with the standard library and byte-compare it with the committed one |
 | `check_synth_record.py` | the digital inventory's freshness check: the synthesis record's input hash is the committed RTL's SHA-256 |
 | `run_signoff.sh` | the reproducer and drift gate, through the pinned klt; `--mint` also builds the stream in a scratch directory for item 2's regeneration hash |
 | `test_signoff_gate.py` | Checks for drift in sources, derived artifacts, DRC inputs and coverage declarations. Checks that the standalone freshness script rejects a stale view, that a refused mint preserves the signoff files, and that a staged edit is installed by the mint. |
+| `../.github/workflows/ci.yml` | the CI workflow: runs the gate, the detection test, the bench reducer's test and both cocotb requests on every pull request and push to `main` |
+| `../ci/run_fv_request.sh` | runs one `klt functional-verification` request through the pinned klt, writes no record, and requires the status named: `pass`, or `fail` for the mixed check's control |
 
 ## Verdict
 
@@ -39,7 +41,7 @@ Verdict of record ([`tier-report.json`](tier-report.json), rendered from
 | 7 Post-layout verification | unmet `no_evidence` | unmet `no_evidence` | none: no extraction, nothing re-simulated on an extracted netlist (DR-0006 §4) |
 | 8 Characterization report | unmet `no_evidence` | unmet `no_evidence` | none |
 | 9 Testbenches shipped | unmet `no_evidence` | unmet `no_evidence` | `sim/` and `tb/` benches exist; no item 9 inventory or attestation |
-| 10 Repo hygiene | unmet `no_evidence` | unmet `no_evidence` | none: no item 10 inventory, and the repository has no CI workflow to run one |
+| 10 Repo hygiene | unmet `no_evidence` | unmet `no_evidence` | none: no item 10 inventory. CI runs the gate since `.github/workflows/ci.yml`; the attestation waits for a run on `main` and is the owner's action (Unresolved checks, 3) |
 | 11 Power delivery (structural) | unmet `no_evidence` | unmet `no_evidence` | digital: gate 1 of `flow/README.md` (`power.pdn: true` in `flow/reports/par.json`); gates 2 and 3 not run. Analog: no `klt erc` read |
 | T2, T3, T4 | unmet `tier_not_supported` | unmet `tier_not_supported` | outside what this toolkit can check |
 
@@ -55,15 +57,18 @@ re-hashed at grading (`input_verified: true`); a member that moved turns that pa
 `unverifiable_provenance`.
 
 **Analog partition** (`current_adc_macro`): 6 checks, set digest
-`sha256:caa7f4bda6c096cc211b772485da30cf83fe32bf7affb2c3e1d7902f9add8859`.
+`sha256:52a1f4d8af2d20b1870330f1a3ec0d552d1c250427cccec236706ff7d5f105ab`. The
+digest and two member hashes moved at the DR-0007 mint: the source and the view
+changed together, and the other three members did not
+([DR-0007](../spec/decision-records/DR-0007-switch-junction-declarations.md)).
 
 | Member | Role | SHA-256 |
 |---|---|---|
-| `design/current_adc_macro.spice` | source | `97a3fe38f9bb3128a9101ed12433516238acbb204c66cbaab115b3b7a2efae69` |
+| `design/current_adc_macro.spice` | source | `95f1685362cf3683d542fbc0208c4871ac1b0c1a79b62d8cf6614f55fc5ea8ab` |
 | `design/vendor/comparator.spice` | source | `0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a` |
 | `layout/gen_current_adc.py` | source (the generator) | `53ae230b2cc4c2299fde223b431a02886e27aafe98a3db2bf084d42e27bb5f96` |
 | `layout/spice_export.py` | source (the SPICE renderer the generator and the freshness check share) | `8c2ca5e43dffa2110f47b45dc24e754b5f4b4380c2c61add7ff312095d2c2ac3` |
-| `layout/build/current_adc_macro.spice` | derived | `fdc9559f45ad50e85e7e65faf22b0f951aa355a96e37a0e6df988623c22a9867` |
+| `layout/build/current_adc_macro.spice` | derived | `2954ee70ac3234d4d2dac19cea5c4ed76f71220c03d01cd56bfdbff16f81f541` |
 | `signoff/item1-analog.inventory.json` | the inventory | `b5394f45fb29642f76e7f76d551a6b6dcb9e376025ac32f0cc87a0fb9532d974` |
 
 Freshness: `check_analog_freshness.py` renders the SPICE view from the committed sources with
@@ -309,6 +314,16 @@ bound SPICE hash `994b841c…`. A comment-header edit changed that hash to `fdc9
 the derived view attested by item 1. The new run used that view and the same GDS
 (`c7b5199b…`). KLayout matched 80/80 devices, 34/34 nets and 9/9 pins with zero errors.
 
+A third comparison, [`item4-analog.lvs.dr0007.json`](evidence/item4-analog.lvs.dr0007.json),
+now cited by the manifest, supersedes that one for signoff. It bound `fdc9559f…`;
+[DR-0007](../spec/decision-records/DR-0007-switch-junction-declarations.md) then set the
+three switches' declared junction sizes in the source to the drawn ones, and the
+regenerated view is `2954ee70…`. The new run used that view and the same GDS, and
+matched 80/80 devices, 34/34 nets and 9/9 pins with zero errors and the same six
+warnings. The two reports differ in `environment.reference_sha256` alone, as LVS
+compares no MOSFET's diffusion geometry: that is why `layout/pex/check_pex.py` holds
+the switches' declared junctions to the extracted ones.
+
 The report's six warning-level findings qualify the match.
 
 | Finding | Scope of the comparison |
@@ -493,7 +508,7 @@ import json
 from verify_current_adc import make_lvs_request
 print(json.dumps(make_lvs_request("layout/build/current_adc_macro.gds", "layout/build/current_adc_macro.spice")))
 ' | uvx --from "$klt_install" --with klayout==0.30.14 klt lvs - --format json \
-  | cmp - signoff/evidence/item4-analog.lvs.json
+  | cmp - signoff/evidence/item4-analog.lvs.dr0007.json
 ```
 
 After an LVS input changes, append a new comparison and update the manifest citation.
@@ -545,8 +560,19 @@ that ran; no check that ran failed.
    by hash and by its input hash against the RTL, not re-derived. Closing this takes a re-run
    under the pinned klt with the PDK present, and a decision on which klt build the record is
    minted under.
-3. **No CI runs the gate.** The repository has no workflow; `run_signoff.sh` and the test are run
-   by hand. Item 10 (repo hygiene) has no inventory until there is a CI run to attest.
+3. **CI runs the gate, but no run on `main` exists yet and item 10 is unattested.**
+   [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `run_signoff.sh`, this
+   detection test, `sim/test_summarize_benches.py` and both cocotb requests
+   (`tb/current_adc_ctrl.fv_request.json` and `sim/mixed-check/mixed_check.fv_request.json`,
+   through `ci/run_fv_request.sh`) on every pull request and push to `main`, each klt call
+   at the `layout/toolchain.json` commit. The mixed check's control request runs there too
+   and must fail, which is how the job shows that a failing cocotb test fails it. Not run in
+   CI: the mutation pass behind `tb/reports/*/mutation_response.json` (`klt
+   functional-verification --mutations`), which the record runner performs by hand, and the
+   analog `klt sim` benches, which need the PDK and the batch fleet. Item 10 (repo hygiene)
+   still has no inventory: the attestation cites a run on `main`, which exists only after the
+   workflow merges, and re-attesting is the owner's action (the pinned klt's `signoff` docs,
+   "Item 10"). Both partitions' inventories follow in a second PR.
 4. **Item 9 pins.** No testbench inventory exists. The analog benches' `klt sim --check` verdict
    is `indeterminate` because the PDK include is resolved on the executing host (DR-0006 §5);
    an item 9 attestation would carry that.

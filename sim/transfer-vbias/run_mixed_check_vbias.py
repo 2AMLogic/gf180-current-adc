@@ -20,6 +20,7 @@ import argparse
 import datetime as dt
 import json
 import math
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -124,9 +125,10 @@ def check(readings: list[dict], control: dict, base: dict, units: list[dict]) ->
         _fail(f"the negative control did not fail as it must: failed {sorted(failed)}, passed {sorted(passed)}")
     for t in tests:
         if t["name"] in COUNT_TESTS:
-            m = re.search(r"^count (\d+) .* model (\d+)$", t.get("error_message") or "")
+            message = t.get("error_message") or ""
+            m = re.search(r"^count (\d+) .* model (\d+)$", message.partition("\n")[0])
             if not m or int(m.group(1)) - int(m.group(2)) != 2:
-                _fail(f"the negative control failed {t['name']} for another reason: {t.get('error_message')}")
+                _fail(f"the negative control failed {t['name']} for another reason: {message}")
     transfer = [r for r in readings if r["kind"] == "transfer"]
     if sorted(r["corner_id"] for r in transfer) != sorted(u["corner_id"] for u in units):
         _fail(f"{len(transfer)} readings for {len(units)} units")
@@ -149,9 +151,10 @@ def check(readings: list[dict], control: dict, base: dict, units: list[dict]) ->
 
 
 def _run_fv(fv_cmd: list[str], request: Path, outdir: Path) -> dict:
+    env = {k: v for k, v in dict(os.environ).items() if k != "PYTHONPATH"}
     proc = subprocess.run(
         [*fv_cmd, "functional-verification", str(request), "-o", str(outdir), "--format", "json"],
-        cwd=REPO_ROOT, capture_output=True, text=True, check=False,
+        cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=False,
     )
     if not proc.stdout.strip():
         sys.exit(f"klt functional-verification failed (exit {proc.returncode}):\n{proc.stderr}")
@@ -164,7 +167,6 @@ def main() -> int:
     args = ap.parse_args()
     units = json.loads((HERE / "values.json").read_text())
     fv_cmd = _resolve_fv_cmd()
-    klt_ver = subprocess.run([*fv_cmd, "--version"], capture_output=True, text=True, check=True).stdout.strip()
     when = dt.datetime.now(dt.timezone.utc)
     rid = f"{when.strftime('%Y%m%d-%H%M%S')}-{_git('rev-parse', '--short=8', 'HEAD')}"
     out = args.reports_dir.resolve() / rid
@@ -180,6 +182,7 @@ def main() -> int:
         (out / name).write_text(_sanitize_host_paths(json.dumps(report, indent=2)) + "\n")
         if run_name == "run":
             readings = _readings(report, out / run_name)
+            klt_version = report["provenance"]["klt_version"]
         if not _keep_artifacts(out / run_name, report):
             _fail(f"{name} names no artifact under {run_name}/")
         (out / xml_name).write_text(_sanitize_host_paths((out / run_name / f"results_{report['engine']}.xml").read_text()))
@@ -214,7 +217,9 @@ def main() -> int:
         for c in cases
     )
     test_rows = "\n".join(f"| `{t['name']}` | {t['status']} |" for t in base["tests"])
-    control_rows = "\n".join(f"| `{t['name']}` | {t['status']} | {t.get('error_message') or ''} |" for t in control["tests"])
+    control_rows = "\n".join(
+        f"| `{t['name']}` | {t['status']} | {(t.get('error_message') or '').replace(chr(10), ' ')} |" for t in control["tests"]
+    )
     window_rows = "\n".join(
         f"| {r['range']} | {r['label']} | {r['t_trip_s'] * 1e3:.5f} | {r['count']} | {r['ovf']} | {r['pulses']} | "
         f"{'yes' if r['has_count_derived_current'] else 'no'} |" for r in readings if r["kind"] == "window"
@@ -263,7 +268,7 @@ counts; {verdicts['row3_with_row_terms']} with Row 3's worst-case terms. Counter
 
 ## Provenance
 
-- **Tool versions**: `{klt_ver}`; `{env.get('engine')}` `{env.get('engine_version')}`; cocotb `{env.get('cocotb_version')}`; `random_seed = {env.get('random_seed')}`
+- **Tool versions**: `klt {klt_version}`; `{env.get('engine')}` `{env.get('engine_version')}`; cocotb `{env.get('cocotb_version')}`; `random_seed = {env.get('random_seed')}`
 - **Base commit at run start**: `{_git('rev-parse', 'HEAD')}`
 - **Timestamp (UTC)**: `{when.strftime('%Y-%m-%dT%H:%M:%SZ')}`
 - **Reproduce**: `python3 sim/transfer-vbias/run_mixed_check_vbias.py`

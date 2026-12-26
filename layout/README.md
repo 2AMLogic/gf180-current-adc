@@ -19,6 +19,10 @@ Deterministic `klayout.db` physical layout generator (`gen_current_adc.py`) and 
 - `current_adc_macro.drc.json`: `klt drc --deck gf180mcu` report (`status: "clean"`, `violation_count: 0`); `verify_current_adc.py` also runs the native Foundry KLayout `gf180mcu.drc` runset (`variant=gf180mcuD`, `decks=all,-cup`: FEOL, BEOL, Offgrid, Antenna, Density, Dummy fill = `0` violations) and asserts `0` shapes on passivation `(37, 0)`.
 - `current_adc_macro.lvs.json`: `klt lvs --deck gf180mcu` report (`status: "match"`, `error_count: 0`, `80/80` devices matched with `combine_devices: false`, `9/9` top-level pins anchored, MOS `L/W`, resistor `R/L/W`, and MIM capacitor plate area/perimeter `A/P` compared; for `cap_mim_2f0_m4m5_noshield`, `A` and `P` are the LVS-verified physical quantities and nominal `C` follows from the Option-B `2.0 fF/µm²` density, while the `subckt-call` `C=0` placeholder parameter is excluded).
 
+## Parasitic extraction (`layout/pex/`, issue #70)
+
+`layout/pex/` holds the stream extracted with parasitics through the pinned klt (`current_adc_macro.pex.spice`, `sha256:3953f5db…`, bound to the GDS hash), the klt report, and `check_pex.py`: a check that the extracted netlist is the LVS reference with the same nine ports, 80 devices, connectivity and drawn sizes, with each of the 13 MIM units the schematic's size on the schematic's nets -- the capacitance LVS does not compare -- and with the three switches' declared junction sizes equal to the extracted ones, which LVS does not compare either ([DR-0007](../spec/decision-records/DR-0007-switch-junction-declarations.md)). The same match names the 25 nets the layout leaves anonymous, which gives `current_adc_macro.pex.sim.spice`, the netlist [`../sim/pex/`](../sim/pex/README.md) simulates. Extraction limits are stated in [`pex/README.md`](pex/README.md); CI runs `check_pex.py`'s negative controls (`test_check_pex.py`).
+
 ## Reproduction
 
 ```bash
