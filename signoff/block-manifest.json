@@ -9,7 +9,7 @@
   "evidence": {
     "1.analog": {
       "file": "signoff/evidence/item1-analog.json",
-      "content_hash": "sha256:caa7f4bda6c096cc211b772485da30cf83fe32bf7affb2c3e1d7902f9add8859"
+      "content_hash": "sha256:52a1f4d8af2d20b1870330f1a3ec0d552d1c250427cccec236706ff7d5f105ab"
     },
     "1.digital": {
       "file": "signoff/evidence/item1-digital.json",
@@ -108,7 +108,7 @@
       }
     },
     "4.analog": {
-      "file": "signoff/evidence/item4-analog.lvs.json",
+      "file": "signoff/evidence/item4-analog.lvs.dr0007.json",
       "content_hash": "sha256:c7b5199bd94098502a81e1a6684e611d9450be94d4396c53261d3cafd529b38a"
     }
   }

@@ -32,6 +32,7 @@ is set, changed or scoped. Each one decides a single subject and carries a
 | [`DR-0004-die-interface.md`](decision-records/DR-0004-die-interface.md) | The block's interface to the die: the current-input and frequency-output pins, and each Run 3 user's current against the block's range and floor (proposed, ratified by its own procedure) |
 | [`DR-0005-ctrl-ports.md`](decision-records/DR-0005-ctrl-ports.md) | Digital controller reset, busy status, and mid-conversion restart |
 | [`DR-0006-recorded-evidence-and-status.md`](decision-records/DR-0006-recorded-evidence-and-status.md) | What the committed simulation and layout records show against each spec row; the `Design stage` token, the measured-area field and the DRAFT row statuses restated against them |
+| [`DR-0007-switch-junction-declarations.md`](decision-records/DR-0007-switch-junction-declarations.md) | The three switches' declared junction sizes set to the drawn ones, the check that holds them, and what that does to DR-0002's floor figures (proposed) |
 
 To change a row: add a new `DR-NNNN-<slug>.md` with the next unused number,
 state what it supersedes and why, and commit it with the spec change it

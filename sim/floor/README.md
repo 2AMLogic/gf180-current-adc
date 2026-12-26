@@ -64,3 +64,19 @@ b3227d11b7b7df43cd6a84b4994dc116480960aa63d53443084fda4ea3e4a2d2  values.json
 `floor.tol.spice` (the bench deck plus one `.options` line) sets `reltol = 5e-7`, `vntol = 1e-7` V, `abstol = 1e-15` A. Sizing, from the 8 fA bench resolution: ngspice's convergence band on a node at `V` volts is `reltol * |V| + vntol`. With the readout node near `vbias = 1 V` that is `5e-7 * 1 + 1e-7 = 0.6 uV`. Referred to input current over the 100 us window, `0.7702 pF * 0.6 uV / 100 us = 4.6 fA`, under 8 fA. `abstol` is 1 fA, also under 8 fA. At ngspice's defaults (`1e-3`, `1 uV`, `1 pA`) the same band is about 1 mV, or 7.7 pA. `floor.halftol.spice` halves all three for the typical-control halving check. The 8 fA "below floor" rule is unchanged.
 
 **Status (2026-12-25): these tolerances have no recorded run yet.** Every number above this section, and `values.json`, comes from `report.json` and `floor.spice`, which sets no tolerances and which this change leaves untouched. Whether any of those readings is above or below a solver band is not known; they must not be read as resolved by this change. `floor.tol.spice` (SHA-256 `2b130a11fbc62e6f5533e74227624a77a7b681ac9961f0702eb854e5b9478a22`) is run by `floor.tol.request.json`, `floor.tol.control.request.json` and, halved, `floor.halftol.control.request.json`, each with `timeout_s = 130`. Their records (`tol.report.json`, `control.tol.report.json`, `control.halftol.report.json`, `values.tol.json`) are not committed: on 2026-12-25 the Spot fleet refused to launch the jobs for lack of capacity. Issue #67 stays open for them.
+
+## Supersession (switch junction declarations, DR-0007)
+
+Every reading in this record was taken on a `design/current_adc_macro.spice` that declared the
+three switches' junctions at 0.75 µm² and 3.5 µm. The layout draws them at 1.0 µm² and 4.0 µm,
+and [DR-0007](../../spec/decision-records/DR-0007-switch-junction-declarations.md) set the declarations to the drawn sizes, so the macro in the tree is no longer the one
+`report.json` ran on. The reports are not re-run and stay as recorded.
+
+What is known about the difference is one corner, measured on the issue #70 record
+([`../pex/README.md`](../pex/README.md)): typical, 125 °C, 3.3 V, R1, at the tightened
+tolerances. There the extracted netlist, and the schematic as corrected, read 0.468 pA with the
+clocks stopped, against the 0.380 pA this record's declarations give. So the 125 °C row of the
+Results table (0.346 pA to 0.421 pA stopped, 0.363 pA to 0.550 pA running) is low at that unit
+by 23 %. **The ratio at the other fourteen 125 °C units, at the other supplies and processes, and
+at 27 °C and −40 °C, is not measured**, nor is the Row 6 gate on the corrected schematic. No
+figure in this file is restated.

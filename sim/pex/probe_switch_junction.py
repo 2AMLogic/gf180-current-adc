@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Why the extracted floor reads higher than the schematic's: the three switch junctions.
+"""Why the extracted floor read higher than the schematic's before DR-0007: the three switch junctions.
 
 The extracted netlist gives the reset, range and park switches their drawn junctions
-(`AS=AD=1P`, `PS=PD=4U`); the schematic declares `ad=as=0.75p`, `pd=ps=3.5u`
-(`design/current_adc_macro.spice`), and LVS does not compare them. This writes a copy of the
-bench netlist with only those twelve tokens set to the schematic's, a deck and a one-unit
-request beside the others, and runs the typical, 125 C, 3.3 V, clocks-stopped unit of
-`floor-extracted` on it, once. The report is kept with the other local reports; the copy and
-the request are committed, so the report's hashes are checkable from the tree.
+(`AS=AD=1P`, `PS=PD=4U`); until DR-0007 `design/current_adc_macro.spice` declared `ad=as=0.75p`,
+`pd=ps=3.5u`, and LVS does not compare them. This writes a copy of the bench netlist with only
+those twelve tokens set to those earlier declarations, a deck and a one-unit request beside the
+others, and runs the typical, 125 C, 3.3 V, clocks-stopped unit of `floor-extracted` on it, once.
+The report is kept with the other local reports; the copy and the request are committed, so the
+report's hashes are checkable from the tree. DR-0007 since set the schematic's declarations to the
+drawn sizes, so the copy's junctions are no longer what the schematic declares; it stays as the
+record of why the earlier schematic read 23 % low, and nothing here is regenerated.
 Run from the repository root: python3 sim/pex/probe_switch_junction.py
 """
 import json
