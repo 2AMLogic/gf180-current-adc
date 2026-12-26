@@ -130,10 +130,12 @@ class TransferLimits(unittest.TestCase):
             subprocess.run(run, cwd=repo, check=True)
             record, = (bench / "reports").glob("*/values.json")
             data = json.loads(record.read_text())
-            solver_options = "sim/solver_options.py"
-            digest = hashlib.sha256((repo / solver_options).read_bytes()).hexdigest()
-            self.assertEqual(data["inputs"][solver_options], digest)
-            self.assertIn(f"{digest}  {solver_options}", (record.parent / "record.md").read_text().splitlines())
+            record_lines = (record.parent / "record.md").read_text().splitlines()
+            for source in ("sim/solver_options.py", "tb/run_functional.py"):
+                with self.subTest(source=source):
+                    digest = hashlib.sha256((repo / source).read_bytes()).hexdigest()
+                    self.assertEqual(data["inputs"].get(source), digest)
+                    self.assertIn(f"{digest}  {source}", record_lines)
             reading = next(r for r in data["readings"] if r.get("corner_id") == first["corner_id"])
             self.assertEqual((reading["count"], reading["ovf"], reading["pulses"]), (32767, 0, 32767))
             self.assertEqual(data["verdicts"]["counter_limit"]["R1"], "missed")
