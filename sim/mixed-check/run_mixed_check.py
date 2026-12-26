@@ -60,6 +60,7 @@ INPUTS = {
     "sim/floor/values.json": HERE.parent / "floor" / "values.json",
     "rtl/current_adc_ctrl.sv": REPO_ROOT / "rtl" / "current_adc_ctrl.sv",
     "sim/mixed-check/test_mixed_check.py": BENCH,
+    "sim/transfer_timing.py": HERE.parent / "transfer_timing.py",
     "sim/nominal_values.py": HERE.parent / "nominal_values.py",
     "tb/test_current_adc_ctrl.py": REPO_ROOT / "tb" / "test_current_adc_ctrl.py",
     "sim/mixed-check/mixed_check.fv_request.json": REQUEST,

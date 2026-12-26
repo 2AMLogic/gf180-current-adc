@@ -5,12 +5,12 @@ append-only record under `sim/transfer-vbias/reports/<rid>/`, laid out as `sim/m
 (`fv_response.json`, `results_icarus.xml`, `run/`, the control's three, `values.json`,
 `record.md`). `values.json` of the record holds the per-unit counts and the binding cases: per
 range the lowest top-of-range count at 1.1 V and the highest bottom-of-range count at 0.9 V, each
-with Row 9's clock tolerance, and again with the spec's worst-case terms applied to the swing,
+with Row 9's clock tolerance, and a separate linear estimate across all corners with the spec's terms on the swing,
 since the deck trips at an ideal `vdd / 2` (Row 3's at the top of a range, Row 10's at the bottom).
 
 Nothing is written as a record unless the run passed, every unit has exactly one reading, no
 reading carries a floor or a current, both late trips saturated without a current, and the
-control run failed each count test by exactly the 2 counts it adds. A unit that saturates or
+control run failed each count test at its reference conversion by exactly the 2 counts it adds. A unit that saturates or
 misses a spec figure is recorded, not refused.
 """
 
@@ -31,6 +31,7 @@ REPO_ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent / "mixed-check"))
 sys.path.insert(0, str(REPO_ROOT / "tb"))
 from run_mixed_check import _fail, _readings, _sha256  # noqa: E402
+from transfer_timing import trip_time_ps  # noqa: E402
 from run_functional import _git, _keep_artifacts, _resolve_fv_cmd, _sanitize_host_paths, _verify_record  # noqa: E402
 
 REQUEST = HERE / "mixed_check.fv_request.json"
@@ -44,6 +45,7 @@ INPUTS = [
     HERE.parent / "mixed-check" / "test_mixed_check.py",
     HERE.parent / "mixed-check" / "run_mixed_check.py",
     HERE.parent / "nominal_values.py",
+    HERE.parent / "transfer_timing.py",
     REPO_ROOT / "tb" / "test_current_adc_ctrl.py",
     REQUEST,
     CONTROL_REQUEST,
@@ -70,48 +72,54 @@ OTHER_TESTS = {"test_inputs", "test_late_trip_saturates"}
 
 
 def model_count(rng: str, t_trip_s: float, clock_scale: float = 1.0) -> int:
-    """The controller's count (the model the bench checks against the RTL at 20 MHz) for a clock
-    `clock_scale` times 20 MHz. Above 32,767 the controller saturates."""
+    """Unclipped count from the controller timing model at `clock_scale` times 20 MHz."""
     tau = t_trip_s * clock_scale / T_CLK_S
     if rng == "R1":
         return math.ceil((math.ceil(tau) + 2) / 10)
     return max(1, math.ceil(tau) - 1)
 
 
+def linear_swing_estimate(r: dict, scale: float, sign: int) -> dict:
+    """Estimate a shifted crossing assuming the whole release-to-trip time scales with swing."""
+    vref = r["vdd_v"] / 2
+    swing = vref - r["vbias_v"]
+    shifted_swing = swing + sign * (vref * TRIP_DIV_TOL + V_OS_SUM_V)
+    estimated_time = r["t_trip_s"] * (shifted_swing / swing)
+    expected = estimated_time * scale / (CLK_PER_COUNT[r["range"]] * T_CLK_S)
+    modeled = model_count(r["range"], estimated_time, scale)
+    return {
+        "corner_id": r["corner_id"], "vdd_v": r["vdd_v"], "t_trip_source": r["t_trip_source"],
+        "t_trip_s": r["t_trip_s"], "swing_ideal_v": swing, "swing_with_row_terms_v": shifted_swing,
+        "estimated_trip_s": estimated_time, "expected_count_at_clock": expected,
+        "floored_expected_count_at_clock": math.floor(expected),
+        "controller_count_at_clock": min(modeled, COUNT_MAX), "saturates_at_clock": modeled > COUNT_MAX,
+    }
+
+
 def binding_cases(readings: list[dict]) -> list[dict]:
-    """Per range: the lowest top-of-range count at `vbias` 1.1 V (slow clock) and the highest
-    bottom-of-range count at 0.9 V (fast clock), by trip time, hence with the corner. The deck
-    trips at an ideal `vdd / 2`, so each case is also scaled by the swing it would have with the
-    spec's worst-case terms (DR-0002-calc.py): at the top of a range Row 3's low-`K` terms shorten
-    it (a -1 % divider, the offsets against it); at the bottom Row 10's high-`K` terms lengthen it."""
-    out = []
+    """Select independent extrema for the ideal trip and the supply-dependent swing estimate."""
+    cases = []
     for rng in ("R1", "R2"):
-        for which, iin, vbias, pick, scale in (
-            ("min top-of-range", TOP[rng], 1.1, min, 1 - CLOCK_TOL),
-            ("max bottom-of-range", BOTTOM[rng], 0.9, max, 1 + CLOCK_TOL),
+        for which, iin, vbias, pick, sign in (
+            ("min top-of-range", TOP[rng], 1.1, min, -1),
+            ("max bottom-of-range", BOTTOM[rng], 0.9, max, 1),
         ):
-            sel = [r for r in readings if r["range"] == rng and r["iin_na"] == iin and r["vbias_v"] == vbias]
-            r = pick(sel, key=lambda x: x["t_trip_s"])
+            scale = 1 + sign * CLOCK_TOL
+            eligible = [r for r in readings if r["range"] == rng and r["iin_na"] == iin and r["vbias_v"] == vbias]
+            r = pick(eligible, key=lambda r: r["t_trip_s"])
+            estimate = pick((linear_swing_estimate(r, scale, sign) for r in eligible),
+                            key=lambda e: e["expected_count_at_clock"])
             expected = r["t_trip_s"] / (CLK_PER_COUNT[rng] * T_CLK_S)
             count_tol = model_count(rng, r["t_trip_s"], scale)
-            top = which.startswith("min")
-            sign = -1 if top else 1
-            swing = r["vdd_v"] / 2 - vbias
-            swing_terms = r["vdd_v"] / 2 * (1 + sign * TRIP_DIV_TOL) - vbias + sign * V_OS_SUM_V
-            with_terms = swing_terms / swing
-            n_terms = expected * scale * with_terms
-            count_terms = math.floor(n_terms) if top else model_count(rng, r["t_trip_s"] * with_terms, scale)
-            out.append({
-                "range": rng, "case": which, "iin_na": iin, "vbias_v": vbias, "vdd_v": r["vdd_v"], "corner_id": r["corner_id"],
-                "t_trip_s": r["t_trip_s"], "t_trip_source": r["t_trip_source"],
-                "expected_count": expected, "count": r["count"], "ovf": r["ovf"],
-                "clock_scale": round(scale, 4), "expected_count_at_clock": expected * scale,
+            cases.append({
+                "range": rng, "case": which, "iin_na": iin, "vbias_v": vbias,
+                "vdd_v": r["vdd_v"], "corner_id": r["corner_id"], "t_trip_source": r["t_trip_source"],
+                "t_trip_s": r["t_trip_s"], "expected_count": expected, "count": r["count"], "ovf": r["ovf"],
+                "clock_scale": scale, "expected_count_at_clock": expected * scale,
                 "count_at_clock": min(count_tol, COUNT_MAX), "saturates_at_clock": count_tol > COUNT_MAX,
-                "swing_ideal_v": swing, "swing_with_row_terms_v": swing_terms, "swing_ratio_with_row_terms": with_terms,
-                "expected_count_at_clock_with_row_terms": n_terms,
-                "count_at_clock_with_row_terms": min(count_terms, COUNT_MAX), "saturates_at_clock_with_row_terms": count_terms > COUNT_MAX,
+                "linear_swing_estimate": estimate,
             })
-    return out
+    return cases
 
 
 def check(readings: list[dict], control: dict, base: dict, units: list[dict]) -> None:
@@ -126,8 +134,9 @@ def check(readings: list[dict], control: dict, base: dict, units: list[dict]) ->
     for t in tests:
         if t["name"] in COUNT_TESTS:
             message = t.get("error_message") or ""
-            m = re.search(r"^count (\d+) .* model (\d+)$", message.partition("\n")[0])
-            if not m or int(m.group(1)) - int(m.group(2)) != 2:
+            m = re.fullmatch(r"count (\d+) \(ovf 0, pulses (\d+)\) for delay-control reference, model (\d+)",
+                             message.partition("\n")[0])
+            if not m or int(m[1]) != int(m[2]) or int(m[1]) != int(m[3]) + 2:
                 _fail(f"the negative control failed {t['name']} for another reason: {message}")
     transfer = [r for r in readings if r["kind"] == "transfer"]
     if sorted(r["corner_id"] for r in transfer) != sorted(u["corner_id"] for u in units):
@@ -164,8 +173,17 @@ def _run_fv(fv_cmd: list[str], request: Path, outdir: Path) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--reports-dir", type=Path, default=REPORTS, help="append-only evidence root")
+    ap.add_argument("--supersedes", help="earlier record ID superseded by this run")
+    ap.add_argument("--because", help="reason the earlier record is superseded")
     args = ap.parse_args()
+    if bool(args.supersedes) != bool(args.because):
+        ap.error("--supersedes and --because go together")
     units = json.loads((HERE / "values.json").read_text())
+    try:
+        for unit in units:
+            trip_time_ps(unit)  # validate the entire grid before starting the RTL run
+    except ValueError as exc:
+        _fail(str(exc))
     fv_cmd = _resolve_fv_cmd()
     when = dt.datetime.now(dt.timezone.utc)
     rid = f"{when.strftime('%Y%m%d-%H%M%S')}-{_git('rev-parse', '--short=8', 'HEAD')}"
@@ -200,22 +218,34 @@ def main() -> int:
     verdicts = {
         "row3_min_count_required": ROW3_MIN_COUNT,
         "row3": {c["range"]: "met" if math.floor(c["expected_count_at_clock"]) >= ROW3_MIN_COUNT else "missed" for c in top},
-        "row3_with_row_terms": {c["range"]: "met" if c["count_at_clock_with_row_terms"] >= ROW3_MIN_COUNT else "missed" for c in top},
+        "row3_linear_estimate": {
+            c["range"]: "met" if c["linear_swing_estimate"]["floored_expected_count_at_clock"] >= ROW3_MIN_COUNT else "missed"
+            for c in top
+        },
         "counter_limit": {c["range"]: "missed" if c["saturates_at_clock"] else "met" for c in bottom},
-        "counter_limit_with_row_terms": {c["range"]: "missed" if c["saturates_at_clock_with_row_terms"] else "met" for c in bottom},
+        "counter_limit_linear_estimate": {
+            c["range"]: "missed" if c["linear_swing_estimate"]["saturates_at_clock"] else "met" for c in bottom
+        },
         "saturated_units": saturated,
     }
     (out / "values.json").write_text(json.dumps({
-        "schema": "gf180-current-adc/mixed_check_vbias.values/1", "record": rid, "calibration": "uncalibrated",
+        "schema": "gf180-current-adc/mixed_check_vbias.values/2", "record": rid, "calibration": "uncalibrated",
         "inputs": hashes, "binding_cases": cases, "verdicts": verdicts, "readings": readings,
     }, indent=1) + "\n")
 
     case_rows = "\n".join(
         f"| {c['range']} | {c['case']} | {c['iin_na']} nA | {c['vbias_v']} V | `{c['corner_id']}` | {c['t_trip_s'] * 1e6:.4f} | "
-        f"{c['expected_count']:.2f} / {c['count']} | x{c['clock_scale']} | {c['expected_count_at_clock']:.2f} / {c['count_at_clock']} | "
-        f"{c['swing_with_row_terms_v']:.5f} V (x{c['swing_ratio_with_row_terms']:.4f}) / {c['count_at_clock_with_row_terms']} |"
+        f"{c['expected_count']:.3f} / {c['count']} | x{c['clock_scale']} | {c['expected_count_at_clock']:.5f} / {c['count_at_clock']} |"
         for c in cases
     )
+    estimate_rows = []
+    for c in cases:
+        e = c["linear_swing_estimate"]
+        estimate_rows.append(
+            f"| {c['range']} | {c['case']} | `{e['corner_id']}` | {e['swing_ideal_v']:.5f} | "
+            f"{e['swing_with_row_terms_v']:.5f} | {e['expected_count_at_clock']:.3f} | "
+            f"{e['floored_expected_count_at_clock']} | {e['controller_count_at_clock']} | {int(e['saturates_at_clock'])} |"
+        )
     test_rows = "\n".join(f"| `{t['name']}` | {t['status']} |" for t in base["tests"])
     control_rows = "\n".join(
         f"| `{t['name']}` | {t['status']} | {(t.get('error_message') or '').replace(chr(10), ' ')} |" for t in control["tests"]
@@ -227,26 +257,38 @@ def main() -> int:
     env = base.get("environment") or {}
     artifacts = "\n".join(f"{_sha256(p)}  {p.relative_to(out).as_posix()}" for p in sorted(out.rglob("*")) if p.is_file())
     inputs = "\n".join(f"{d}  {n}" for n, d in hashes.items())
+    supersedes = f"Supersedes `{args.supersedes}`. {args.because}\n\n" if args.supersedes else ""
     (out / "record.md").write_text(f"""# Record {rid} (mixed check at `vbias` 0.9 V and 1.1 V)
 
 - **Record ID**: `{rid}.mixed_check_vbias.counts`
 - **Verdict**: bench **PASS** (`{base.get('passed_count')}/{base.get('test_count')}` tests, {len(units)} units, {saturated} saturated). Spec figures: see the binding cases.
-- **Negative control**: `trip_late_by_2_counts` fails `{control.get('failed_count')}/{control.get('test_count')}` tests, each count test by exactly +2 counts.
+- **Negative control**: `trip_late_by_2_counts` fails `{control.get('failed_count')}/{control.get('test_count')}` tests, each count test by +2 counts on its reference conversion.
 - **Calibration**: **uncalibrated**. Readings are counts; no current and no floor is recorded at these `vbias`.
 
-## Binding cases (expected count `t_trip / T_count` / controller count)
+{supersedes}## Binding cases (expected count `t_trip / T_count` / controller count)
 
-The deck trips at an ideal `vdd / 2`. The last column applies the spec's own worst-case terms to the swing
-(`DR-0002-calc.py`: a +/-1 % trip-divider ratio and 15 mV amplifier + 3.8 mV comparator offset; Row 3's
-low-`K` signs at the top of a range, Row 10's high-`K` signs at the bottom), which the deck does not simulate.
+The fleet macro trips at the nominal divider. The RTL count is measured at 20 MHz. The last column
+uses the controller timing model at the clock limit. Row 3 uses the floor of the continuous count.
+A floor close to an integer can change with the transient timestep.
 
-| Range | Case | Input | vbias | Corner | t_trip (us) | At 20 MHz | Clock | With Row 9 tolerance | Swing and count with the row's terms |
-|---|---|---|---|---|---|---|---|---|---|
+| Range | Case | Input | vbias | Corner | t_trip (us) | At 20 MHz | Clock | At clock limit |
+|---|---|---|---|---|---|---|---|---|
 {case_rows}
 
-Row 3 candidate `<= 2.2 %` needs a count of at least {ROW3_MIN_COUNT}: {verdicts['row3']} at the simulated
-counts; {verdicts['row3_with_row_terms']} with Row 3's worst-case terms. Counter limit {COUNT_MAX}:
-{verdicts['counter_limit']} at the simulated counts; {verdicts['counter_limit_with_row_terms']} with Row 10's.
+### Linear estimates with the row terms
+
+At each eligible corner, scale the release-to-trip time by the ratio of shifted to ideal swing.
+The shift combines the 1 % divider term and 15 mV + 3.8 mV offsets from DR-0002. Select the
+extreme after scaling. Startup voltage and curvature can change the count at a shifted threshold.
+The projected integer margins below have that limitation.
+
+| Range | Case | Corner of estimate | Ideal swing (V) | Shifted swing (V) | Continuous count at clock limit | Floor (Row 3) | Controller count (Row 10) | ovf |
+|---|---|---|---|---|---|---|---|---|
+{chr(10).join(estimate_rows)}
+
+Row 3 candidate `<= 2.2 %` requires at least {ROW3_MIN_COUNT} counts. Ideal trip {verdicts['row3']}.
+Linear estimate {verdicts['row3_linear_estimate']}. Counter limit {COUNT_MAX}. Ideal trip
+{verdicts['counter_limit']}. Linear estimate {verdicts['counter_limit_linear_estimate']}.
 
 ## Tests
 

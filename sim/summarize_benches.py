@@ -14,6 +14,7 @@ import collections
 import re
 
 from nominal_values import C_R1, C_R2, FLOOR_RES_A
+from transfer_timing import trip_time_ps
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -69,6 +70,7 @@ def transfer(bench="transfer"):
         ideal_ratio = ieff / (s["viin_na"] * 1e-9)
         pred = v["t_a"] + (s["vdd"] / 2 - s["vbias"] - 0.05) / v["ramp_v_per_s"]  # 0.05: thr_a - vbias in transfer.spice
         r["values"]["t_trip_pred_s"] = pred
+        trip_time_ps(r)  # refuse an unexplained missing crossing before publishing the reduction
         by[(s["viin_na"], s["vr2sel"])].append((ideal_ratio, v.get("t_trip_sim"), r["corner_id"], pred))
     for (i, r2sel), rs in sorted(by.items()):
         rr = [x[0] for x in rs]

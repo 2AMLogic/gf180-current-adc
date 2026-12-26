@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS = ("summarize_benches.py", "nominal_values.py")
+SCRIPTS = ("summarize_benches.py", "nominal_values.py", "transfer_timing.py")
 BENCHES = ("floor", "transfer", "transfer-vbias", "input-node", "comparator")
 
 

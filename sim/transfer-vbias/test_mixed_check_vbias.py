@@ -79,22 +79,30 @@ async def _convert(dut, range_code: int, t_trip_ps: int, where: str):
     return run, trip
 
 
+async def _checked_conversion(dut, range_code: int, t_trip_ps: int, where: str):
+    model = mc._model_count(range_code, t_trip_ps)
+    want = (1, COUNT_MAX, SATURATION_CLOCKS) if model > COUNT_MAX else (0, model, model)
+    run, trip = await _convert(dut, range_code, t_trip_ps + mc._control_delay_ps(range_code), where)
+    if not trip.done():
+        trip.cancel()
+    out = run.out
+    assert (out.ovf, out.count, run.pulses) == want, (
+        f"count {out.count} (ovf {out.ovf}, pulses {run.pulses}) for {where}, model {model}")
+    return run
+
+
 async def _check_point(dut, iin_na: float, range_code: int) -> None:
     await _init_dut(dut, clk_period_ps=mc.T_CLK_PS)
+    # Exercise the same comparison in both runs at a known trip with room for the +2 control.
+    # A grid reading may already be at the counter limit, where a delay cannot add two counts.
+    reference_ps = 10 * mc.T_COUNT_PS[range_code] + mc.T_CLK_PS // 2
+    await _checked_conversion(dut, range_code, reference_ps, "delay-control reference")
     for unit in _units_at(iin_na, range_code):
-        t_trip_ps, source, extrapolated = mc._t_trip(unit)
+        t_trip_ps, source, extrapolated = mc.trip_time_ps(unit)
         where = f"{unit['corner_id']} ({mc._range_name(range_code)}, {source})"
-        expected = mc._expected_count(range_code, t_trip_ps)
-        run, trip = await _convert(dut, range_code, t_trip_ps + mc._control_delay_ps(range_code), where)
+        run = await _checked_conversion(dut, range_code, t_trip_ps, where)
         out = run.out
-        model = mc._model_count(range_code, t_trip_ps)
-        saturates = model > COUNT_MAX
-        want = (1, COUNT_MAX, SATURATION_CLOCKS) if saturates else (0, model, model)
-        assert (out.ovf, out.count, run.pulses) == want, (
-            f"count {out.count} (ovf {out.ovf}, pulses {run.pulses}) for a trip {t_trip_ps} ps after the release "
-            f"{where}: expected {expected:.3f}, model {model}")
-        if not trip.done():
-            trip.cancel()
+        expected = mc._expected_count(range_code, t_trip_ps)
         mc._log_reading(dut, {
             "kind": "transfer",
             "corner_id": unit["corner_id"],
@@ -111,7 +119,7 @@ async def _check_point(dut, iin_na: float, range_code: int) -> None:
             "ovf": out.ovf,
             "pulses": run.pulses,
             "floor_reading": NO_FLOOR,
-            "reading": "saturated (ovf), no value" if saturates else "count",
+            "reading": "saturated (ovf), no value" if out.ovf else "count",
         })
 
 
@@ -128,7 +136,7 @@ async def test_inputs(dut) -> None:
             assert sum(u["supply_v"]["vbias"] == vb for u in units) == UNITS_PER_POINT // 2, (iin_na, range_code, vb)
         for unit in units:
             assert unit["status"] == "pass", unit["corner_id"]
-            t_trip_ps, _, _ = mc._t_trip(unit)
+            t_trip_ps, _, _ = mc.trip_time_ps(unit)
             assert t_trip_ps > 0 and t_trip_ps % mc.T_CLK_PS != 0, f"t_trip {t_trip_ps} ps {unit['corner_id']}"
 
 
