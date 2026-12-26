@@ -69,10 +69,13 @@ def _resolve_fv_cmd() -> list[str]:
     return [uvx_bin, "--from", f"klayout-tools[functional-verification] @ {pin}", "klt"]
 
 
-def _run_fv(fv_cmd: list[str], outdir: Path, *extra: str) -> dict:
+def _run_fv(fv_cmd: list[str], request: Path, outdir: Path, *extra: str) -> dict:
+    """Run one request through klt and return its JSON report. The report is parsed on a nonzero exit
+    too, so a request that is meant to fail can be inspected; empty stdout is the tool itself failing.
+    `sim/mixed-check/run_mixed_check.py` launches its run and its control through here as well."""
     env = {k: v for k, v in dict(__import__("os").environ).items() if k != "PYTHONPATH"}
     proc = subprocess.run(
-        [*fv_cmd, "functional-verification", str(REQUEST), "-o", str(outdir), "--format", "json", *extra],
+        [*fv_cmd, "functional-verification", str(request), "-o", str(outdir), "--format", "json", *extra],
         cwd=REPO_ROOT,
         env=env,
         capture_output=True,
@@ -181,7 +184,7 @@ def main() -> int:
         sys.exit(f"{out} already exists -- refusing to overwrite append-only evidence")
     out.mkdir(parents=True)
 
-    base = _run_fv(fv_cmd, out / "run")
+    base = _run_fv(fv_cmd, REQUEST, out / "run")
     klt_version = base["provenance"]["klt_version"]
     (out / "fv_response.json").write_text(_sanitize_host_paths(json.dumps(base, indent=2)) + "\n")
     xml_candidates = list((out / "run").glob("results*.xml"))
@@ -190,7 +193,7 @@ def main() -> int:
     (out / "results_icarus.xml").write_text(_sanitize_host_paths(xml_candidates[0].read_text()))
     measures = _measures(out / "run")
 
-    mut = _run_fv(fv_cmd, out / "mut", "--mutations", str(proposals))
+    mut = _run_fv(fv_cmd, REQUEST, out / "mut", "--mutations", str(proposals))
     (out / "mutation_response.json").write_text(_sanitize_host_paths(json.dumps(mut, indent=2)) + "\n")
     run_kept = _keep_artifacts(out / "run", base)
     mut_kept = _keep_artifacts(out / "mut", mut)
