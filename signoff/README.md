@@ -171,7 +171,7 @@ partition has its own inventory and envelope, and its manifest entry pins the in
 
 | Listed file | Partition | Bound how |
 |---|---|---|
-| `README.md` | both | presence only: its status section changes as the design advances. `check_readme.py` requires its links to the spec table, the guide and the license |
+| `README.md` | both | presence only: its status section changes as the design advances. `check_readme.py` requires visible Markdown links to the spec table, the guide and the license |
 | [`REPRODUCE.md`](../REPRODUCE.md) | both | content: how to reproduce each recorded result, and which need the PDK or the batch fleet |
 | `LICENSE` | both | content |
 | `spec/target-spec.md` | both | presence only: it changes through the ratification process, which has its own reviews |
@@ -185,20 +185,24 @@ successful `push` run of `ci.yml` on `main` at `25b90c38e3b5b5e179e4e483ea8d7d3a
 unit tests and cocotb benches all passed on the workflow and runner versions listed in the
 inventories. The check reads the GitHub API and is marked `local_only`. It ran at the
 attestation. The gate carries the committed outcome and prints `skipped: 1`.
-`readme-links` runs at every gate.
+`readme-links` runs at every gate with the Markdown parser pinned in
+`check_readme.py`. The parser is fetched on first use.
 
 What it does **not** attest:
 
-- The content of the README or the guide. No check reads whether the instructions work.
+- Whether the reproduction instructions work. The envelope binds the guide's
+  bytes, and the README itself is bound by presence.
 - That CI passes on the current tree. The cited run is one commit; later runs are visible on the
   pull request and on `main`, and nothing here reads them.
 - That CI covers the whole block. CI runs no analog simulation, synthesis, place-and-route or
   mutation pass.
 
 **Re-attesting is the repository owner's action** (pinned klt `docs/cli/signoff.md`, "Item 10").
-An agent does not regenerate these envelopes to clear a red check. `run_signoff.sh --mint` leaves
-them as committed; `run_signoff.sh --mint --hygiene` re-attests them. The pull request that does
-it names the hygiene files, and the owner approves and merges it.
+A plain `run_signoff.sh --mint` checks both committed item-10 envelopes before
+regenerating records and refuses if either check fails. The owner's
+`run_signoff.sh --mint --hygiene` re-attests them with the live CI-run check.
+The pull request that does it names the hygiene files, and the owner approves
+and merges it.
 
 ## What analog item 3 credits
 
@@ -409,11 +413,11 @@ the committed view. Result on this record: `4/4 freshness script expectations me
 | alter `flow/reports/synth.json` | exit 3, `drifted` | `1.digital` `unmet` / `stale_evidence` | `met` | exit 0 (hash pin is the detector) |
 | alter `layout/build/current_adc_macro.gds` (append bytes) | exit 3, `drifted` | `2.analog` `unmet` / `stale_evidence` | `met` | exit 0 (the stream still loads; the hash pin is the detector) |
 | remove `layout/build/current_adc_macro.gds` | exit 1, refused: `stream not found` | `2.analog` `unmet` / `unverifiable_provenance` | `met` | exit 1, refused: `stream not found` |
-| append a newline to `signoff/item10-analog.inventory.json` | exit 3, `drifted` | `10.analog` `unmet` / `stale_evidence` | `met` | exit 0 |
-| append a newline to `signoff/item10-digital.inventory.json` | exit 3, `drifted` | `10.digital` `unmet` / `stale_evidence` | `met` | exit 0 |
+| append a newline to `signoff/item10-analog.inventory.json` | exit 3, `drifted` | `10.analog` `unmet` / `stale_evidence` | `met` | not run |
+| append a newline to `signoff/item10-digital.inventory.json` | exit 3, `drifted` | `10.digital` `unmet` / `stale_evidence` | `met` | not run |
 
-"Every other cited row" includes both item-1 rows, `2.analog`, `3.analog` and `4.analog`, excluding the mutated row:
-a mutation on one row leaves the others `met`, which is the rows being tracked separately.
+Each inventory mutation affects just its own row. These tests use the committed
+item-10 envelopes and run offline once the tool cache is populated.
 `2.digital` reads `unmet` / `no_evidence` under every mutation. For every mutation
 `signoff/run_signoff.sh` itself exits non-zero.
 
@@ -431,8 +435,8 @@ So a moved stream withdraws layout credit (`2.analog`) through the grader and is
 only by the gate: `4.analog` pins the same stream hash, but the grader does not withdraw an LVS
 citation when that input moves.
 
-The two attestation columns are asserted per mutation, not as alternatives: each case passes only
-on the result its row names. A refusal is accepted for the removed-stream case alone, and only
+The test asserts the result in each applicable attestation column. A refusal is
+accepted for the removed-stream case alone, and only
 with the message `stream not found: layout/build/current_adc_macro.gds`, the stream that case
 removed. Control: with the two direct item-2 calls pointed at a nonexistent `wrong-input.gds`,
 both stream cases are refused for the wrong reason and the two checks fail.
@@ -452,15 +456,19 @@ The test also checks the DRC diagnostics for both GDS mutations in the table abo
 The gate prints that finding alongside the LVS diagnostic. When a byte is appended, the manifest
 grader still credits `3.analog` and sets `input_verified: false`.
 
-A changed hygiene file does not move an item-10 row, because the envelope pins the inventory
-alone; the gate's `--attest 10 --check` is what fails. A further set of nine edits checks that:
+The pins identify the inventories, and the grader also checks the hashes of
+content-bound files in each envelope. A changed guide makes both rows stale.
+A changed cocotb runner makes the digital row stale. The gate's
+`--attest 10 --check` also reruns the presence and README-link checks. The
+hygiene cases exercise these gate results.
 
 | Edit | Gate |
 |---|---|
 | alter `REPRODUCE.md` or `LICENSE` | fails at `item10-analog` |
 | replace a step's command in `.github/workflows/ci.yml` | fails at `item10-analog` |
 | alter `ci/run_fv_request.sh` | fails at `item10-digital` |
-| drop the README's link to `REPRODUCE.md` | fails at `item10-analog` |
+| drop the README's guide link, hide it in a comment or inline code, or leave it without a label | both item-10 checks fail |
+| use a visible `./REPRODUCE.md` link | passes |
 | edit a count in either item-10 envelope | fails at that partition's item-10 check |
 | add text to the README's status section | passes |
 | add a comment to `.github/workflows/ci.yml` | passes |
@@ -482,6 +490,7 @@ the files under `signoff/` immediately before and after each refused mint.
 
 | Refused mint | Edit in the clone | The mint must | `signoff/` |
 |---|---|---|---|
+| carried item 10 evidence drifts | a comment appended to the generator, plus an edit to `REPRODUCE.md` or `ci/run_fv_request.sh` | exit 1 before the build comparison, reporting drift for both partitions or just digital, respectively | every file unchanged |
 | stream not reproduced | the VSS pin label in `layout/gen_current_adc.py` moved 5 nm | exit 1 at the build comparison, naming the fresh and the committed hash | all 20 files unchanged |
 | attestation fails | a comment appended to `layout/gen_current_adc.py`; `rtl/current_adc_ctrl.sv` altered | pass the build comparison, then exit 3 at the digital attestation | all 20 files unchanged |
 | re-pin skips an entry | a comment appended to `layout/gen_current_adc.py`, which is then removed from the git index (`git rm --cached`) | pass the build comparison and the attestations, then exit 1 at the re-pin, naming `1.analog` and `input_not_verified`, without the `records regenerated` line | all 20 files unchanged |
@@ -584,7 +593,9 @@ with `uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_a
 <scratch>` and compares its hash with the committed stream's. A mismatch exits before
 attestation and prints both hashes. The two item-1 attestations and the item-2 attestation
 write their envelopes to scratch. Item 2 records `--generator` and the fresh build's hash as
-`--regenerated-hash`. The owner's `--hygiene` option also mints both item-10 envelopes in scratch.
+`--regenerated-hash`. The owner's `--hygiene` option also mints both item-10 envelopes
+in scratch. Without that option, the mint checks both existing item-10 envelopes
+before building the stream and reuses them only if both checks pass.
 
 The mint re-pins a scratch copy of the manifest against those envelopes and renders the tier
 report there. The mint requires JSON arrays for `changed` and `skipped` and integer counts

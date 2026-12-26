@@ -9,8 +9,9 @@
 #   signoff/run_signoff.sh --mint --hygiene
 #                                   --mint, and also re-attest the two item-10 (repo hygiene)
 #                                   envelopes. Re-attesting them is the repository owner's action
-#                                   (pinned klt `docs/cli/signoff.md`, "Item 10"); a plain --mint
-#                                   leaves them as committed. Needs network (the cited CI run).
+#                                   (pinned klt `docs/cli/signoff.md`, "Item 10"). Needs network
+#                                   for the cited CI run. A plain --mint verifies the existing
+#                                   item-10 envelopes before carrying them forward.
 #   signoff/run_signoff.sh --mint   regenerate: re-attest into signoff/evidence/, re-pin the
 #                                   manifest's content_hash pins, re-render signoff/tier-report.json.
 #                                   Item 2's regeneration hash is the generator's own output, built
@@ -88,6 +89,13 @@ gate() {
   printf '%s\n' "$out" | jq -e '.status == "match" and (.fresh_status // "pass") == "pass"' >/dev/null
 }
 
+check_hygiene() {
+  local status=0
+  gate item10-analog --attest 10 "${ANALOG10[@]}" --check signoff/evidence/item10-analog.json || status=$?
+  gate item10-digital --attest 10 "${DIGITAL10[@]}" --check signoff/evidence/item10-digital.json || status=$?
+  return "$status"
+}
+
 # Item 3 (analog). `klt signoff` re-hashes the stream the cited DRC report names, but a changed
 # stream only turns the citation's `input_verified` false beside a row that stays `met`, and the
 # deck is never re-read. `klt drc --check` re-hashes both against the report; it runs in both
@@ -122,13 +130,16 @@ if [ "$MODE" = verify ]; then
   gate item1-analog --attest 1 "${ANALOG[@]}" --check signoff/evidence/item1-analog.json
   gate item1-digital --attest 1 "${DIGITAL[@]}" --check signoff/evidence/item1-digital.json
   gate item2-analog "${ITEM2[@]}" --check signoff/evidence/item2-analog.json
-  gate item10-analog --attest 10 "${ANALOG10[@]}" --check signoff/evidence/item10-analog.json
-  gate item10-digital --attest 10 "${DIGITAL10[@]}" --check signoff/evidence/item10-digital.json
+  check_hygiene
   gate tier-report --manifest "$MANIFEST" --check signoff/tier-report.json
   echo "signoff: analog DRC and LVS inputs match, both item-1 and both item-10 attestations, the item-2 stream attestation and the tier report reproduce"
   echo "signoff: item 10's CI-run check is local_only: its committed outcome was carried (skipped: 1), not re-run"
   echo "signoff: item 2's regeneration claim was re-checked as recorded ($(jq -r '.provenance.regeneration.regenerated_hash' signoff/evidence/item2-analog.json)); the generator itself last ran at --mint"
 else
+  if [ -z "$HYGIENE" ] && ! check_hygiene; then
+    echo "item 10: committed repo hygiene evidence no longer verifies; no signoff record was written. Restore the bound inputs or have the owner re-attest with --mint --hygiene." >&2
+    exit 1
+  fi
   REGEN="$WRAP/regen"
   "${GENERATOR[@]}" --out "$REGEN"
   REGENERATED="$(sha256_of "$REGEN/current_adc_macro.gds")"

@@ -41,7 +41,7 @@
         "role": "hygiene",
         "path": "REPRODUCE.md",
         "passed": true,
-        "content_hash": "sha256:7d9dac539a95632756ac8ffd6c33893b283317f3f83253a34e15b78a2b20eb18"
+        "content_hash": "sha256:8f09e1fa7b7109e897e196e4bfca66826a671331ca3e120c788d130a86fcbd71"
       },
       {
         "check": "present",
@@ -55,7 +55,7 @@
         "role": "hygiene",
         "path": "signoff/check_readme.py",
         "passed": true,
-        "content_hash": "sha256:d2f7fab0d9bb02422225707d482a1229f2fb03ed7cc4f477e157e71b5f63fe89"
+        "content_hash": "sha256:01de836faffb3aad992b2883ba3184575d743ed8acab1cf6289bf31cd2142081"
       },
       {
         "check": "present",
@@ -87,8 +87,9 @@
         "role": "audit",
         "name": "readme-links",
         "argv": [
-          "python3",
-          "-I",
+          "uv",
+          "run",
+          "--script",
           "signoff/check_readme.py"
         ],
         "cwd": ".",
@@ -110,7 +111,7 @@
         "path": "signoff/item10-analog.inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:3347234ac99564cfab7942902d880387f6ddeec083e8b693eca760d031fe610c"
+      "content_hash": "sha256:95586cc4f1cb734eaf0e321ccb30cfb540a0e565dce0cffed9189ea2a56c2832"
     }
   }
 }

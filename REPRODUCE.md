@@ -9,8 +9,8 @@ overwrite them.
 
 These need `uv`, `jq`, `git` and `python3`; the cocotb runs also need Icarus
 Verilog (`iverilog`). `uv` fetches the klt build pinned in
-[`layout/toolchain.json`](layout/toolchain.json), so the first run needs network
-access.
+[`layout/toolchain.json`](layout/toolchain.json) and the Markdown parser pinned
+in `signoff/check_readme.py`, so the first run needs network access.
 
 | Result | Command | What it shows |
 |---|---|---|
@@ -43,14 +43,70 @@ All of these need the gf180mcuD PDK (open_pdks
 
 | Result | Also needs | How |
 |---|---|---|
-| Analog bench reports: `sim/floor/`, `sim/transfer/`, `sim/input-node/`, `sim/comparator/` | the Spot batch fleet (or ngspice and much more local time) | each directory's README gives its requests, klt version and invocation |
+| Analog bench reports: `sim/floor/`, `sim/transfer/`, `sim/input-node/`, `sim/comparator/` | the Spot batch fleet | [Historical schematic grids and controls](#historical-schematic-grids-and-controls) |
 | Analog macro parasitic extraction | the pinned klt | [Extraction and verification commands](layout/pex/README.md#reproduce) |
 | Typical-corner schematic and extracted floor, transfer and switch-junction comparison | ngspice and the recorded simulation build of klt | Run `sim/pex/run_typical_local.py` and `sim/pex/probe_switch_junction.py` at the pre-DR-0007 checkout `4eb4248`. Run `sim/pex/run_schematic_dr0007.py` for the corrected schematic. Use scratch checkouts and move the committed reports aside before rerunning. See [the comparison record](sim/pex/README.md#supersession-dr-0007). |
 | Amplifier open loop, `sim/amp-open-loop/` | the batch fleet | [`sim/amp-open-loop/README.md`](sim/amp-open-loop/README.md) |
 | Switch leakage, `sim/switch-leakage/` | ngspice for the typical-corner record, the batch fleet for the grids | [`sim/switch-leakage/README.md`](sim/switch-leakage/README.md) |
-| Closed-loop probe, `sim/reports/analog_verification.json` | ngspice | `python3 sim/verify_analog_ngspice.py`, which overwrites the report |
+| Closed-loop probe, `sim/reports/analog_verification.json` | ngspice | [Historical closed-loop probe](#historical-closed-loop-probe) |
 | Native foundry DRC, `layout/reports/current_adc_macro.foundry_drc.json` | standalone KLayout | the arguments the record lists; [`signoff/README.md`](signoff/README.md) states its limits |
 | Full layout verification | standalone KLayout, Icarus Verilog, a klt with `drc`, `lvs` and `socket-check` | `uv run --no-project --with klayout==0.30.14 python -I layout/verify_current_adc.py`, which overwrites the DRC and LVS reports |
 | Synthesis and place-and-route responses, `flow/reports/` | Yosys, OpenROAD | [`flow/README.md`](flow/README.md). The netlist is not byte-stable across tool versions |
 
 Nothing has been measured in silicon; `measurements/` is empty.
+
+### Historical schematic grids and controls
+
+Commit `b1efc28` matches the repository hashes in the floor, transfer,
+input-node and comparator reports, including their negative controls.
+[DR-0007](spec/decision-records/DR-0007-switch-junction-declarations.md) changed
+the macro's switch junctions after these runs. Use the historical requests
+with the PDK above and a compatible batch fleet running klt 0.10.0 and
+ngspice 47. Set `PDK_ROOT` to the directory containing `gf180mcuD` and
+`KLT_BATCH_PROVISION_SCRIPT` to the fleet's `batch-fleet-provision.sh`.
+The command needs fleet credentials and reads the job bucket from the fleet
+configuration or `KLT_BATCH_JOB_BUCKET`. The new reports go to the scratch
+output directory. The four negative controls are expected to fail. Compare
+each member's verdict and measurements. Job IDs and runtime metadata can
+differ.
+
+```bash
+scratch="$(mktemp -d)"
+git worktree add --detach "$scratch/grids" b1efc28fb1fe1d0f126a210f5e3418fb69ca5488
+(
+  cd "$scratch/grids" || exit
+  uvx --from 'klayout-tools==0.10.0' klt sim --batch-set \
+    sim/floor/floor{,.control}.request.json \
+    sim/transfer/transfer{,.control}.request.json \
+    sim/input-node/input-node{,.control}.request.json \
+    sim/comparator/comparator{,.control}.request.json \
+    --max-in-flight 2 --capacity-retries 3 --wait-for-capacity 600 \
+    --max-units-per-job 25 --portable-paths -o "$scratch/reports"
+
+  fields='{status, measurements, corners: ([.corners[] | {corner_id, status, measurements}] | sort_by(.corner_id))}'
+  for bench in floor transfer input-node comparator; do
+    diff -u <(jq -S "$fields" "sim/$bench/report.json") \
+            <(jq -S "$fields" "$scratch/reports/$bench/report.json")
+    diff -u <(jq -S "$fields" "sim/$bench/control.report.json") \
+            <(jq -S "$fields" "$scratch/reports/$bench.control/report.json")
+  done
+)
+```
+
+### Historical closed-loop probe
+
+Use `9cb511f` to run the nominal probe against the recorded pre-DR-0007
+netlist. The script rewrites its report in the scratch checkout. On the
+verification host with ngspice 47 and the pinned PDK, the rerun reproduced
+every report field except the R1 input deviation at 1.25 nA. The rerun gave
+`0.7393 mV`; the report records `0.7413 mV`.
+
+```bash
+scratch="$(mktemp -d)"
+git worktree add --detach "$scratch/closed-loop" 9cb511f461a7be44dc44e31800c0276ce4d133a8
+(
+  cd "$scratch/closed-loop" || exit
+  python3 sim/verify_analog_ngspice.py &&
+    git diff -- sim/reports/analog_verification.json
+)
+```
