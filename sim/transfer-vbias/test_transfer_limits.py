@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Regression cases for missing crossings, supply-dependent extrema, and the last valid RTL count."""
 
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -129,6 +130,11 @@ class TransferLimits(unittest.TestCase):
             subprocess.run(run, cwd=repo, check=True)
             record, = (bench / "reports").glob("*/values.json")
             data = json.loads(record.read_text())
+            # The klt launch lives in tb/run_functional.py, so both record files must pin it.
+            launcher = "tb/run_functional.py"
+            digest = hashlib.sha256((repo / launcher).read_bytes()).hexdigest()
+            self.assertEqual(data["inputs"].get(launcher), digest)
+            self.assertIn(f"{digest}  {launcher}", (record.parent / "record.md").read_text())
             reading = next(r for r in data["readings"] if r.get("corner_id") == first["corner_id"])
             self.assertEqual((reading["count"], reading["ovf"], reading["pulses"]), (32767, 0, 32767))
             self.assertEqual(data["verdicts"]["counter_limit"]["R1"], "missed")

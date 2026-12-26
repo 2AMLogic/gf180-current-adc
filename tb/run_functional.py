@@ -72,7 +72,8 @@ def _resolve_fv_cmd() -> list[str]:
 def _run_fv(fv_cmd: list[str], request: Path, outdir: Path, *extra: str) -> dict:
     """Run one request through klt and return its JSON report. The report is parsed on a nonzero exit
     too, so a request that is meant to fail can be inspected; empty stdout is the tool itself failing.
-    `sim/mixed-check/run_mixed_check.py` launches its run and its control through here as well."""
+    `sim/mixed-check/run_mixed_check.py` and `sim/transfer-vbias/run_mixed_check_vbias.py` launch
+    their run and their control through here as well."""
     env = {k: v for k, v in dict(__import__("os").environ).items() if k != "PYTHONPATH"}
     proc = subprocess.run(
         [*fv_cmd, "functional-verification", str(request), "-o", str(outdir), "--format", "json", *extra],
