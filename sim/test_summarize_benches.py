@@ -2,22 +2,26 @@
 # SPDX-License-Identifier: Apache-2.0
 """Detection test for the bench reducer's publication step: a report a bench cannot reduce must fail the run and leave every `values.json` as it was.
 
-Copies the reducer, its nominal constants and the four benches' `report.json` from the working tree into a scratch
+Copies the reducer, its nominal constants and the five benches' `report.json` from the working tree into a scratch
 directory (the working tree is never written; the reducer reads everything relative to its own file), runs the documented
-CLI there and confirms it produces the four `values.json` byte for byte as committed, each with its summary table on
+CLI there and confirms it produces the five `values.json` byte for byte as committed, each with its summary table on
 stdout. Then, one at a time, the committed `values.json` files are put in place, one required measurement is removed
 from the first corner of a scratch report and the CLI is rerun:
 
-- `floor`, `i_in_floor`, and `transfer`, `ramp_v_per_s`: the run fails in the bench's reductions, before the field it
+- `floor`, `i_in_floor`, and `transfer` and `transfer-vbias`, `ramp_v_per_s`: the run fails in the bench's reductions, before the field it
   derives (`reading`, `t_trip_pred_s`) exists for any row. The run must exit non-zero naming the measurement, and the
   bench's `values.json` must keep its bytes, every derived field included.
 - `input-node`, `dv_in_mv`, and `comparator`, `offset_v`: no derived field; the run fails in the summary the bench
   calculates from the rows it has loaded. The run must exit non-zero naming the measurement, and the bench's
   `values.json` must keep its bytes.
 
-The other three `values.json` must keep their bytes in every case. A run that exits 0 fails, and so does one that exits
+The other four `values.json` must keep their bytes in every case. A run that exits 0 fails, and so does one that exits
 non-zero after moving a `values.json`: that is a bench publishing its rows before its reductions and summary have
 succeeded, the clobber this test exists to detect.
+
+The transfer-vbias controls also exercise grid-level failures where every corner passed.
+A failed or missing spread, unexplained partial coverage, copied process measurements, and
+substituted or duplicated operating points must leave the published transfer values intact.
 
 Then the tightened-tolerance reduction (issue #67). Its runs are not recorded yet (`PENDING`), so for a pending bench the
 three reports are stand-ins built in scratch from its committed reports, stamped with the hash of the deck each would run.
@@ -41,8 +45,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS = ("summarize_benches.py", "nominal_values.py")
-BENCHES = ("floor", "transfer", "input-node", "comparator")
+SCRIPTS = ("summarize_benches.py", "nominal_values.py", "transfer_timing.py", "transfer_vbias_grid.py",
+           "gen_bench_requests.py")
+BENCHES = ("floor", "transfer", "transfer-vbias", "input-node", "comparator")
 
 
 class Mutation(NamedTuple):
@@ -62,6 +67,7 @@ class Mutation(NamedTuple):
 MUTATIONS = (
     Mutation("floor", "i_in_floor", "reading"),
     Mutation("transfer", "ramp_v_per_s", "t_trip_pred_s"),
+    Mutation("transfer-vbias", "ramp_v_per_s", "t_trip_pred_s"),
     Mutation("input-node", "dv_in_mv"),
     Mutation("comparator", "offset_v"),
 )
@@ -96,6 +102,66 @@ def remove_measurement(scratch: Path, bench: str, measurement: str) -> bool:
     report["corners"][0]["measurements"] = [m for m in first if m["name"] != measurement]
     path.write_text(json.dumps(report))
     return True
+
+
+def invalid_vbias_reports():
+    bench = ROOT / "sim" / "transfer-vbias"
+    yield "process control as grid", json.loads((bench / "control.report.json").read_text()), ("report status fail",)
+
+    report = json.loads((bench / "report.json").read_text())
+    spread = next(m for m in report["measurements"] if m["name"] == "ramp_v_per_s_process_spread")
+    groups = spread["derive"]["groups"]
+    spread["status"] = "fail"
+    yield "540 passing corners, failed spread", report, (spread["name"], "fail")
+    spread["status"] = "pass"
+    groups[0]["status"] = "fail"
+    yield "failed spread group", report, (spread["name"], groups[0]["group_id"], "fail")
+    groups[0]["status"] = "pass"
+    group = groups.pop()
+    yield "missing spread group", report, (spread["name"], "missing")
+    groups.append(group)
+    report["measurements"].remove(spread)
+    yield "missing spread result", report, (spread["name"],)
+    report["measurements"].append(spread)
+    skipped = report["coverage"]["skipped"]
+    skipped.append({"id": groups[0]["group_id"], "reason": "unavailable_measurement"})
+    yield "unexplained partial coverage", report, ("unexpected skipped check", groups[0]["group_id"])
+    skipped.pop()
+
+    # Replace one ff leg by a different process at the same operating point. Counts per
+    # (current, range, bias) and the number of distinct IDs still match the committed grid.
+    corner = next(c for c in report["corners"] if c["process"] == "ff")
+    corner["process"] = "tt"
+    corner["corner_id"] = corner["corner_id"].replace("ff/", "tt/")
+    yield "substituted process", report, ("coverage", "missing", "ff", "unexpected", "tt")
+    corner["process"] = "typical"
+    yield "duplicated coordinates with distinct IDs", report, ("coverage", "missing", "ff", "duplicate", "typical")
+
+    # Full-sized process control: keep the requested process labels but repeat the typical
+    # measurements in every process leg. Even a stale passing spread summary must be refused.
+    report = json.loads((bench / "report.json").read_text())
+
+    def point(c):
+        return c["temperature_c"], tuple(sorted(c["supply_v"].items()))
+
+    typical = {point(c): c["measurements"] for c in report["corners"] if c["process"] == "typical"}
+    for c in report["corners"]:
+        c["measurements"] = typical[point(c)]
+    yield "540 units on typical", report, (spread["name"], "corner slopes")
+
+
+def check_vbias_rejections(scratch: Path, committed: bytes) -> bool:
+    ok = True
+    for label, report, expected in invalid_vbias_reports():
+        (scratch / "sim/transfer-vbias/report.json").write_text(json.dumps(report))
+        run = reduce_benches(scratch)
+        print(f"\ntransfer-vbias: {label}")
+        passed = verdict([("rejected with the cause", run.returncode != 0 and all(s in run.stderr for s in expected)),
+                          ("values.json preserved", output(scratch, "transfer-vbias") == committed)])
+        if not passed:
+            print(f"  exit {run.returncode}: {run.stderr[-1000:]}")
+        ok &= passed
+    return ok
 
 
 TOL_BENCHES = ("floor", "input-node", "comparator")
@@ -212,10 +278,13 @@ def main() -> int:
                 ]
             )
 
+        grid_checked = check_vbias_rejections(scratch, committed["transfer-vbias"])
         banded = check_tightened(scratch)
 
-    print(f"\n{contained}/{len(MUTATIONS)} failed reductions left values.json unchanged; solver-band checks {'passed' if banded else 'FAILED'}")
-    return 0 if contained == len(MUTATIONS) and banded else 1
+    print(f"\n{contained}/{len(MUTATIONS)} missing-measurement checks passed; "
+          f"transfer-vbias grid checks {'passed' if grid_checked else 'FAILED'}; "
+          f"solver-band checks {'passed' if banded else 'FAILED'}")
+    return 0 if contained == len(MUTATIONS) and grid_checked and banded else 1
 
 
 if __name__ == "__main__":

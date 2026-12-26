@@ -1,0 +1,125 @@
+{
+  "schema_version": 4,
+  "engine": "icarus",
+  "hdl_toplevel": "current_adc_ctrl",
+  "testbench": "test_mixed_check_vbias",
+  "status": "fail",
+  "test_count": 8,
+  "passed_count": 2,
+  "failed_count": 6,
+  "skipped_count": 0,
+  "tests": [
+    {
+      "name": "test_inputs",
+      "status": "passed",
+      "sim_time_ns": 0.0,
+      "real_time_s": 0.0
+    },
+    {
+      "name": "test_count_R1_100pA",
+      "status": "failed",
+      "sim_time_ns": 4384125.0,
+      "real_time_s": 0.675,
+      "error_type": "AssertionError",
+      "error_message": "count 8766 (ovf 0, pulses 8766) for a trip 4381817329 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=0.100_vr2sel=0.000V/-40C (R1, t_trip_pred_s): expected 8763.635, model 8764\nassert (0, 8766, 8766) == (0, 8764, 8764)"
+    },
+    {
+      "name": "test_count_R1_1nA",
+      "status": "failed",
+      "sim_time_ns": 447625.0,
+      "real_time_s": 0.069,
+      "error_type": "AssertionError",
+      "error_message": "count 893 (ovf 0, pulses 893) for a trip 445274733 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=1.000_vr2sel=0.000V/-40C (R1, t_trip_sim): expected 890.549, model 891\nassert (0, 893, 893) == (0, 891, 891)"
+    },
+    {
+      "name": "test_count_R1_10nA",
+      "status": "failed",
+      "sim_time_ns": 47125.0,
+      "real_time_s": 0.008,
+      "error_type": "AssertionError",
+      "error_message": "count 92 (ovf 0, pulses 92) for a trip 44605004 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=10.000_vr2sel=0.000V/-40C (R1, t_trip_sim): expected 89.210, model 90\nassert (0, 92, 92) == (0, 90, 90)"
+    },
+    {
+      "name": "test_count_R2_10nA",
+      "status": "failed",
+      "sim_time_ns": 450875.0,
+      "real_time_s": 0.089,
+      "error_type": "AssertionError",
+      "error_message": "count 8992 (ovf 0, pulses 8992) for a trip 449542267 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=10.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 8990.845, model 8990\nassert (0, 8992, 8992) == (0, 8990, 8990)"
+    },
+    {
+      "name": "test_count_R2_100nA",
+      "status": "failed",
+      "sim_time_ns": 46175.0,
+      "real_time_s": 0.01,
+      "error_type": "AssertionError",
+      "error_message": "count 898 (ovf 0, pulses 898) for a trip 44848991 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=100.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 896.980, model 896\nassert (0, 898, 898) == (0, 896, 896)"
+    },
+    {
+      "name": "test_count_R2_1uA",
+      "status": "failed",
+      "sim_time_ns": 5725.0,
+      "real_time_s": 0.002,
+      "error_type": "AssertionError",
+      "error_message": "count 89 (ovf 0, pulses 89) for a trip 4363356 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 87.267, model 87\nassert (0, 89, 89) == (0, 87, 87)"
+    },
+    {
+      "name": "test_late_trip_saturates",
+      "status": "passed",
+      "sim_time_ns": 36056100.0,
+      "real_time_s": 5.708
+    }
+  ],
+  "coverage": null,
+  "trace": null,
+  "environment": {
+    "engine": "icarus",
+    "engine_version": "13.0",
+    "tools": [],
+    "cocotb_version": "2.1.0",
+    "results_xml": {
+      "path": "sim/transfer-vbias/reports/20261226-060716-18fa4922/control/results_icarus.xml",
+      "scope": "repo",
+      "sha256": "sha256:583cb4723f5c33bdef5e52ae9121906bf803365ce6de2a39cb4ca69713687599"
+    },
+    "test_log": {
+      "path": "sim/transfer-vbias/reports/20261226-060716-18fa4922/control/test_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:6066f7188823bcf54fc2fd09f4fa8e8a4edd11eb4396a77b123ce0302b194887"
+    },
+    "build_log": {
+      "path": "sim/transfer-vbias/reports/20261226-060716-18fa4922/control/build_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "random_seed": 7,
+    "source_defines": [],
+    "env": {
+      "MIXED_CHECK_CONTROL": "trip_late_by_2_counts"
+    },
+    "parameters": {},
+    "plusargs": [],
+    "initial_state": null,
+    "sdf": null,
+    "sources": [
+      {
+        "path": "rtl/current_adc_ctrl.sv",
+        "scope": "repo",
+        "sha256": "9190a7b34bfea7705658ee678d6682087614399a2950ff5620a65891543197c7"
+      }
+    ]
+  },
+  "provenance": {
+    "klt_version": "0.9.3.dev6665+g7ccd86879437",
+    "klt_git_commit": "7ccd868794371c038f08a74a40a7c06de809e774",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@7ccd868794371c038f08a74a40a7c06de809e774",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "role": "source",
+      "content_hash": "sha256:9190a7b34bfea7705658ee678d6682087614399a2950ff5620a65891543197c7"
+    },
+    "request_sha256": "414741d2a82347e3f514cb7fe0935ae30a41bfe49814f5bc2b6dd2371a5cf81d"
+  }
+}

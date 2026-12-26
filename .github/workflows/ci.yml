@@ -10,6 +10,7 @@
 #                 sim/test_summarize_amp_offset.py         the amp-offset reducer's refusal test
 #                 layout/pex/test_check_pex.py                             the extracted netlist check can fail
 #                 sim/pex/test_summarize_pex.py               the #70 comparison reducer's refusal test
+#                 sim/gen_{bench,amp_offset}_requests.py                  regenerate requests and decks before the clean-tree check
 #   cocotb        tb/current_adc_ctrl.fv_request.json                      expected to pass
 #                 sim/mixed-check/mixed_check.fv_request.json              expected to pass
 #                 sim/mixed-check/mixed_check.control.fv_request.json      expected to FAIL
@@ -88,6 +89,11 @@ jobs:
       - name: Extracted-versus-schematic comparison reducer test (sim/pex/test_summarize_pex.py)
         run: python3 sim/pex/test_summarize_pex.py
 
+      - name: Regenerate simulation requests and decks
+        run: |
+          python3 sim/gen_bench_requests.py
+          python3 sim/gen_amp_offset_requests.py
+
       - name: Committed evidence is unchanged
         run: |
           git diff --exit-code
@@ -120,6 +126,9 @@ jobs:
 
       - name: Mixed check negative control, which must fail (sim/mixed-check/mixed_check.control.fv_request.json)
         run: ci/run_fv_request.sh fail sim/mixed-check/mixed_check.control.fv_request.json
+
+      - name: Transfer crossings, binding corners and near-limit RTL counts
+        run: python3 sim/transfer-vbias/test_transfer_limits.py
 
       - name: Functional verification record provenance (ci/test_fv_record_provenance.py)
         run: python3 ci/test_fv_record_provenance.py

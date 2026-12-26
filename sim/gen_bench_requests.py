@@ -3,7 +3,8 @@
 
 Each bench gets `<bench>.request.json` (the PVT grid) and `<bench>.control.request.json`
 (the negative control: same measurements, every corner on the typical model sections,
-so the cross-process spread check must fail). Run from the repository root:
+so the cross-process spread check must fail). `transfer-vbias` is the transfer grid at the
+`vbias` ends (issue #69), in its own directory. Run from the repository root:
     python3 sim/gen_bench_requests.py
 """
 import json
@@ -11,6 +12,7 @@ import pathlib
 import re
 
 from nominal_values import C_R1
+from transfer_timing import TRANSIENT_STOP_S
 
 HERE = pathlib.Path(__file__).resolve().parent
 MODELS = {"pdk": "gf180mcuD", "lib": "libs.tech/ngspice/sm141064.ngspice"}
@@ -126,7 +128,8 @@ def transfer(typical=False):
         {"name": "ramp_v_per_s", "spice": ".meas tran ramp_v_per_s PARAM='0.07/(t_b-t_a)'", "unit": "V/s"},
         spread("ramp_v_per_s", "V/s", ["temperature_c", "supply_v.vdd", "supply_v.viin_na", "supply_v.vr2sel", "supply_v.vbias"]),
     ])
-    return req("transfer.spice", units(procs, temps, rails, typical), {"kind": "tran", "args": "10n 1.2m 0 100n"}, meas)
+    analysis = {"kind": "tran", "args": f"10n {TRANSIENT_STOP_S * 1e3:g}m 0 100n"}
+    return req("transfer.spice", units(procs, temps, rails, typical), analysis, meas)
 
 
 def input_node(typical=False):
@@ -144,6 +147,25 @@ def input_node(typical=False):
         spread("v_in_at_ramp", "V", ["temperature_c", "supply_v.vdd", "supply_v.viin_na", "supply_v.vr2sel", "supply_v.vbias"], rel=False),
     ]
     return req("input-node.spice", us, {"kind": "tran", "args": "10n 1.2m 0 100n"}, meas)
+
+
+# ---- transfer at the vbias ends (issue #69) -----------------------------
+# The transfer grid again at vbias 0.9 V and 1.1 V, plus 10 nA on R2 (the bottom of R2),
+# on the committed transfer deck. Written to sim/transfer-vbias/; sim/transfer/ is not touched.
+VBIAS_ENDS = [0.9, 1.1]
+CURRENTS_VBIAS = sorted(CURRENTS + [(10, 1)])
+
+
+def transfer_vbias(typical=False):
+    r = transfer(typical)
+    r["netlist"] = "../transfer/transfer.spice"
+    procs = ["typical", "ff"] if typical else ["typical", "ss", "ff", "fs", "sf"]
+    vdds = [3.3] if typical else VDDS
+    temps = [27] if typical else TEMPS
+    cur = [(100, 1)] if typical else CURRENTS_VBIAS
+    rails = [{"vdd": v, "vbias": vb, "viin_na": i, "vr2sel": rs} for v in vdds for vb in VBIAS_ENDS for i, rs in cur]
+    r["corners"] = {"units": units(procs, temps, rails, typical)}
+    return r
 
 
 # ---- comparator ----------------------------------------------------------
@@ -174,3 +196,5 @@ if __name__ == "__main__":
             for suffix, typical in ((".tol", False), (".tol.control", True)):
                 write(bench, f"{bench}{suffix}.request.json", with_timeout(dict(fn(typical), netlist=f"{bench}.tol.spice")))
             write_halftol(bench, with_timeout(fn(True)))
+    write("transfer-vbias", "transfer-vbias.request.json", transfer_vbias(False))
+    write("transfer-vbias", "transfer-vbias.control.request.json", transfer_vbias(True))

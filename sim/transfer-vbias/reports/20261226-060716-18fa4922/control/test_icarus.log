@@ -1,0 +1,98 @@
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/home/ubuntu/.loom/opt/opencode-1.19.6/xdg/data/uv/python/cpython-3.14.9-linux-x86_64-gnu/lib/libpython3.14.so.1.0'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:233  in gpi_load_users                  Running entry func 'initialize' from loaded library '/home/ubuntu/.loom/opt/opencode-1.19.6/xdg/cache/uv/archive-v0/BZuxp1BphKKuxoT0/lib/python3.14/site-packages/cocotb/simulator.cpython-314-x86_64-linux-gnu.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:114  in initialize                      Using Python 3.14.0 interpreter at /home/ubuntu/.loom/opt/opencode-1.19.6/xdg/cache/uv/archive-v0/BZuxp1BphKKuxoT0/bin/python
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 7
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /home/ubuntu/.loom/opt/opencode-1.19.6/xdg/cache/uv/archive-v0/BZuxp1BphKKuxoT0/lib/python3.14/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_mixed_check_vbias.test_inputs (1/8)
+                                                            540 units: each of the six (current, range) points at 45 corners x 2 `vbias`, every unit
+     0.00ns INFO     cocotb.regression                  test_mixed_check_vbias.test_inputs passed
+     0.00ns INFO     cocotb.regression                  running test_mixed_check_vbias.test_count_R1_100pA (2/8)
+4384125.00ns WARNING  cocotb.regression                  test_mixed_check_vbias.test_count_R1_100pA failed
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py", line 137, in test_count_R1_100pA
+                                                            await _check_point(dut, 0.1, R1)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py", line 93, in _check_point
+                                                            assert (out.ovf, out.count, run.pulses) == want, (
+                                                                f"count {out.count} (ovf {out.ovf}, pulses {run.pulses}) for a trip {t_trip_ps} ps after the release "
+                                                                f"{where}: expected {expected:.3f}, model {model}")
+                                                        AssertionError: count 8766 (ovf 0, pulses 8766) for a trip 4381817329 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=0.100_vr2sel=0.000V/-40C (R1, t_trip_pred_s): expected 8763.635, model 8764
+                                                        assert (0, 8766, 8766) == (0, 8764, 8764)
+4384125.00ns INFO     cocotb.regression                  running test_mixed_check_vbias.test_count_R1_1nA (3/8)
+4831750.00ns WARNING  cocotb.regression                  test_mixed_check_vbias.test_count_R1_1nA failed
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py", line 142, in test_count_R1_1nA
+                                                            await _check_point(dut, 1, R1)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py", line 93, in _check_point
+                                                            assert (out.ovf, out.count, run.pulses) == want, (
+                                                                f"count {out.count} (ovf {out.ovf}, pulses {run.pulses}) for a trip {t_trip_ps} ps after the release "
+                                                                f"{where}: expected {expected:.3f}, model {model}")
+                                                        AssertionError: count 893 (ovf 0, pulses 893) for a trip 445274733 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=1.000_vr2sel=0.000V/-40C (R1, t_trip_sim): expected 890.549, model 891
+                                                        assert (0, 893, 893) == (0, 891, 891)
+4831750.00ns INFO     cocotb.regression                  running test_mixed_check_vbias.test_count_R1_10nA (4/8)
+4878875.00ns WARNING  cocotb.regression                  test_mixed_check_vbias.test_count_R1_10nA failed
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py", line 147, in test_count_R1_10nA
+                                                            await _check_point(dut, 10, R1)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py", line 93, in _check_point
+                                                            assert (out.ovf, out.count, run.pulses) == want, (
+                                                                f"count {out.count} (ovf {out.ovf}, pulses {run.pulses}) for a trip {t_trip_ps} ps after the release "
+                                                                f"{where}: expected {expected:.3f}, model {model}")
+                                                        AssertionError: count 92 (ovf 0, pulses 92) for a trip 44605004 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=10.000_vr2sel=0.000V/-40C (R1, t_trip_sim): expected 89.210, model 90
+                                                        assert (0, 92, 92) == (0, 90, 90)
+4878875.00ns INFO     cocotb.regression                  running test_mixed_check_vbias.test_count_R2_10nA (5/8)
+5329750.00ns WARNING  cocotb.regression                  test_mixed_check_vbias.test_count_R2_10nA failed
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py", line 152, in test_count_R2_10nA
+                                                            await _check_point(dut, 10, R2)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py", line 93, in _check_point
+                                                            assert (out.ovf, out.count, run.pulses) == want, (
+                                                                f"count {out.count} (ovf {out.ovf}, pulses {run.pulses}) for a trip {t_trip_ps} ps after the release "
+                                                                f"{where}: expected {expected:.3f}, model {model}")
+                                                        AssertionError: count 8992 (ovf 0, pulses 8992) for a trip 449542267 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=10.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 8990.845, model 8990
+                                                        assert (0, 8992, 8992) == (0, 8990, 8990)
+5329750.00ns INFO     cocotb.regression                  running test_mixed_check_vbias.test_count_R2_100nA (6/8)
+5375925.00ns WARNING  cocotb.regression                  test_mixed_check_vbias.test_count_R2_100nA failed
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py", line 157, in test_count_R2_100nA
+                                                            await _check_point(dut, 100, R2)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py", line 93, in _check_point
+                                                            assert (out.ovf, out.count, run.pulses) == want, (
+                                                                f"count {out.count} (ovf {out.ovf}, pulses {run.pulses}) for a trip {t_trip_ps} ps after the release "
+                                                                f"{where}: expected {expected:.3f}, model {model}")
+                                                        AssertionError: count 898 (ovf 0, pulses 898) for a trip 44848991 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=100.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 896.980, model 896
+                                                        assert (0, 898, 898) == (0, 896, 896)
+5375925.00ns INFO     cocotb.regression                  running test_mixed_check_vbias.test_count_R2_1uA (7/8)
+5381650.01ns WARNING  cocotb.regression                  test_mixed_check_vbias.test_count_R2_1uA failed
+                                                        Traceback (most recent call last):
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py", line 162, in test_count_R2_1uA
+                                                            await _check_point(dut, 1000, R2)
+                                                          File "/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py", line 93, in _check_point
+                                                            assert (out.ovf, out.count, run.pulses) == want, (
+                                                                f"count {out.count} (ovf {out.ovf}, pulses {run.pulses}) for a trip {t_trip_ps} ps after the release "
+                                                                f"{where}: expected {expected:.3f}, model {model}")
+                                                        AssertionError: count 89 (ovf 0, pulses 89) for a trip 4363356 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 87.267, model 87
+                                                        assert (0, 89, 89) == (0, 87, 87)
+5381650.01ns INFO     cocotb.regression                  running test_mixed_check_vbias.test_late_trip_saturates (8/8)
+                                                            Negative control of the saturation path. A trip just inside the window reads as a count
+21765775.01ns INFO     cocotb.current_adc_ctrl            READING: {"count": 32766, "has_count_derived_current": true, "kind": "window", "label": "inside", "ovf": 0, "pulses": 32766, "range": "R1", "t_trip_s": 0.016382492999999998}
+38157200.01ns INFO     cocotb.current_adc_ctrl            READING: {"count": 32767, "has_count_derived_current": false, "kind": "window", "label": "late", "ovf": 1, "pulses": 32768, "range": "R1", "t_trip_s": 0.016388993}
+39796425.01ns INFO     cocotb.current_adc_ctrl            READING: {"count": 32764, "has_count_derived_current": true, "kind": "window", "label": "inside", "ovf": 0, "pulses": 32764, "range": "R2", "t_trip_s": 0.001638243}
+41437750.01ns INFO     cocotb.current_adc_ctrl            READING: {"count": 32767, "has_count_derived_current": false, "kind": "window", "label": "late", "ovf": 1, "pulses": 32768, "range": "R2", "t_trip_s": 0.001638893}
+41437750.01ns INFO     cocotb.regression                  test_mixed_check_vbias.test_late_trip_saturates passed
+41437750.01ns INFO     cocotb.regression                  *********************************************************************************************************
+                                                        ** TEST                                             STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        *********************************************************************************************************
+                                                        ** test_mixed_check_vbias.test_inputs                PASS           0.00           0.00          0.00  **
+                                                        ** test_mixed_check_vbias.test_count_R1_100pA        FAIL     4384125.00           0.67    6498242.74  **
+                                                        ** test_mixed_check_vbias.test_count_R1_1nA          FAIL      447625.00           0.07    6488497.58  **
+                                                        ** test_mixed_check_vbias.test_count_R1_10nA         FAIL       47125.00           0.01    6025081.50  **
+                                                        ** test_mixed_check_vbias.test_count_R2_10nA         FAIL      450875.00           0.09    5086738.26  **
+                                                        ** test_mixed_check_vbias.test_count_R2_100nA        FAIL       46175.00           0.01    4755941.58  **
+                                                        ** test_mixed_check_vbias.test_count_R2_1uA          FAIL        5725.00           0.00    3395417.66  **
+                                                        ** test_mixed_check_vbias.test_late_trip_saturates   PASS    36056100.00           5.71    6316842.84  **
+                                                        *********************************************************************************************************
+                                                        ** TESTS=8 PASS=2 FAIL=6 SKIP=0                              41437750.01           6.56    6312415.93  **
+                                                        *********************************************************************************************************
