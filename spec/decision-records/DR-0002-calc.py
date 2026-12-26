@@ -213,6 +213,13 @@ def main() -> None:
     _assert_close(f_clk_min_for_20ms / 1e6, 16.384, 1e-6, "Row 8 minimum clock for 20 ms")
     _assert_close(t_24bit_ovf_s, 0.83886, 1e-4, "Row 10 draft 24-bit overflow time")
     assert t_r1_ovf_slow <= t_conv_max_s
+    # DR-0004 s2.2 f_out: the pin carries the count clock, 32,768 pulses on overflow
+    _assert_close(f_r1_nom, 2.0e6, 1.0, "DR-0004 s2.2 R1 pin rate (Row 9 / 10)")
+    _assert_close(f_r1_nom * (1.0 - clk_tol), 1.98e6, 1.0, "DR-0004 s2.2 R1 pin rate, -1 %")
+    _assert_close(f_r1_nom * (1.0 + clk_tol), 2.02e6, 1.0, "DR-0004 s2.2 R1 pin rate, +1 %")
+    _assert_close(f_r2_nom, 20.0e6, 1.0, "DR-0004 s2.2 R2 pin rate (Row 9)")
+    assert ovf_clocks > count_sat  # 32,768 pulses do not fit count[14:0]
+    assert ovf_clocks.bit_length() == counter_bits + 1  # a reader needs 16 bits
 
     # Corner K_actual / K_nom factors (DR-0002 s2.6, s4, s6.3)
     trip_div_tol = 0.01  # DR-0003 s4: +/-1 % trip-voltage divider ratio requirement
