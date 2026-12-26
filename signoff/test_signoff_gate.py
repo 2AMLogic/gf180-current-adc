@@ -126,7 +126,11 @@ UNREADABLE_RESULT = "not a repin report"
 UNREADABLE_REPIN = "re-pin: its result could not be read as a repin report"
 ANALOG_ENVELOPE = "signoff/evidence/item1-analog.json"
 GENERATOR_COMMENT = (GENERATOR, None, "# altered by test_signoff_gate\n")
-GUIDE_LINK = "[`REPRODUCE.md`](REPRODUCE.md)"
+README = "README.md"
+GUIDE_LINK = "[Reproduction guide](REPRODUCE.md)"
+README_FIXTURE = "# Current-input ADC\n\n[Spec table](spec/target-spec.md) and [license](LICENSE).\n\n"
+CI_WORKFLOW = ".github/workflows/ci.yml"
+ITEM10_CHECKS = ("item10-analog", "item10-digital")
 
 
 class Case(NamedTuple):
@@ -205,23 +209,42 @@ CASES = [
 ]
 
 # Edits to what the item-10 envelopes bind, and edits they must tolerate.
-# (label, path, the text to replace or None to append, the new text, the
-# gate check that must drift, or None where the gate must stay green)
+# (label, path, the text to replace or None to append, the new text, checks that must drift)
 HYGIENE_CASES = [
-    ("alter the reproduction guide", "REPRODUCE.md", None, "altered by test_signoff_gate\n", "item10-analog"),
-    ("alter the license", "LICENSE", None, "altered by test_signoff_gate\n", "item10-analog"),
-    ("change a CI step", ".github/workflows/ci.yml", "run: signoff/run_signoff.sh", "run: \"true\"", "item10-analog"),
-    ("alter the cocotb runner", "ci/run_fv_request.sh", None, "# altered by test_signoff_gate\n", "item10-digital"),
-    ("drop the README link to the guide", "README.md", "](REPRODUCE.md)", "](gone.md)", "item10-analog"),
-    ("hide the README link in a comment", "README.md", GUIDE_LINK, f"<!-- {GUIDE_LINK} -->", "item10-analog"),
-    ("show the README link as inline code", "README.md", GUIDE_LINK, f"``{GUIDE_LINK}``", "item10-analog"),
-    ("leave the README link without a label", "README.md", GUIDE_LINK, "[](REPRODUCE.md)", "item10-analog"),
-    ("use a dot-relative README link", "README.md", "](REPRODUCE.md)", "](./REPRODUCE.md)", None),
-    ("alter the analog item-10 envelope", "signoff/evidence/item10-analog.json", '"passed_count": 9', '"passed_count": 8', "item10-analog"),
-    ("alter the digital item-10 envelope", "signoff/evidence/item10-digital.json", '"passed_count": 10', '"passed_count": 9', "item10-digital"),
-    ("edit the README status section", "README.md", "## Status\n\n", "## Status\n\nStatus for the current design stage.\n\n", None),
-    ("comment on the CI workflow", ".github/workflows/ci.yml", None, "# altered by test_signoff_gate\n", None),
+    ("alter the reproduction guide", "REPRODUCE.md", None, "altered by test_signoff_gate\n", ITEM10_CHECKS),
+    ("alter the license", "LICENSE", None, "altered by test_signoff_gate\n", ITEM10_CHECKS),
+    ("alter the cocotb runner", "ci/run_fv_request.sh", None, "# altered by test_signoff_gate\n", ("item10-digital",)),
+    ("alter the analog item-10 envelope", "signoff/evidence/item10-analog.json", '"passed_count": 9', '"passed_count": 8', ("item10-analog",)),
+    ("alter the digital item-10 envelope", "signoff/evidence/item10-digital.json", '"passed_count": 10', '"passed_count": 9', ("item10-digital",)),
+    ("comment on the CI workflow", CI_WORKFLOW, None, "# altered by test_signoff_gate\n", ()),
 ]
+
+# Each case replaces the README with a fixture whose guide link is under test.
+README_LINK_CASES = [
+    ("drop the README link to the guide", "", ITEM10_CHECKS),
+    ("hide the README link in a comment", f"<!-- {GUIDE_LINK} -->", ITEM10_CHECKS),
+    ("show the README link as inline code", f"`{GUIDE_LINK}`", ITEM10_CHECKS),
+    ("leave the README link without a label", "[](REPRODUCE.md)", ITEM10_CHECKS),
+    ("use a dot-relative README link", "[Reproduction guide](./REPRODUCE.md)", ()),
+]
+
+# Use a YAML 1.2 round trip so quoting and block style cannot change which run value we edit.
+# Only this mutation needs the YAML parser. The detection suite still runs with python3.
+WORKFLOW_EDIT = """\
+import sys
+from pathlib import Path
+
+from ruamel.yaml import YAML
+from ruamel.yaml.scalarstring import DoubleQuotedScalarString
+
+path = Path(sys.argv[1])
+yaml = YAML()
+yaml.preserve_quotes = True
+workflow = yaml.load(path)
+step = next(step for job in workflow["jobs"].values() for step in job.get("steps", []) if "run" in step)
+step["run"] = DoubleQuotedScalarString(step["run"] + sys.argv[2])
+yaml.dump(workflow, path)
+"""
 
 
 # Mutations of the `coverage_disclosed` declaration on the analog DRC citation: the coverage field,
@@ -564,20 +587,50 @@ def check_coverage(clone: Path, gate: str, drc_report: str) -> int:
     return detected
 
 
-def check_hygiene(clone: Path, gate: str) -> int:
-    met = 0
+def hygiene_result(clone: Path, gate: str, label: str, drifts: tuple[str, ...], applied: bool = True) -> bool:
+    run = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False)
+    checks = gate_checks(run.stdout)
+    print(f"\n{label}: gate exit {run.returncode}")
+    expectations = [
+        ("edit applied", applied),
+        ("gate fails" if drifts else "gate passes", (run.returncode != 0) == bool(drifts)),
+    ]
+    for check in ITEM10_CHECKS:
+        expected = "drifted" if check in drifts else "match"
+        expectations.append((f"{check} {expected}", checks.get(check, {}).get("status") == expected))
+    return report_verdict(expectations)
+
+
+def check_hygiene(clone: Path, gate: str) -> tuple[int, int]:
+    results = []
     for label, path, anchor, text, drifts in HYGIENE_CASES:
-        applied = edit(clone, path, anchor, text)
-        run = subprocess.run([gate], cwd=clone, capture_output=True, text=True, check=False)
-        checks = gate_checks(run.stdout)
-        print(f"\n{label}: {path}, gate exit {run.returncode}")
-        if drifts is None:
-            expectations = [("gate passes", run.returncode == 0)]
-        else:
-            expectations = [("gate fails", run.returncode != 0), (f"at {drifts}", checks.get(drifts, {}).get("status") == "drifted")]
-        met += report_verdict([("edit applied", applied), *expectations])
+        results.append(hygiene_result(clone, gate, label, drifts, edit(clone, path, anchor, text)))
         restore(clone)
-    return met
+
+    readme = clone / README
+    for label, link, drifts in README_LINK_CASES:
+        readme.write_text(f"{README_FIXTURE}{link}\n", encoding="utf-8")
+        results.append(hygiene_result(clone, gate, label, drifts))
+
+    restore(clone)
+    # Exercise the real README with a second visible link and updated status copy.
+    original = readme.read_text(encoding="utf-8")
+    readme.write_text(f"{GUIDE_LINK}\n\n{original}\n\nDesign status updated.\n", encoding="utf-8")
+    results.append(hygiene_result(clone, gate, "add a guide link and status text to the repository README", ()))
+    restore(clone)
+
+    workflow_edit = [
+        "uv", "run", "--no-project", "--with", "ruamel.yaml==0.18.16",
+        "python3", "-c", WORKFLOW_EDIT, CI_WORKFLOW,
+    ]
+    workflow = clone / CI_WORKFLOW
+    subprocess.run([*workflow_edit, ""], cwd=clone, check=True)
+    results.append(hygiene_result(clone, gate, "quote a CI step's command", ()))
+    quoted = workflow.read_bytes()
+    subprocess.run([*workflow_edit, "\nexit 99"], cwd=clone, check=True)
+    results.append(hygiene_result(clone, gate, "change the quoted CI step's command", ITEM10_CHECKS, workflow.read_bytes() != quoted))
+    restore(clone)
+    return sum(results), len(results)
 
 
 def check_deck_drift(clone: Path, gate: str, drc_report: str) -> bool:
@@ -702,14 +755,14 @@ def main() -> int:
 
         detected += check_coverage(clone, gate, drc_report)
         detected += check_deck_drift(clone, gate, drc_report)
-        hygiene = check_hygiene(clone, gate)
+        hygiene, hygiene_total = check_hygiene(clone, gate)
         contained = sum(mint_refused(clone, gate, case) for case in MINT_CASES)
         installed = mint_installs(clone, gate)
         unreadable = check_unreadable_repins(clone, gate, Path(scratch))
 
     total = len(CASES) + len(COVERAGE_CASES) + 1
     print(f"\n{detected}/{total} mutations detected")
-    print(f"{hygiene}/{len(HYGIENE_CASES)} item-10 expectations met")
+    print(f"{hygiene}/{hygiene_total} item-10 expectations met")
     print(f"{contained}/{len(MINT_CASES)} refused mints left signoff/ unchanged")
     print(f"analog item 1 freshness check runs under the ordinary gate: {'PASS' if freshness_runs else 'FAIL'} (skipped={analog.get('skipped')})")
     print(f"{freshness_met}/{1 + len(FRESHNESS_EDITS)} freshness script expectations met")
@@ -718,7 +771,7 @@ def main() -> int:
     return (
         0
         if detected == total
-        and hygiene == len(HYGIENE_CASES)
+        and hygiene == hygiene_total
         and contained == len(MINT_CASES)
         and freshness_runs
         and freshness_met == 1 + len(FRESHNESS_EDITS)

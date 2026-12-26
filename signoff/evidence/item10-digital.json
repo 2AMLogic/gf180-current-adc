@@ -41,7 +41,7 @@
         "role": "hygiene",
         "path": "REPRODUCE.md",
         "passed": true,
-        "content_hash": "sha256:8f09e1fa7b7109e897e196e4bfca66826a671331ca3e120c788d130a86fcbd71"
+        "content_hash": "sha256:6ee928480c3bc579c1d51b1e6d4ed6a7ab13c9b7c945851ca118962dba38495d"
       },
       {
         "check": "present",

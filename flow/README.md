@@ -38,13 +38,15 @@ PDK's default PDN strap geometry in its `power` block (`power_net`/
 `ground_net` plus `straps[]`, layers listed bottom-to-top) — gate 1
 above. The two requests that make gate 1 runnable are `request-synth.json`
 (`klt synthesize`, writes `build/synth/current_adc_ctrl_synth.v`) and
-`request-par.json` (`klt place-and-route`, reads that netlist). Run them in
-that order, from a cleared `flow/build/synth/` (the synthesis output
-directory must not exist or be empty), through a pinned throwaway klt, never
-the host tool:
+`request-par.json` (`klt place-and-route`, reads that netlist). Start with an
+empty `flow/build/synth/` or let klt create it. Run synthesis first, using
+the klt release recorded in
+[`reports/synth.json`](reports/synth.json) and [`reports/par.json`](reports/par.json).
+Set `PDK_ROOT` to the directory containing `gf180mcuD` and run from the
+repository root.
 
-    PDK=gf180mcuD uvx --from "klayout-tools==X.Y.Z" klt synthesize flow/request-synth.json
-    PDK=gf180mcuD uvx --from "klayout-tools==X.Y.Z" klt place-and-route flow/request-par.json
+    PDK=gf180mcuD uvx --from "klayout-tools==0.10.0" klt synthesize flow/request-synth.json
+    PDK=gf180mcuD uvx --from "klayout-tools==0.10.0" klt place-and-route flow/request-par.json
 
 `reports/` holds the recorded responses of the first run (`par.json` has the
 worktree path prefix replaced with `<repo>/`). The `power` block itself needs

@@ -465,13 +465,13 @@ hygiene cases exercise these gate results.
 | Edit | Gate |
 |---|---|
 | alter `REPRODUCE.md` or `LICENSE` | fails at `item10-analog` |
-| replace a step's command in `.github/workflows/ci.yml` | fails at `item10-analog` |
+| change the value of a step's command in `.github/workflows/ci.yml` | both item-10 checks fail |
 | alter `ci/run_fv_request.sh` | fails at `item10-digital` |
-| drop the README's guide link, hide it in a comment or inline code, or leave it without a label | both item-10 checks fail |
-| use a visible `./REPRODUCE.md` link | passes |
+| drop the fixture README's guide link, hide it in a comment or inline code, or leave it without a label | both item-10 checks fail |
+| give the fixture README a visible `./REPRODUCE.md` link | passes |
 | edit a count in either item-10 envelope | fails at that partition's item-10 check |
-| add text to the README's status section | passes |
-| add a comment to `.github/workflows/ci.yml` | passes |
+| add a second visible guide link and status text to the repository README | passes |
+| quote a CI step's command or add a comment to `.github/workflows/ci.yml` | passes |
 
 On a clean checkout, the test requires all seven cited rows to grade `met`, with a coverage
 declaration on `3.analog` and `3.digital` graded `unmet` / `no_evidence`. The three

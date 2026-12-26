@@ -9,8 +9,9 @@ overwrite them.
 
 These need `uv`, `jq`, `git` and `python3`; the cocotb runs also need Icarus
 Verilog (`iverilog`). `uv` fetches the klt build pinned in
-[`layout/toolchain.json`](layout/toolchain.json) and the Markdown parser pinned
-in `signoff/check_readme.py`, so the first run needs network access.
+[`layout/toolchain.json`](layout/toolchain.json) and the pinned Markdown and
+YAML parsers used by the signoff check and its detection test. The first run
+needs network access.
 
 | Result | Command | What it shows |
 |---|---|---|
@@ -51,7 +52,7 @@ All of these need the gf180mcuD PDK (open_pdks
 | Closed-loop probe, `sim/reports/analog_verification.json` | ngspice | [Historical closed-loop probe](#historical-closed-loop-probe) |
 | Native foundry DRC, `layout/reports/current_adc_macro.foundry_drc.json` | standalone KLayout | the arguments the record lists; [`signoff/README.md`](signoff/README.md) states its limits |
 | Full layout verification | standalone KLayout, Icarus Verilog, a klt with `drc`, `lvs` and `socket-check` | `uv run --no-project --with klayout==0.30.14 python -I layout/verify_current_adc.py`, which overwrites the DRC and LVS reports |
-| Synthesis and place-and-route responses, `flow/reports/` | Yosys, OpenROAD | [`flow/README.md`](flow/README.md). The netlist is not byte-stable across tool versions |
+| Synthesis and place-and-route responses, `flow/reports/` | Yosys, OpenROAD | Run the [flow commands](flow/README.md#structural-power-delivery-t1-item-11) with the recorded `klayout-tools==0.10.0`. The netlist is not byte-stable across tool versions |
 
 Nothing has been measured in silicon; `measurements/` is empty.
 
@@ -66,30 +67,34 @@ ngspice 47. Set `PDK_ROOT` to the directory containing `gf180mcuD` and
 `KLT_BATCH_PROVISION_SCRIPT` to the fleet's `batch-fleet-provision.sh`.
 The command needs fleet credentials and reads the job bucket from the fleet
 configuration or `KLT_BATCH_JOB_BUCKET`. The new reports go to the scratch
-output directory. The four negative controls are expected to fail. Compare
-each member's verdict and measurements. Job IDs and runtime metadata can
-differ.
+output directory. The four negative controls are expected to fail, so the
+batch command can return 3. The comparison separately checks every member's
+verdict and measurements. It reports all missing, unreadable or differing
+members and succeeds only when all eight match. Job IDs and runtime
+metadata can differ.
 
 ```bash
-scratch="$(mktemp -d)"
-git worktree add --detach "$scratch/grids" b1efc28fb1fe1d0f126a210f5e3418fb69ca5488
 (
-  cd "$scratch/grids" || exit
-  uvx --from 'klayout-tools==0.10.0' klt sim --batch-set \
-    sim/floor/floor{,.control}.request.json \
-    sim/transfer/transfer{,.control}.request.json \
-    sim/input-node/input-node{,.control}.request.json \
-    sim/comparator/comparator{,.control}.request.json \
-    --max-in-flight 2 --capacity-retries 3 --wait-for-capacity 600 \
-    --max-units-per-job 25 --portable-paths -o "$scratch/reports"
-
-  fields='{status, measurements, corners: ([.corners[] | {corner_id, status, measurements}] | sort_by(.corner_id))}'
-  for bench in floor transfer input-node comparator; do
-    diff -u <(jq -S "$fields" "sim/$bench/report.json") \
-            <(jq -S "$fields" "$scratch/reports/$bench/report.json")
-    diff -u <(jq -S "$fields" "sim/$bench/control.report.json") \
-            <(jq -S "$fields" "$scratch/reports/$bench.control/report.json")
-  done
+  set -e
+  scratch="$(mktemp -d)"
+  git worktree add --detach "$scratch/grids" b1efc28fb1fe1d0f126a210f5e3418fb69ca5488
+  batch_exit=0
+  (
+    cd "$scratch/grids" || exit
+    uvx --from 'klayout-tools==0.10.0' klt sim --batch-set \
+      sim/floor/floor{,.control}.request.json \
+      sim/transfer/transfer{,.control}.request.json \
+      sim/input-node/input-node{,.control}.request.json \
+      sim/comparator/comparator{,.control}.request.json \
+      --max-in-flight 2 --capacity-retries 3 --wait-for-capacity 600 \
+      --max-units-per-job 25 --portable-paths -o "$scratch/reports"
+  ) || batch_exit=$?
+  case "$batch_exit" in
+    0|3) ;;
+    *) exit "$batch_exit" ;;
+  esac
+  printf 'Batch reports are in %s\n' "$scratch/reports"
+  python3 sim/compare_grid_reports.py "$scratch/grids/sim" "$scratch/reports"
 )
 ```
 
