@@ -3,7 +3,10 @@
 """Run the `vbias`-ends mixed check (issue #69) through `klt functional-verification` and write an
 append-only record under `sim/transfer-vbias/reports/<rid>/`, laid out as `sim/mixed-check/`'s
 (`fv_response.json`, `results_icarus.xml`, `run/`, the control's three, `values.json`,
-`record.md`). `values.json` of the record holds the per-unit counts and the binding cases.
+`record.md`). `values.json` of the record holds the per-unit counts and the binding cases: per
+range the lowest top-of-range count at 1.1 V and the highest bottom-of-range count at 0.9 V, each
+with Row 9's clock tolerance, and again with the spec's worst-case terms applied to the swing,
+since the deck trips at an ideal `vdd / 2` (Row 3's at the top of a range, Row 10's at the bottom).
 
 Nothing is written as a record unless the run passed, every unit has exactly one reading, no
 reading carries a floor or a current, both late trips saturated without a current, and the
@@ -54,6 +57,10 @@ SATURATION_CLOCKS = 32_768
 CLOCK_TOL = 0.01  # spec Row 9: 20 MHz +/- 1 %
 ROW3_MAX_LSB = 0.022  # spec Row 3 candidate (DRAFT)
 ROW3_MIN_COUNT = math.ceil(1 / ROW3_MAX_LSB)  # 46
+# Row 3's worst-case terms, as spec/decision-records/DR-0002-calc.py applies them to the swing and
+# this deck does not simulate: a trip-divider ratio error and the amplifier and comparator offsets.
+TRIP_DIV_TOL = 0.01
+V_OS_SUM_V = 15e-3 + 3.8e-3
 T_CLK_S = 50e-9
 CLK_PER_COUNT = {"R1": 10, "R2": 1}
 COUNT_TESTS = {f"test_count_{r}_{t}" for r, t in
@@ -72,7 +79,10 @@ def model_count(rng: str, t_trip_s: float, clock_scale: float = 1.0) -> int:
 
 def binding_cases(readings: list[dict]) -> list[dict]:
     """Per range: the lowest top-of-range count at `vbias` 1.1 V (slow clock) and the highest
-    bottom-of-range count at 0.9 V (fast clock), by trip time, hence with the corner."""
+    bottom-of-range count at 0.9 V (fast clock), by trip time, hence with the corner. The deck
+    trips at an ideal `vdd / 2`, so each case is also scaled by the swing it would have with the
+    spec's worst-case terms (DR-0002-calc.py): at the top of a range Row 3's low-`K` terms shorten
+    it (a -1 % divider, the offsets against it); at the bottom Row 10's high-`K` terms lengthen it."""
     out = []
     for rng in ("R1", "R2"):
         for which, iin, vbias, pick, scale in (
@@ -83,12 +93,22 @@ def binding_cases(readings: list[dict]) -> list[dict]:
             r = pick(sel, key=lambda x: x["t_trip_s"])
             expected = r["t_trip_s"] / (CLK_PER_COUNT[rng] * T_CLK_S)
             count_tol = model_count(rng, r["t_trip_s"], scale)
+            top = which.startswith("min")
+            sign = -1 if top else 1
+            swing = r["vdd_v"] / 2 - vbias
+            swing_terms = r["vdd_v"] / 2 * (1 + sign * TRIP_DIV_TOL) - vbias + sign * V_OS_SUM_V
+            with_terms = swing_terms / swing
+            n_terms = expected * scale * with_terms
+            count_terms = math.floor(n_terms) if top else model_count(rng, r["t_trip_s"] * with_terms, scale)
             out.append({
-                "range": rng, "case": which, "iin_na": iin, "vbias_v": vbias, "corner_id": r["corner_id"],
+                "range": rng, "case": which, "iin_na": iin, "vbias_v": vbias, "vdd_v": r["vdd_v"], "corner_id": r["corner_id"],
                 "t_trip_s": r["t_trip_s"], "t_trip_source": r["t_trip_source"],
                 "expected_count": expected, "count": r["count"], "ovf": r["ovf"],
                 "clock_scale": round(scale, 4), "expected_count_at_clock": expected * scale,
                 "count_at_clock": min(count_tol, COUNT_MAX), "saturates_at_clock": count_tol > COUNT_MAX,
+                "swing_ideal_v": swing, "swing_with_row_terms_v": swing_terms, "swing_ratio_with_row_terms": with_terms,
+                "expected_count_at_clock_with_row_terms": n_terms,
+                "count_at_clock_with_row_terms": min(count_terms, COUNT_MAX), "saturates_at_clock_with_row_terms": count_terms > COUNT_MAX,
             })
     return out
 
@@ -176,8 +196,10 @@ def main() -> int:
     saturated = sum(r["kind"] == "transfer" and r["ovf"] for r in readings)
     verdicts = {
         "row3_min_count_required": ROW3_MIN_COUNT,
-        "row3": {c["range"]: "met" if c["count_at_clock"] >= ROW3_MIN_COUNT else "missed" for c in top},
+        "row3": {c["range"]: "met" if math.floor(c["expected_count_at_clock"]) >= ROW3_MIN_COUNT else "missed" for c in top},
+        "row3_with_row_terms": {c["range"]: "met" if c["count_at_clock_with_row_terms"] >= ROW3_MIN_COUNT else "missed" for c in top},
         "counter_limit": {c["range"]: "missed" if c["saturates_at_clock"] else "met" for c in bottom},
+        "counter_limit_with_row_terms": {c["range"]: "missed" if c["saturates_at_clock_with_row_terms"] else "met" for c in bottom},
         "saturated_units": saturated,
     }
     (out / "values.json").write_text(json.dumps({
@@ -187,7 +209,8 @@ def main() -> int:
 
     case_rows = "\n".join(
         f"| {c['range']} | {c['case']} | {c['iin_na']} nA | {c['vbias_v']} V | `{c['corner_id']}` | {c['t_trip_s'] * 1e6:.4f} | "
-        f"{c['expected_count']:.2f} / {c['count']} | x{c['clock_scale']} | {c['expected_count_at_clock']:.2f} / {c['count_at_clock']} |"
+        f"{c['expected_count']:.2f} / {c['count']} | x{c['clock_scale']} | {c['expected_count_at_clock']:.2f} / {c['count_at_clock']} | "
+        f"{c['swing_with_row_terms_v']:.5f} V (x{c['swing_ratio_with_row_terms']:.4f}) / {c['count_at_clock_with_row_terms']} |"
         for c in cases
     )
     test_rows = "\n".join(f"| `{t['name']}` | {t['status']} |" for t in base["tests"])
@@ -208,11 +231,17 @@ def main() -> int:
 
 ## Binding cases (expected count `t_trip / T_count` / controller count)
 
-| Range | Case | Input | vbias | Corner | t_trip (us) | At 20 MHz | Clock | With Row 9 tolerance |
-|---|---|---|---|---|---|---|---|---|
+The deck trips at an ideal `vdd / 2`. The last column applies the spec's own worst-case terms to the swing
+(`DR-0002-calc.py`: a +/-1 % trip-divider ratio and 15 mV amplifier + 3.8 mV comparator offset; Row 3's
+low-`K` signs at the top of a range, Row 10's high-`K` signs at the bottom), which the deck does not simulate.
+
+| Range | Case | Input | vbias | Corner | t_trip (us) | At 20 MHz | Clock | With Row 9 tolerance | Swing and count with the row's terms |
+|---|---|---|---|---|---|---|---|---|---|
 {case_rows}
 
-Row 3 candidate `<= 2.2 %` needs a count of at least {ROW3_MIN_COUNT}: {verdicts['row3']}. Counter limit {COUNT_MAX}: {verdicts['counter_limit']}.
+Row 3 candidate `<= 2.2 %` needs a count of at least {ROW3_MIN_COUNT}: {verdicts['row3']} at the simulated
+counts; {verdicts['row3_with_row_terms']} with Row 3's worst-case terms. Counter limit {COUNT_MAX}:
+{verdicts['counter_limit']} at the simulated counts; {verdicts['counter_limit_with_row_terms']} with Row 10's.
 
 ## Tests
 

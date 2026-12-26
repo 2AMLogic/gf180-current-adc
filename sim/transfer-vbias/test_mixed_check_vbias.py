@@ -101,6 +101,7 @@ async def _check_point(dut, iin_na: float, range_code: int) -> None:
             "range": mc._range_name(range_code),
             "iin_na": iin_na,
             "vbias_v": unit["supply_v"]["vbias"],
+            "vdd_v": unit["supply_v"]["vdd"],
             "t_trip_source": source,
             "t_trip_extrapolated": extrapolated,
             "t_trip_s": t_trip_ps * 1e-12,

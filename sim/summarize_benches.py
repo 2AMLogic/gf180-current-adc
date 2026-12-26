@@ -64,12 +64,12 @@ def transfer(bench="transfer"):
         ideal_ratio = ieff / (s["viin_na"] * 1e-9)
         pred = v["t_a"] + (s["vdd"] / 2 - s["vbias"] - 0.05) / v["ramp_v_per_s"]  # 0.05: thr_a - vbias in transfer.spice
         r["values"]["t_trip_pred_s"] = pred
-        by[s["viin_na"]].append((ideal_ratio, v.get("t_trip_sim"), r["corner_id"], pred))
-    for i in sorted(by):
-        rr = [x[0] for x in by[i]]
-        tt = [x[1] for x in by[i] if x[1] is not None]
-        pp = [x[3] for x in by[i]]
-        print(f" iin={i} nA: C_nom*slope/iin {min(rr):.4f}..{max(rr):.4f}  (n={len(rr)}); simulated trip time {('%.3e..%.3e s (n=%d)' % (min(tt), max(tt), len(tt))) if tt else 'not reached in 1.2 ms'}")
+        by[(s["viin_na"], s["vr2sel"])].append((ideal_ratio, v.get("t_trip_sim"), r["corner_id"], pred))
+    for (i, r2sel), rs in sorted(by.items()):
+        rr = [x[0] for x in rs]
+        tt = [x[1] for x in rs if x[1] is not None]
+        pp = [x[3] for x in rs]
+        print(f" iin={i} nA {'R2' if r2sel else 'R1'}: C_nom*slope/iin {min(rr):.4f}..{max(rr):.4f}  (n={len(rr)}); simulated trip time {('%.3e..%.3e s (n=%d)' % (min(tt), max(tt), len(tt))) if tt else 'not reached in 1.2 ms'}")
         print(f"   predicted trip (window slope, extrapolated) {min(pp):.3e}..{max(pp):.3e} s")
     publish(bench, rows)
 
