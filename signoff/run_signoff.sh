@@ -21,21 +21,35 @@
 #                                   re-pin has skipped no entry.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$ROOT"
-MODE="${1:-verify}"
-HYGIENE="${2:-}"
-case "$MODE" in
-  verify|--mint) ;;
-  *)
-    echo "usage: $0 [verify|--mint [--hygiene]]" >&2
-    exit 2
-    ;;
-esac
-if [ -n "$HYGIENE" ] && { [ "$MODE" != --mint ] || [ "$HYGIENE" != --hygiene ]; }; then
+usage() {
   echo "usage: $0 [verify|--mint [--hygiene]]" >&2
   exit 2
-fi
+}
+
+MODE="${1-verify}"
+HYGIENE="${2-}"
+case $# in
+  0) ;;
+  1) [[ $MODE == verify || $MODE == --mint ]] || usage ;;
+  2) [[ $MODE == --mint && $HYGIENE == --hygiene ]] || usage ;;
+  *) usage ;;
+esac
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+# The grader follows the manifest. Verify and both mint modes must use the same
+# partition-specific envelopes, including when mint will replace those envelopes.
+MANIFEST=signoff/block-manifest.json
+HYGIENE_PARTITIONS=(analog digital)
+for partition in "${HYGIENE_PARTITIONS[@]}"; do
+  row="10.$partition"
+  envelope="signoff/evidence/item10-$partition.json"
+  if ! jq -e --arg row "$row" --arg file "$envelope" '.evidence[$row].file == $file' "$MANIFEST" >/dev/null; then
+    echo "$MANIFEST: $row must cite $envelope" >&2
+    exit 1
+  fi
+done
 
 WRAP="$(mktemp -d)"
 trap 'rm -rf "$WRAP"' EXIT
@@ -71,10 +85,7 @@ STREAM=layout/build/current_adc_macro.gds
 GENERATOR=(uv run --no-project --with klayout==0.30.14 python -I layout/gen_current_adc.py)
 ANALOG=(--inventory signoff/item1-analog.inventory.json)
 DIGITAL=(--inventory signoff/item1-digital.inventory.json)
-ANALOG10=(--inventory signoff/item10-analog.inventory.json)
-DIGITAL10=(--inventory signoff/item10-digital.inventory.json)
 ITEM2=(--attest 2 --input "$STREAM")
-MANIFEST=signoff/block-manifest.json
 
 gate() {
   local name="$1"
@@ -90,9 +101,11 @@ gate() {
 }
 
 check_hygiene() {
-  local status=0
-  gate item10-analog --attest 10 "${ANALOG10[@]}" --check signoff/evidence/item10-analog.json || status=$?
-  gate item10-digital --attest 10 "${DIGITAL10[@]}" --check signoff/evidence/item10-digital.json || status=$?
+  local partition name status=0
+  for partition in "${HYGIENE_PARTITIONS[@]}"; do
+    name="item10-$partition"
+    gate "$name" --attest 10 --inventory "signoff/$name.inventory.json" --check "signoff/evidence/$name.json" || status=$?
+  done
   return "$status"
 }
 
@@ -157,9 +170,11 @@ else
   klt signoff --attest 1 "${DIGITAL[@]}" -o "$WRAP/item1-digital.json"
   klt signoff "${ITEM2[@]}" --generator "${GENERATOR[*]}" --regenerated-hash "$REGENERATED" -o "$WRAP/item2-analog.json"
   if [ -n "$HYGIENE" ]; then
-    klt signoff --attest 10 "${ANALOG10[@]}" -o "$WRAP/item10-analog.json"
-    klt signoff --attest 10 "${DIGITAL10[@]}" -o "$WRAP/item10-digital.json"
-    ENVELOPES+=(item10-analog item10-digital)
+    for partition in "${HYGIENE_PARTITIONS[@]}"; do
+      name="item10-$partition"
+      klt signoff --attest 10 --inventory "signoff/$name.inventory.json" -o "$WRAP/$name.json"
+      ENVELOPES+=("$name")
+    done
   fi
   for name in "${ENVELOPES[@]}"; do
     if [ ! -s "$WRAP/$name.json" ]; then

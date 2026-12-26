@@ -456,6 +456,11 @@ The test also checks the DRC diagnostics for both GDS mutations in the table abo
 The gate prints that finding alongside the LVS diagnostic. When a byte is appended, the manifest
 grader still credits `3.analog` and sets `input_verified: false`.
 
+Verify and both mint modes require each item 10 manifest row to cite its own
+envelope, `signoff/evidence/item10-analog.json` or `signoff/evidence/item10-digital.json`.
+The gate rejects a mismatched citation before running klt. An unsupported argument
+such as `--mint --hygiene --dry-run` exits with usage status 2 before tool setup.
+
 The pins identify the inventories, and the grader also checks the hashes of
 content-bound files in each envelope. A changed guide makes both rows stale.
 A changed cocotb runner makes the digital row stale. The gate's

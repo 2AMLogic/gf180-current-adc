@@ -633,6 +633,43 @@ def check_hygiene(clone: Path, gate: str) -> tuple[int, int]:
     return sum(results), len(results)
 
 
+def check_hygiene_citations(clone: Path, gate: str) -> bool:
+    manifest_path = clone / MANIFEST
+    original = manifest_path.read_text()
+    results = []
+    for partition, other in (("analog", "digital"), ("digital", "analog")):
+        manifest = json.loads(original)
+        evidence = manifest["evidence"]
+        row = f"10.{partition}"
+        expected = evidence[row]["file"]
+        evidence[row]["file"] = evidence[f"10.{other}"]["file"]
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+        before = signoff_bytes(clone)
+        for args in (["verify"], ["--mint"], ["--mint", "--hygiene"]):
+            run = subprocess.run([gate, *args], cwd=clone, capture_output=True, text=True)
+            results.append((
+                f"{' '.join(args)} rejects the wrong {row} citation and preserves signoff/",
+                run.returncode == 1 and f"{row} must cite {expected}" in run.stderr and signoff_bytes(clone) == before,
+            ))
+        restore(clone)
+    return report_verdict(results)
+
+
+def check_gate_usage(clone: Path, gate: str) -> bool:
+    # Only the shell is available. Invalid arguments must fail before tool setup.
+    bash = shutil.which("bash")
+    env = {**os.environ, "PATH": ""}
+    before = signoff_bytes(clone)
+    results = []
+    for args in (["--mint", "--hygiene", "--dry-run"], ["verify", "--hygiene"], ["--mint", ""], [""]):
+        run = subprocess.run([bash, gate, *args], cwd=clone, env=env, capture_output=True, text=True)
+        results.append((
+            f"{args!r} is rejected with usage before any records are written",
+            run.returncode == 2 and run.stderr.startswith("usage:") and signoff_bytes(clone) == before,
+        ))
+    return report_verdict(results)
+
+
 def check_deck_drift(clone: Path, gate: str, drc_report: str) -> bool:
     path = clone / drc_report
     report = json.loads(path.read_text())
@@ -756,6 +793,8 @@ def main() -> int:
         detected += check_coverage(clone, gate, drc_report)
         detected += check_deck_drift(clone, gate, drc_report)
         hygiene, hygiene_total = check_hygiene(clone, gate)
+        citations_ok = check_hygiene_citations(clone, gate)
+        usage_ok = check_gate_usage(clone, gate)
         contained = sum(mint_refused(clone, gate, case) for case in MINT_CASES)
         installed = mint_installs(clone, gate)
         unreadable = check_unreadable_repins(clone, gate, Path(scratch))
@@ -772,6 +811,8 @@ def main() -> int:
         0
         if detected == total
         and hygiene == hygiene_total
+        and citations_ok
+        and usage_ok
         and contained == len(MINT_CASES)
         and freshness_runs
         and freshness_met == 1 + len(FRESHNESS_EDITS)
