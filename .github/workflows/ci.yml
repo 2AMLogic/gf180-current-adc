@@ -14,13 +14,14 @@
 #                 sim/mixed-check/mixed_check.fv_request.json              expected to pass
 #                 sim/mixed-check/mixed_check.control.fv_request.json      expected to FAIL
 #                 each through ci/run_fv_request.sh
+#                 ci/test_fv_record_provenance.py                         record provenance in a scratch clone
 #
 # Every klt invocation resolves the commit pinned in layout/toolchain.json and nothing
 # else: this file carries no klt version or commit of its own. Nothing here needs the
 # gf180mcu PDK or ngspice; the analog corner grids are batch-fleet `klt sim` runs, and the
 # record-writing runners (`tb/run_functional.py`, `sim/mixed-check/run_mixed_check.py`)
-# are run by hand when a record is appended. Each job ends by asserting that the checks
-# left the working tree exactly as checked out: CI runs checks, it does not write evidence.
+# resolve klt from that same pin. The record provenance test runs them in a scratch clone.
+# Each job ends by asserting that the checks left the working tree exactly as checked out.
 #
 # To reproduce a job locally, run its commands from the repository root with `uv`, `jq`,
 # `git`, `python3` and `iverilog` on `PATH`.
@@ -119,6 +120,9 @@ jobs:
 
       - name: Mixed check negative control, which must fail (sim/mixed-check/mixed_check.control.fv_request.json)
         run: ci/run_fv_request.sh fail sim/mixed-check/mixed_check.control.fv_request.json
+
+      - name: Functional verification record provenance (ci/test_fv_record_provenance.py)
+        run: python3 ci/test_fv_record_provenance.py
 
       - name: Committed evidence is unchanged
         run: |
