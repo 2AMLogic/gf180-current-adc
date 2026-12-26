@@ -74,7 +74,7 @@ def sources(name, local=False):
                            key=lambda p: int(p.name.split(".")[-3]))
 
 
-def verify(report, name, skip_deck=False):
+def verify(report, name, *, skip_deck=False):
     """Every repo file a report hashed is the file in the tree, or a version `SUPERSEDED` records; each fleet
     worker verified the upload it ran (it runs include-rewritten copies, so its own digests are not the
     client's). Returns {path: version} for what was read as an earlier version of its file."""
@@ -122,7 +122,7 @@ def load(name, local=False):
     corners, facts, earlier = [], None, {}
     for path in paths:
         report = json.loads(path.read_text())
-        earlier.update(verify(report, f"{name}: {path.name}", local))
+        earlier.update(verify(report, f"{name}: {path.name}"))
         if report["corner_count"] != len(report["corners"]) or not report["corners"]:
             fail(f"{name}: {path.name} holds {report['corner_count']} corners")
         for corner in report["corners"]:

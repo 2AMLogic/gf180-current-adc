@@ -83,6 +83,13 @@ class Reduce(Scratch):
         self.write("floor-extracted.1.report.json", report)
         self.assertEqual(sp.main(["--check"]), 1)
 
+    def test_local_report_on_another_deck_is_refused(self):
+        report = copy.deepcopy(REPORT)
+        report["environment"]["netlist_closure"][0]["sha256"] = "0" * 64
+        self.write("floor-extracted.1.report.json", report)
+        with self.assertRaisesRegex(SystemExit, "floor-extracted.spice is not the file the report was run on"):
+            sp.main([])
+
     def test_report_on_another_netlist_is_refused(self):
         report = copy.deepcopy(REPORT)
         report["environment"]["netlist_closure"][1]["sha256"] = "0" * 64
