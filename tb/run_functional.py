@@ -40,8 +40,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
-sys.path.insert(0, str(REPO_ROOT / "layout"))
-from toolchain_pin import check_klt_capabilities  # noqa: E402
+TOOLCHAIN = REPO_ROOT / "layout" / "toolchain.json"
 
 REQUEST = HERE / "current_adc_ctrl.fv_request.json"
 PROPOSALS = HERE / "current_adc_ctrl.mutation_proposals.json"
@@ -60,30 +59,14 @@ def _sanitize_host_paths(text: str) -> str:
 
 
 def _resolve_fv_cmd() -> list[str]:
-    """Use local `klt` if it has `[functional-verification]`, else ephemeral `uvx` extra."""
-    klt_bin = shutil.which("klt")
-    if klt_bin:
-        probe = subprocess.run(
-            [klt_bin, "functional-verification", "--help"],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        # Check if klt's own Python has `cocotb_tools`
-        shebang_py = None
-        first_line = Path(klt_bin).read_text(errors="ignore").splitlines()[0]
-        if first_line.startswith("#!"):
-            cand = first_line[2:].strip().split()[0]
-            if Path(cand).is_file():
-                shebang_py = cand
-        if shebang_py and probe.returncode == 0:
-            chk = subprocess.run([shebang_py, "-c", "import cocotb_tools"], capture_output=True, check=False)
-            if chk.returncode == 0:
-                return [klt_bin]
+    """The klt pinned in `layout/toolchain.json` (`klt_install`), run through `uvx` with its
+    `[functional-verification]` extra: the build `ci/run_fv_request.sh` runs, never one installed
+    on the host."""
     uvx_bin = shutil.which("uvx")
-    if uvx_bin:
-        return [uvx_bin, "--from", "klayout-tools[functional-verification]", "klt"]
-    return [check_klt_capabilities()["klt"]]
+    if not uvx_bin:
+        sys.exit("`uvx` is not on PATH; it is needed to run the klt pinned in layout/toolchain.json")
+    pin = json.loads(TOOLCHAIN.read_text())["klt_install"]
+    return [uvx_bin, "--from", f"klayout-tools[functional-verification] @ {pin}", "klt"]
 
 
 def _run_fv(fv_cmd: list[str], outdir: Path, *extra: str) -> dict:

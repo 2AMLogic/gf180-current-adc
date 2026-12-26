@@ -12,10 +12,10 @@
 # under `reports/`, it writes no evidence: the run directory is a scratch directory removed
 # on exit, and nothing in the working tree is touched.
 #
-# Every call resolves klt from the pin, never from `PATH`, so it cannot pick up the
-# unpinned `klayout-tools[functional-verification]` those runners fall back to. The commit
-# the run used is read back from the report's own `provenance.klt_git_commit`, printed,
-# and must equal `klt_last_verified_commit`. The verdict is the report's `status` alone:
+# Every call resolves klt from the pin, never from `PATH`, as those runners do too, so a
+# record and this check run the same build. The commit the run used is read back from the
+# report's own `provenance.klt_git_commit`, printed, and must equal `klt_last_verified_commit`.
+# The verdict is the report's `status` alone:
 # `klt functional-verification` exits 3 on a failing testbench, and a request expected to
 # fail passes this script only on `status: fail`; one that passes is a failed check.
 # A `pass` also needs at least one test to have run. The control check here is weaker than

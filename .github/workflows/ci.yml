@@ -18,9 +18,10 @@
 # Every klt invocation resolves the commit pinned in layout/toolchain.json and nothing
 # else: this file carries no klt version or commit of its own. Nothing here needs the
 # gf180mcu PDK or ngspice; the analog corner grids are batch-fleet `klt sim` runs, and the
-# record-writing runners (`tb/run_functional.py`, `sim/mixed-check/run_mixed_check.py`)
-# are run by hand when a record is appended. Each job ends by asserting that the checks
-# left the working tree exactly as checked out: CI runs checks, it does not write evidence.
+# record-writing runners (`tb/run_functional.py`, `sim/mixed-check/run_mixed_check.py`),
+# which resolve klt from that same pin, are run by hand when a record is appended. Each
+# job ends by asserting that the checks left the working tree exactly as checked out: CI
+# runs checks, it does not write evidence.
 #
 # To reproduce a job locally, run its commands from the repository root with `uv`, `jq`,
 # `git`, `python3` and `iverilog` on `PATH`.

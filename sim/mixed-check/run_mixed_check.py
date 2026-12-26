@@ -134,9 +134,10 @@ def _check_control(report: dict) -> None:
         )
     for t in tests:
         if t["name"] in PER_CURRENT_TESTS:
-            m = re.search(r"^count (\d+) .* model (\d+)$", t.get("error_message") or "")
+            message = t.get("error_message") or ""
+            m = re.search(r"^count (\d+) .* model (\d+)$", message.partition("\n")[0])
             if not m or int(m.group(1)) - int(m.group(2)) != CONTROL_LATE_COUNTS:
-                _fail(f"the negative control failed {t['name']} for another reason: {t.get('error_message')}")
+                _fail(f"the negative control failed {t['name']} for another reason: {message}")
 
 
 def _check_readings(readings: list[dict], transfer_units: list[dict]) -> None:
@@ -287,7 +288,8 @@ def main() -> int:
         for t in base.get("tests", [])
     )
     control_rows = "\n".join(
-        f"| `{t['name']}` | {t['status']} | {t.get('error_message') or ''} |" for t in control.get("tests", [])
+        f"| `{t['name']}` | {t['status']} | {(t.get('error_message') or '').replace(chr(10), ' ')} |"
+        for t in control.get("tests", [])
     )
     supersedes = f"## Supersedes\n\n`{args.supersedes}` -- {args.because}\n" if args.supersedes else ""
     env = base.get("environment") or {}
