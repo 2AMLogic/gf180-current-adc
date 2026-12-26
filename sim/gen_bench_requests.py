@@ -93,6 +93,17 @@ def floor(typical=False):
 # ---- transfer / input node ----------------------------------------------
 CURRENTS = [(0.1, 0), (1, 0), (10, 0), (100, 1), (1000, 1)]  # (nA, r2sel)
 
+# The input-node operating points, the one definition of the 30-point grid the amplifier-offset
+# Monte Carlo shares (gen_amp_offset_requests.py).
+INPUT_NODE_PROCS = ["typical", "ss", "ff"]
+INPUT_NODE_PTS = [(2.97, -40), (2.97, 125), (3.3, 27), (3.63, -40), (3.63, 125)]  # (vdd, temperature C)
+INPUT_NODE_VBIAS = [0.9, 1.1]
+
+
+def operating_points(procs, pts, vbiases, typical=False):
+    """(process, temperature C, {vdd, vbias}) per point, in process, point, then bias order."""
+    return [(sections(p, typical), t, {"vdd": v, "vbias": vb}) for p in procs for v, t in pts for vb in vbiases]
+
 
 def ramp_meas(extra):
     m = [
@@ -119,16 +130,12 @@ def transfer(typical=False):
 
 
 def input_node(typical=False):
-    procs = ["typical", "ff"] if typical else ["typical", "ss", "ff"]
-    pts = [(3.3, 27)] if typical else [(2.97, -40), (2.97, 125), (3.3, 27), (3.63, -40), (3.63, 125)]
+    procs = ["typical", "ff"] if typical else INPUT_NODE_PROCS
+    pts = [(3.3, 27)] if typical else INPUT_NODE_PTS
     cur = [(100, 1)] if typical else CURRENTS
-    us = []
-    for p in procs:
-        for v, t in pts:
-            for vb in ([1.0] if typical else [0.9, 1.1]):
-                for i, r in cur:
-                    us.append({"process": sections(p, typical), "temperature_c": t,
-                               "supply_v": {"vdd": v, "vbias": vb, "viin_na": i, "vr2sel": r}})
+    us = [dict(process=p, temperature_c=t, supply_v=dict(s, viin_na=i, vr2sel=r))
+          for p, t, s in operating_points(procs, pts, [1.0] if typical else INPUT_NODE_VBIAS, typical)
+          for i, r in cur]
     meas = [
         {"name": "t_a", "spice": ".meas tran t_a WHEN v(xadc.amp_out)=v(thr_m) RISE=1 TD=2.1u", "unit": "s"},
         {"name": "v_in_at_ramp", "spice": ".meas tran v_in_at_ramp FIND v(i_in) WHEN v(xadc.amp_out)=v(thr_m) RISE=1 TD=2.1u", "unit": "V"},
