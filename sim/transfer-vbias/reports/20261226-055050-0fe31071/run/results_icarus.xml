@@ -1,0 +1,13 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="7" />
+    <testcase name="test_inputs" classname="test_mixed_check_vbias" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py" lineno="118" time="0.00032782554626464844" sim_time_ns="0.0" ratio_time="0.0" />
+    <testcase name="test_count_R1_100pA" classname="test_mixed_check_vbias" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py" lineno="135" time="132.0365128517151" sim_time_ns="437003225.0" ratio_time="3309714.9838452702" />
+    <testcase name="test_count_R1_1nA" classname="test_mixed_check_vbias" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py" lineno="140" time="13.491502523422241" sim_time_ns="44623225.0" ratio_time="3307505.9595868434" />
+    <testcase name="test_count_R1_10nA" classname="test_mixed_check_vbias" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py" lineno="145" time="1.51507568359375" sim_time_ns="4570725.0" ratio_time="3016829.4887805665" />
+    <testcase name="test_count_R2_10nA" classname="test_mixed_check_vbias" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py" lineno="150" time="18.90824604034424" sim_time_ns="45084525.0" ratio_time="2384384.300045802" />
+    <testcase name="test_count_R2_100nA" classname="test_mixed_check_vbias" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py" lineno="155" time="1.9274253845214844" sim_time_ns="4578225.0" ratio_time="2375305.958283112" />
+    <testcase name="test_count_R2_1uA" classname="test_mixed_check_vbias" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py" lineno="160" time="0.24578619003295898" sim_time_ns="525925.0" ratio_time="2139766.2738068216" />
+    <testcase name="test_late_trip_saturates" classname="test_mixed_check_vbias" file="/home/ubuntu/GitHub/gf180-current-adc/.loom/worktrees/issue-69/sim/transfer-vbias/test_mixed_check_vbias.py" lineno="165" time="12.407691955566406" sim_time_ns="36056099.99999994" ratio_time="2905947.3856315603" />
+  </testsuite>
+</testsuites>

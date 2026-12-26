@@ -1,0 +1,25 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="7" />
+    <testcase name="test_inputs" classname="test_mixed_check_vbias" file="sim/transfer-vbias/test_mixed_check_vbias.py" lineno="118" time="0.0003590583801269531" sim_time_ns="0.0" ratio_time="0.0" />
+    <testcase name="test_count_R1_100pA" classname="test_mixed_check_vbias" file="sim/transfer-vbias/test_mixed_check_vbias.py" lineno="135" time="1.3334968090057373" sim_time_ns="4384125.0" ratio_time="3287690.656919403">
+      <failure error_type="AssertionError" error_msg="count 8766 (ovf 0, pulses 8766) for a trip 4381817329 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=0.100_vr2sel=0.000V/-40C (R1, t_trip_pred_s): expected 8763.635, model 8764" />
+    </testcase>
+    <testcase name="test_count_R1_1nA" classname="test_mixed_check_vbias" file="sim/transfer-vbias/test_mixed_check_vbias.py" lineno="140" time="0.13412022590637207" sim_time_ns="447625.0" ratio_time="3337490.6504592556">
+      <failure error_type="AssertionError" error_msg="count 893 (ovf 0, pulses 893) for a trip 445274733 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=1.000_vr2sel=0.000V/-40C (R1, t_trip_sim): expected 890.549, model 891" />
+    </testcase>
+    <testcase name="test_count_R1_10nA" classname="test_mixed_check_vbias" file="sim/transfer-vbias/test_mixed_check_vbias.py" lineno="145" time="0.014960527420043945" sim_time_ns="47125.0" ratio_time="3149955.7921241773">
+      <failure error_type="AssertionError" error_msg="count 92 (ovf 0, pulses 92) for a trip 44605004 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=10.000_vr2sel=0.000V/-40C (R1, t_trip_sim): expected 89.210, model 90" />
+    </testcase>
+    <testcase name="test_count_R2_10nA" classname="test_mixed_check_vbias" file="sim/transfer-vbias/test_mixed_check_vbias.py" lineno="150" time="0.16605043411254883" sim_time_ns="450875.0" ratio_time="2715289.498697711">
+      <failure error_type="AssertionError" error_msg="count 8992 (ovf 0, pulses 8992) for a trip 449542267 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=10.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 8990.845, model 8990" />
+    </testcase>
+    <testcase name="test_count_R2_100nA" classname="test_mixed_check_vbias" file="sim/transfer-vbias/test_mixed_check_vbias.py" lineno="155" time="0.01778101921081543" sim_time_ns="46175.0" ratio_time="2596870.2610654472">
+      <failure error_type="AssertionError" error_msg="count 898 (ovf 0, pulses 898) for a trip 44848991 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=100.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 896.980, model 896" />
+    </testcase>
+    <testcase name="test_count_R2_1uA" classname="test_mixed_check_vbias" file="sim/transfer-vbias/test_mixed_check_vbias.py" lineno="160" time="0.002804279327392578" sim_time_ns="5725.0" ratio_time="2041522.7342288727">
+      <failure error_type="AssertionError" error_msg="count 89 (ovf 0, pulses 89) for a trip 4363356 ps after the release typical/vbias=0.900_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/-40C (R2, t_trip_sim): expected 87.267, model 87" />
+    </testcase>
+    <testcase name="test_late_trip_saturates" classname="test_mixed_check_vbias" file="sim/transfer-vbias/test_mixed_check_vbias.py" lineno="165" time="10.973045110702515" sim_time_ns="36056100.0" ratio_time="3285879.1371260136" />
+  </testsuite>
+</testsuites>
