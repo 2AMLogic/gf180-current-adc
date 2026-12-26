@@ -9,12 +9,40 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from run_mixed_check_vbias import HERE, REPO_ROOT, binding_cases
+from summarize_benches import vbias_replay_inputs
 from transfer_timing import TRANSIENT_STOP_S, trip_time_ps
 
 
 class TransferLimits(unittest.TestCase):
+    def test_replay_requires_the_report_and_its_exact_operating_points(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("summarize_benches.HERE", Path(tmp)):
+            bench = Path(tmp) / "transfer-vbias"
+            bench.mkdir()
+            values = bench / "values.json"
+            shutil.copyfile(HERE / "values.json", values)
+            shutil.copyfile(HERE / "control.report.json", bench / "report.json")
+            with self.assertRaisesRegex(ValueError, "report status fail"):
+                vbias_replay_inputs()
+
+            shutil.copyfile(HERE / "report.json", bench / "report.json")
+            units = json.loads(values.read_text())
+            # All 540 IDs and all counts per (range, current, bias) still match.
+            for unit in units:
+                if unit["process"] == "ff":
+                    unit["process"] = "tt"
+            values.write_text(json.dumps(units))
+            with self.assertRaisesRegex(ValueError, "108 missing.*'ff'.*108 unexpected.*'tt'"):
+                vbias_replay_inputs()
+
+            units = json.loads((HERE / "values.json").read_text())
+            units[0]["values"]["t_trip_pred_s"] *= 2
+            values.write_text(json.dumps(units))
+            with self.assertRaisesRegex(ValueError, "values.json differs from the reduction"):
+                vbias_replay_inputs()
+
     def test_extrapolation_requires_a_100pa_trip_beyond_the_absolute_stop(self):
         unit = {"corner_id": "100 pA", "supply_v": {"vr2sel": 0, "viin_na": 0.1},
                 "values": {"t_trip_sim": None, "t_trip_pred_s": TRANSIENT_STOP_S}}
@@ -65,7 +93,6 @@ class TransferLimits(unittest.TestCase):
             units = json.loads(path.read_text())
             first = units[0]
             self.assertEqual((first["supply_v"]["viin_na"], first["supply_v"]["vr2sel"]), (0.1, 0))
-            first["values"]["t_trip_pred_s"] = 0.016385207
 
             # An absent crossing at the fast R2 corner must fail both reduction and direct replay.
             report_path = bench / "report.json"
@@ -82,7 +109,7 @@ class TransferLimits(unittest.TestCase):
             self.assertEqual(path.read_bytes(), original)
 
             run = [sys.executable, str(bench / "run_mixed_check_vbias.py")]
-            observed = corner["values"]["t_trip_sim"]
+            shutil.copyfile(HERE / "report.json", report_path)
             corner["values"]["t_trip_sim"] = None
             path.write_text(json.dumps(units))
             replay = subprocess.run(run, cwd=repo, capture_output=True, text=True)
@@ -90,9 +117,15 @@ class TransferLimits(unittest.TestCase):
             self.assertIn(f"{corner['corner_id']}: missing t_trip_sim", replay.stderr)
             self.assertFalse((bench / "reports").exists())
 
-            # Restore the observed crossing. The first unit now lands on 32,767 without overflow.
-            corner["values"]["t_trip_sim"] = observed
-            path.write_text(json.dumps(units))
+            # Derive the synthetic boundary trip from the scratch report itself. A standalone
+            # edit of values.json would (correctly) fail before the runner exercised the RTL.
+            report = json.loads(report_path.read_text())
+            row = next(r for r in report["corners"] if r["corner_id"] == first["corner_id"])
+            m = {m["name"]: m for m in row["measurements"]}
+            s = row["supply_v"]
+            m["ramp_v_per_s"]["value"] = (s["vdd"] / 2 - s["vbias"] - 0.05) / (0.016385207 - m["t_a"]["value"])
+            report_path.write_text(json.dumps(report))
+            subprocess.run([sys.executable, "sim/summarize_benches.py"], cwd=repo, check=True, stdout=subprocess.PIPE)
             subprocess.run(run, cwd=repo, check=True)
             record, = (bench / "reports").glob("*/values.json")
             data = json.loads(record.read_text())

@@ -15,12 +15,15 @@ import re
 
 from nominal_values import C_R1, C_R2, FLOOR_RES_A
 from transfer_timing import trip_time_ps
+import transfer_vbias_grid
 
 HERE = pathlib.Path(__file__).resolve().parent
 
 
 def load(b, name="report.json"):
     r = json.loads((HERE / b / name).read_text())
+    if b == "transfer-vbias":
+        transfer_vbias_grid.check_report(r)
     rows = []
     for c in r["corners"]:
         m = {x["name"]: x.get("value") for x in c["measurements"]}
@@ -58,9 +61,32 @@ def floor():
     publish("floor", rows)
 
 
+def transfer_rows(bench):
+    rows = load(bench)
+    for r in rows:
+        s, v = r["supply_v"], r["values"]
+        # 0.05 V is thr_a - vbias in transfer.spice.
+        v["t_trip_pred_s"] = v["t_a"] + (s["vdd"] / 2 - s["vbias"] - 0.05) / v["ramp_v_per_s"]
+        trip_time_ps(r)
+    return rows
+
+
+def vbias_replay_inputs():
+    """Read the published values and verify each against its passing analog report."""
+    rows = transfer_rows("transfer-vbias")
+    units = json.loads((HERE / "transfer-vbias" / "values.json").read_text())
+    transfer_vbias_grid.check_corners(units, rows)
+    by_id = {r["corner_id"]: r for r in rows}
+    for unit in units:
+        if unit != by_id.get(unit["corner_id"]):
+            trip_time_ps(unit)  # retain the corner-specific diagnostic for a missing crossing
+            raise ValueError(f"{unit['corner_id']}: values.json differs from the reduction of report.json")
+    return units
+
+
 def transfer(bench="transfer"):
     """`transfer` and `transfer-vbias` (the same deck at the `vbias` ends) reduce alike."""
-    rows = load(bench)
+    rows = transfer_rows(bench)
     print(f"{bench}: i_eff/iin and trip time vs ideal")
     by = collections.defaultdict(list)
     for r in rows:
@@ -68,10 +94,7 @@ def transfer(bench="transfer"):
         c = C_R2 if s["vr2sel"] else C_R1
         ieff = c * v["ramp_v_per_s"]
         ideal_ratio = ieff / (s["viin_na"] * 1e-9)
-        pred = v["t_a"] + (s["vdd"] / 2 - s["vbias"] - 0.05) / v["ramp_v_per_s"]  # 0.05: thr_a - vbias in transfer.spice
-        r["values"]["t_trip_pred_s"] = pred
-        trip_time_ps(r)  # refuse an unexplained missing crossing before publishing the reduction
-        by[(s["viin_na"], s["vr2sel"])].append((ideal_ratio, v.get("t_trip_sim"), r["corner_id"], pred))
+        by[(s["viin_na"], s["vr2sel"])].append((ideal_ratio, v.get("t_trip_sim"), r["corner_id"], v["t_trip_pred_s"]))
     for (i, r2sel), rs in sorted(by.items()):
         rr = [x[0] for x in rs]
         tt = [x[1] for x in rs if x[1] is not None]

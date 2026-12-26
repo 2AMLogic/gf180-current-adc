@@ -19,13 +19,13 @@ Differences from the 1.0 V mixed check:
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
+from functools import cache
 
 import cocotb
 from cocotb.triggers import Timer
 
 import test_mixed_check as mc
+from summarize_benches import vbias_replay_inputs
 from test_current_adc_ctrl import (
     COUNT_MAX,
     R1,
@@ -41,18 +41,16 @@ from test_current_adc_ctrl import (
     _start,
 )
 
-HERE = Path(__file__).resolve().parent
-UNITS = json.loads((HERE / "values.json").read_text())
-
-# (injected current nA, range) -> units: 100 pA, 1 nA, 10 nA on R1; 10 nA, 100 nA, 1 uA on R2.
-POINTS = ((0.1, R1), (1, R1), (10, R1), (10, R2), (100, R2), (1000, R2))
-VBIAS = (0.9, 1.1)
-UNITS_PER_POINT = 90  # 5 process x 3 temperatures x 3 supplies x 2 vbias
 NO_FLOOR = "no floor reading at this vbias (the floor grid is at 1.0 V only)"
 
 
+@cache
+def _units():
+    return vbias_replay_inputs()
+
+
 def _units_at(iin_na: float, range_code: int) -> list[dict]:
-    return [u for u in UNITS if u["supply_v"]["viin_na"] == iin_na and mc._range_code(u) == range_code]
+    return [u for u in _units() if u["supply_v"]["viin_na"] == iin_na and mc._range_code(u) == range_code]
 
 
 def _current_from_count(range_code: int, swing_v: float, out) -> float | None:
@@ -128,16 +126,9 @@ async def test_inputs(dut) -> None:
     """540 units: each of the six (current, range) points at 45 corners x 2 `vbias`, every unit
     converged, with a trip time after the release."""
     assert mc.CONTROL in ("", "trip_late_by_2_counts"), f"unknown MIXED_CHECK_CONTROL {mc.CONTROL!r}"
-    assert len(UNITS) == len(POINTS) * UNITS_PER_POINT, len(UNITS)
-    assert len({u["corner_id"] for u in UNITS}) == len(UNITS)
-    for iin_na, range_code in POINTS:
-        units = _units_at(iin_na, range_code)
-        for vb in VBIAS:
-            assert sum(u["supply_v"]["vbias"] == vb for u in units) == UNITS_PER_POINT // 2, (iin_na, range_code, vb)
-        for unit in units:
-            assert unit["status"] == "pass", unit["corner_id"]
-            t_trip_ps, _, _ = mc.trip_time_ps(unit)
-            assert t_trip_ps > 0 and t_trip_ps % mc.T_CLK_PS != 0, f"t_trip {t_trip_ps} ps {unit['corner_id']}"
+    for unit in _units():
+        t_trip_ps, _, _ = mc.trip_time_ps(unit)
+        assert t_trip_ps > 0 and t_trip_ps % mc.T_CLK_PS != 0, f"t_trip {t_trip_ps} ps {unit['corner_id']}"
 
 
 @cocotb.test()

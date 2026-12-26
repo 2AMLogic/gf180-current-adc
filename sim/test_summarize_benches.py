@@ -41,7 +41,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS = ("summarize_benches.py", "nominal_values.py", "transfer_timing.py")
+SCRIPTS = ("summarize_benches.py", "nominal_values.py", "transfer_timing.py", "transfer_vbias_grid.py",
+           "gen_bench_requests.py")
 BENCHES = ("floor", "transfer", "transfer-vbias", "input-node", "comparator")
 
 
@@ -97,6 +98,63 @@ def remove_measurement(scratch: Path, bench: str, measurement: str) -> bool:
     report["corners"][0]["measurements"] = [m for m in first if m["name"] != measurement]
     path.write_text(json.dumps(report))
     return True
+
+
+def invalid_vbias_reports():
+    bench = ROOT / "sim" / "transfer-vbias"
+    yield "process control as grid", json.loads((bench / "control.report.json").read_text()), ("report status fail",)
+
+    report = json.loads((bench / "report.json").read_text())
+    spread = next(m for m in report["measurements"] if m["name"] == "ramp_v_per_s_process_spread")
+    groups = spread["derive"]["groups"]
+    spread["status"] = "fail"
+    yield "540 passing corners, failed spread", report, (spread["name"], "fail")
+    spread["status"] = "pass"
+    groups[0]["status"] = "fail"
+    yield "failed spread group", report, (spread["name"], groups[0]["group_id"], "fail")
+    groups[0]["status"] = "pass"
+    group = groups.pop()
+    yield "missing spread group", report, (spread["name"], "missing")
+    groups.append(group)
+    report["measurements"].remove(spread)
+    yield "missing spread result", report, (spread["name"],)
+    report["measurements"].append(spread)
+    skipped = report["coverage"]["skipped"]
+    skipped.append({"id": groups[0]["group_id"], "reason": "unavailable_measurement"})
+    yield "unexplained partial coverage", report, ("unexpected skipped check", groups[0]["group_id"])
+    skipped.pop()
+
+    # Replace one ff leg by a different process at the same operating point. Counts per
+    # (current, range, bias) and the number of distinct IDs still match the committed grid.
+    corner = next(c for c in report["corners"] if c["process"] == "ff")
+    corner["process"] = "tt"
+    corner["corner_id"] = corner["corner_id"].replace("ff/", "tt/")
+    yield "substituted process", report, ("coverage", "missing", "ff", "unexpected", "tt")
+    corner["process"] = "typical"
+    yield "duplicated coordinates with distinct IDs", report, ("coverage", "missing", "ff", "duplicate", "typical")
+
+    # Full-sized process control: keep the requested process labels but repeat the typical
+    # measurements in every process leg. Even a stale passing spread summary must be refused.
+    report = json.loads((bench / "report.json").read_text())
+
+    def point(c):
+        return c["temperature_c"], tuple(sorted(c["supply_v"].items()))
+
+    typical = {point(c): c["measurements"] for c in report["corners"] if c["process"] == "typical"}
+    for c in report["corners"]:
+        c["measurements"] = typical[point(c)]
+    yield "540 units on typical", report, (spread["name"], "corner slopes")
+
+
+def check_vbias_rejections(scratch: Path, committed: bytes) -> bool:
+    ok = True
+    for label, report, expected in invalid_vbias_reports():
+        (scratch / "sim/transfer-vbias/report.json").write_text(json.dumps(report))
+        run = reduce_benches(scratch)
+        print(f"\ntransfer-vbias: {label}")
+        ok &= verdict([("rejected with the cause", run.returncode != 0 and all(s in run.stderr for s in expected)),
+                       ("values.json preserved", output(scratch, "transfer-vbias") == committed)])
+    return ok
 
 
 TOL_BENCHES = ("floor", "input-node", "comparator")
@@ -213,10 +271,11 @@ def main() -> int:
                 ]
             )
 
+        grid_checked = check_vbias_rejections(scratch, committed["transfer-vbias"])
         banded = check_tightened(scratch)
 
     print(f"\n{contained}/{len(MUTATIONS)} failed reductions left values.json unchanged; solver-band checks {'passed' if banded else 'FAILED'}")
-    return 0 if contained == len(MUTATIONS) and banded else 1
+    return 0 if contained == len(MUTATIONS) and grid_checked and banded else 1
 
 
 if __name__ == "__main__":

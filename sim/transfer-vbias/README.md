@@ -39,6 +39,8 @@ As in `../transfer/README.md`: after a 2 us reset, `amp_out` is timed through `v
 
 ## Results
 
+The reducer checks the report verdict, every requested operating point, and all 108 groups of the process-spread measurement before publishing `values.json`. Each group must pass the request's 0.001 minimum, with enough spread in the recorded corner slopes to meet that limit. The RTL replay verifies its saved inputs against this reduction before using the trip times.
+
 Per range, current and `vbias`, over 45 corners each (5 processes x 3 temperatures x 3 supplies). Count columns are the mixed check's (below); `1 LSB` is one count over the controller's count.
 
 | Range | Input | `vbias` | `C_nom * slope / iin` | Trip time | Expected count `t_trip / T_count` | Controller count | 1 LSB |
@@ -56,7 +58,7 @@ Per range, current and `vbias`, over 45 corners each (5 processes x 3 temperatur
 | R2 | 1 uA | 0.9 V | 0.906 .. 1.112 | 3.840 .. 7.630 us | 76.8 .. 152.6 | 76 .. 152 | 0.658 .. 1.316 % |
 | R2 | 1 uA | 1.1 V | 0.906 .. 1.129 | 2.405 .. 5.918 us | 48.1 .. 118.4 | 48 .. 118 | 0.847 .. 2.083 % |
 
-- `C_nom * slope / iin` is 0.906 .. 1.138 at both `vbias` ends, the band the 1.0 V record holds (0.906 .. 1.136): the ratio does not depend on `vbias`, as it should not, since it reads the capacitor and amplifier against a nominal C.
+- The overall `C_nom * slope / iin` ranges are similar across bias voltages: 0.906 .. 1.134 at 0.9 V, 0.906 .. 1.136 at 1.0 V and 0.906 .. 1.138 at 1.1 V. At 1 µA on R2 (`ss`, 2.97 V supply, 125 °C), raising `vbias` from 0.9 V to 1.1 V increases the measured window slope from 121,355 to 141,712 V/s. With current and nominal capacitance fixed, the ratio rises from 0.93468 to 1.09146, a 16.77 % increase at this corner.
 - The trip time follows the swing. Against the 1.0 V record at the same corner, `t_trip` is x 1.123 .. 1.210 at 0.9 V (ideal swing ratio 1.123 at 3.63 V to 1.206 at 2.97 V) and x 0.790 .. 0.877 at 1.1 V (ideal 0.794 to 0.877), except at 1 uA on R2 (x 1.125 .. 1.243 and x 0.753 .. 0.875), where the trip is 2.4 .. 7.6 us against a 100 ns maximum timestep.
 - Comparing elapsed times **after reset release**, the relative prediction error is `abs(t_trip_pred_s − t_trip_sim) / (t_trip_sim − 2 us)`. It reaches 0.305 % on R1 (1 and 10 nA) and 0.277 % on R2 at 10 and 100 nA. At 1 µA on R2 the largest error is **13.8 %** (`ss`, 2.97 V, 1.1 V bias, 125 °C): 2.3980 µs predicted against 2.7818 µs observed. A 10 ns maximum-step probe retained a 13.6 % error. The mixed check uses the observed crossing here. [Targeted ngspice probes on PR #87](https://github.com/2AMLogic/gf180-current-adc/pull/87#issuecomment-8087444369).
 - 10 nA on R2 is new: 405 .. 775 us at 0.9 V and 266 .. 605 us at 1.1 V, so the bottom of R2 counts 8,090 .. 15,500 at 0.9 V, inside the counter.

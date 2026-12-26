@@ -31,13 +31,14 @@ REPO_ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent / "mixed-check"))
 sys.path.insert(0, str(REPO_ROOT / "tb"))
 from run_mixed_check import _fail, _readings, _sha256  # noqa: E402
-from transfer_timing import trip_time_ps  # noqa: E402
+from summarize_benches import vbias_replay_inputs  # noqa: E402
 from run_functional import _git, _keep_artifacts, _resolve_fv_cmd, _sanitize_host_paths, _verify_record  # noqa: E402
 
 REQUEST = HERE / "mixed_check.fv_request.json"
 CONTROL_REQUEST = HERE / "mixed_check.control.fv_request.json"
 REPORTS = HERE / "reports"
 INPUTS = [
+    HERE / "report.json",
     HERE / "values.json",
     REPO_ROOT / "rtl" / "current_adc_ctrl.sv",
     HERE / "test_mixed_check_vbias.py",
@@ -45,16 +46,17 @@ INPUTS = [
     HERE.parent / "mixed-check" / "test_mixed_check.py",
     HERE.parent / "mixed-check" / "run_mixed_check.py",
     HERE.parent / "nominal_values.py",
+    HERE.parent / "gen_bench_requests.py",
+    HERE.parent / "summarize_benches.py",
+    HERE.parent / "transfer_vbias_grid.py",
     HERE.parent / "transfer_timing.py",
     REPO_ROOT / "tb" / "test_current_adc_ctrl.py",
     REQUEST,
     CONTROL_REQUEST,
 ]
 
-POINTS = (("R1", 0.1), ("R1", 1), ("R1", 10), ("R2", 10), ("R2", 100), ("R2", 1000))
 BOTTOM = {"R1": 0.1, "R2": 10}
 TOP = {"R1": 10, "R2": 1000}
-UNITS_PER_POINT = 90
 COUNT_MAX = 32_767
 SATURATION_CLOCKS = 32_768
 CLOCK_TOL = 0.01  # spec Row 9: 20 MHz +/- 1 %
@@ -141,11 +143,12 @@ def check(readings: list[dict], control: dict, base: dict, units: list[dict]) ->
     transfer = [r for r in readings if r["kind"] == "transfer"]
     if sorted(r["corner_id"] for r in transfer) != sorted(u["corner_id"] for u in units):
         _fail(f"{len(transfer)} readings for {len(units)} units")
-    for rng, iin in POINTS:
-        n = sum(r["range"] == rng and r["iin_na"] == iin for r in transfer)
-        if n != UNITS_PER_POINT:
-            _fail(f"{n} readings at {iin} nA on {rng}, not {UNITS_PER_POINT}")
+    supplies = {u["corner_id"]: u["supply_v"] for u in units}
     for r in transfer:
+        s = supplies[r["corner_id"]]
+        if (r["range"], r["iin_na"], r["vbias_v"], r["vdd_v"]) != (
+                "R2" if s["vr2sel"] else "R1", s["viin_na"], s["vbias"], s["vdd"]):
+            _fail(f"{r['corner_id']}: RTL reading differs from the analog operating point")
         if not r["floor_reading"].startswith("no floor reading") or any(k.startswith(("floor_a", "i_from")) for k in r):
             _fail(f"{r['corner_id']}: a floor value or a current was recorded")
         if r["pulses"] != (SATURATION_CLOCKS if r["ovf"] else r["count"]):
@@ -178,11 +181,10 @@ def main() -> int:
     args = ap.parse_args()
     if bool(args.supersedes) != bool(args.because):
         ap.error("--supersedes and --because go together")
-    units = json.loads((HERE / "values.json").read_text())
+    hashes = {p.relative_to(REPO_ROOT).as_posix(): _sha256(p) for p in INPUTS}
     try:
-        for unit in units:
-            trip_time_ps(unit)  # validate the entire grid before starting the RTL run
-    except ValueError as exc:
+        units = vbias_replay_inputs()
+    except (KeyError, ValueError) as exc:
         _fail(str(exc))
     fv_cmd = _resolve_fv_cmd()
     when = dt.datetime.now(dt.timezone.utc)
@@ -190,7 +192,6 @@ def main() -> int:
     rid = f"{when.strftime('%Y%m%d-%H%M%S')}-{base_commit[:8]}"
     out = args.reports_dir.resolve() / rid
     out.mkdir(parents=True)  # raises if it exists: evidence is append-only
-    hashes = {p.relative_to(REPO_ROOT).as_posix(): _sha256(p) for p in INPUTS}
 
     reports = {}
     for name, request, run_name, xml_name in (
