@@ -28,7 +28,7 @@ The Row 3 miss is a miss of the DRAFT candidate under the row's own worst-case a
 | Capacity | the grid's launch was refused 3 times (`batch_no_capacity`, shared vCPU budget) and admitted on the 4th attempt after 181 s of the 600 s wait (`environment.remote.capacity_wait`); the control's wait is recorded in its report |
 | Date | 2026-12-26 |
 | Netlist level | schematic only; no extracted (PEX) run |
-| Output | `report.json`, `control.report.json`, `values.json`; mixed check `reports/20261226-055050-0fe31071/` |
+| Output | `report.json`, `control.report.json`, `values.json`; mixed check `reports/20261226-060716-18fa4922/` |
 | Coverage | 540 of 540 units `pass`; 0 failed, 0 errored, 0 inconclusive. Request status `pass_partial` because `t_trip_sim` is optional and absent at the 90 units at 100 pA, whose trip falls after the deck's 1.2 ms run, as at 1.0 V |
 
 ## Measurements
@@ -61,9 +61,9 @@ Per range, current and `vbias`, over 45 corners each (5 processes x 3 temperatur
 
 ## Counts: the mixed check at these `vbias`
 
-`test_mixed_check_vbias.py` (cocotb 2.0.1 on Icarus 13, `klt 0.10.13.dev46+gddcbf117d7a3`) feeds every unit's trip time into `rtl/current_adc_ctrl.sv` through the helpers of `tb/test_current_adc_ctrl.py`, with the deck-to-controller mapping of `../mixed-check/test_mixed_check.py` imported unmodified: `t_trip = t_trip_sim - 2.0 us` from the `rst_sw` release, `comp_out` raised `t_trip` after the release, `count` read at `done`. `T_count` is 500 ns on R1 and 50 ns on R2 at the nominal 20 MHz `clk`. Run through `klt functional-verification` by `run_mixed_check_vbias.py`, which writes `reports/<rid>/`.
+`test_mixed_check_vbias.py` (cocotb 2.1.0 on Icarus 13, through the klt pinned in `layout/toolchain.json`, `0.9.3.dev6665+g7ccd86879437`, as every record-writing runner does since #85) feeds every unit's trip time into `rtl/current_adc_ctrl.sv` through the helpers of `tb/test_current_adc_ctrl.py`, with the deck-to-controller mapping of `../mixed-check/test_mixed_check.py` imported unmodified: `t_trip = t_trip_sim - 2.0 us` from the `rst_sw` release, `comp_out` raised `t_trip` after the release, `count` read at `done`. `T_count` is 500 ns on R1 and 50 ns on R2 at the nominal 20 MHz `clk`. Run through `klt functional-verification` by `run_mixed_check_vbias.py`, which writes `reports/<rid>/`.
 
-Record `reports/20261226-055050-0fe31071/`: bench **PASS**, 8 of 8 tests, 540 units, **0 saturated**. Every unit lands on the controller model the 1.0 V record states, `ceil((ceil(tau) + 2) / 10)` on R1 and `max(1, ceil(tau) - 1)` on R2 with `tau = t_trip / T_clk`: `count - t_trip / T_count` is +0.201 .. +1.190 on R1 and −0.996 .. −0.008 on R2 (the 1.0 V record: +0.208 .. +1.192 and −0.988 .. −0.007). `f_out` emitted exactly `count` pulses at every unit. No reading carries a floor or a current (`reading` is `count` everywhere; `floor_reading` says there is none at this `vbias`).
+Record `reports/20261226-060716-18fa4922/`: bench **PASS**, 8 of 8 tests, 540 units, **0 saturated**. Every unit lands on the controller model the 1.0 V record states, `ceil((ceil(tau) + 2) / 10)` on R1 and `max(1, ceil(tau) - 1)` on R2 with `tau = t_trip / T_clk`: `count - t_trip / T_count` is +0.201 .. +1.190 on R1 and −0.996 .. −0.008 on R2 (the 1.0 V record: +0.208 .. +1.192 and −0.988 .. −0.007). `f_out` emitted exactly `count` pulses at every unit. No reading carries a floor or a current (`reading` is `count` everywhere; `floor_reading` says there is none at this `vbias`).
 
 ### Binding cases
 
@@ -145,25 +145,25 @@ b203099ea72515e517cd5f3c547bdfab583bce09fc13bd521242b534fdad4357  values.json
 e984b4b7df38b0743e39b0cce761002785ce493e51b1d5eb211f2d81882eb73c  transfer-vbias.request.json
 74745caa5209a336be170a73c4a70e78a00d47782927074ebc04b9aef2c1df74  transfer-vbias.control.request.json
 736157ef2bdcfe91f50307f17f3bbf66043876c57138410a19d2a0652fa28daa  test_mixed_check_vbias.py
-680bc3501415062eaff9890c25859eeb443b29780bb9b477160a5ce8f74567d9  run_mixed_check_vbias.py
+320fedffc1ee7d9edc85dd750ad501dd457a180ffa278169a098ba54edc6ff2f  run_mixed_check_vbias.py
 2e1a2181c80586aef361cbee79eef597a87012a44711b4e17355e38cab956672  mixed_check.fv_request.json
 91993b7ece544ca345aa9ff187a37590faa1da8b9c758a567444a1766ed49196  mixed_check.control.fv_request.json
-964ba6f9734d0d1f30c22f2b93db83ee3d0049c08578f6087ba8b28ea0193176  reports/20261226-055050-0fe31071/values.json
+50304befaede6f91e2ee31e3f37817a971e7279452aff6d0d07e5d0167c894c7  reports/20261226-060716-18fa4922/values.json
 ```
 
 The record's own files, as its `record.md` lists them:
 
 ```
-e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  reports/20261226-055050-0fe31071/control/build_icarus.log
-9b51af59841f4b0b6a5809c278c4df6ff42e60f7ab028c444eac9199d57fc260  reports/20261226-055050-0fe31071/control/results_icarus.xml
-e5aa5cc02912ff751bec6536eadc4047e01dca657a2ab33ba98aa3ca9933deb8  reports/20261226-055050-0fe31071/control/test_icarus.log
-5b3f556b0a89669a9aaee58708def75f1f5e63438c29d9b6287455af9cfb7ef8  reports/20261226-055050-0fe31071/control.fv_response.json
-e187baebbb1ea22959b8b8ee5457d044826bdf59387960d14a0c800b2527410d  reports/20261226-055050-0fe31071/control.results_icarus.xml
-83f2a70f9a962e0fd759008752b3c0d03f9b2d2c8129f2946e2f9922115f2f16  reports/20261226-055050-0fe31071/fv_response.json
-7b75a80abe0da4abeee17cd8ef2e33ed8a792d14183f093a637208340656513e  reports/20261226-055050-0fe31071/results_icarus.xml
-e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  reports/20261226-055050-0fe31071/run/build_icarus.log
-be4ab4a1927231370cbc892cd4ba911ae80ee3b7502af3a7441e6cadeb032fb7  reports/20261226-055050-0fe31071/run/results_icarus.xml
-461aa602b115fdda452b27cb78888a7c4178c6eb1a0148ad4e1ccfde0cb978c9  reports/20261226-055050-0fe31071/run/test_icarus.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  reports/20261226-060716-18fa4922/control/build_icarus.log
+583cb4723f5c33bdef5e52ae9121906bf803365ce6de2a39cb4ca69713687599  reports/20261226-060716-18fa4922/control/results_icarus.xml
+6066f7188823bcf54fc2fd09f4fa8e8a4edd11eb4396a77b123ce0302b194887  reports/20261226-060716-18fa4922/control/test_icarus.log
+87c21fab92fa1cce787b8f382dad829f235d4e7952c8996ca0ccbfd7720547ef  reports/20261226-060716-18fa4922/control.fv_response.json
+7c1bce6d63e85b0fa85c8138ec74494a2403f685151a950d73491804402ed715  reports/20261226-060716-18fa4922/control.results_icarus.xml
+b1ca2efe82f64875a00b00a62a22aef67ce79b1940155e57ec76b8bd487d848a  reports/20261226-060716-18fa4922/fv_response.json
+6063389693e103954544b176634890c9144a823b5dea63ce8daa9689249c868a  reports/20261226-060716-18fa4922/results_icarus.xml
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  reports/20261226-060716-18fa4922/run/build_icarus.log
+62257fbb30003a4e32280c74db6f45cbbe5971dd28e512220ca1272a6cd8d814  reports/20261226-060716-18fa4922/run/results_icarus.xml
+e98a7f8512529c19d5b0dbf7d1b85f05a6b5de00737d201b4a14309c1f22aa3d  reports/20261226-060716-18fa4922/run/test_icarus.log
 ```
 
 `record.md` itself carries the input digests; `control.report.json` is listed here once it is committed.

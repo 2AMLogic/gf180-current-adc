@@ -1,10 +1,11 @@
-     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.13.0rc1 interpreter at /home/ubuntu/.local/share/loom-worker/klt-envs/20261226T040241Z-ddcbf117d7a3.FkS2Cq/tools/klayout-tools/bin/python
-     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
-     0.00ns INFO     cocotb                             Running on Icarus Verilog version 13.0 (stable)
-     0.00ns INFO     cocotb                             Seeding Python random module with supplied seed 7
-     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from /home/ubuntu/.local/share/loom-worker/klt-envs/20261226T040241Z-ddcbf117d7a3.FkS2Cq/tools/klayout-tools/lib/python3.13/site-packages/cocotb
-     0.00ns INFO     cocotb.regression                  pytest not found, install it to enable better AssertionError messages
-     0.00ns INFO     cocotb                             Running tests
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/home/ubuntu/.loom/opt/opencode-1.19.6/xdg/data/uv/python/cpython-3.14.9-linux-x86_64-gnu/lib/libpython3.14.so.1.0'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:233  in gpi_load_users                  Running entry func 'initialize' from loaded library '/home/ubuntu/.loom/opt/opencode-1.19.6/xdg/cache/uv/archive-v0/BZuxp1BphKKuxoT0/lib/python3.14/site-packages/cocotb/simulator.cpython-314-x86_64-linux-gnu.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:114  in initialize                      Using Python 3.14.0 interpreter at /home/ubuntu/.loom/opt/opencode-1.19.6/xdg/cache/uv/archive-v0/BZuxp1BphKKuxoT0/bin/python
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 7
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /home/ubuntu/.loom/opt/opencode-1.19.6/xdg/cache/uv/archive-v0/BZuxp1BphKKuxoT0/lib/python3.14/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
      0.00ns INFO     cocotb.regression                  running test_mixed_check_vbias.test_inputs (1/8)
                                                             540 units: each of the six (current, range) points at 45 corners x 2 `vbias`, every unit
      0.00ns INFO     cocotb.regression                  test_mixed_check_vbias.test_inputs passed
@@ -561,23 +562,23 @@
 536385850.01ns INFO     cocotb.current_adc_ctrl            READING: {"corner_id": "sf/vbias=1.100_vdd=3.630_viin_na=1000.000_vr2sel=1.000V/125C", "count": 105, "difference": -0.30588000000000193, "expected_count": 105.30588, "floor_reading": "no floor reading at this vbias (the floor grid is at 1.0 V only)", "iin_na": 1000, "kind": "transfer", "ovf": 0, "pulses": 105, "range": "R2", "reading": "count", "t_trip_extrapolated": false, "t_trip_s": 5.265294e-06, "t_trip_source": "t_trip_sim", "vbias_v": 1.1, "vdd_v": 3.63}
 536385850.01ns INFO     cocotb.regression                  test_mixed_check_vbias.test_count_R2_1uA passed
 536385850.01ns INFO     cocotb.regression                  running test_mixed_check_vbias.test_late_trip_saturates (8/8)
-                                                               Negative control of the saturation path. A trip just inside the window reads as a count
+                                                            Negative control of the saturation path. A trip just inside the window reads as a count
 552769975.01ns INFO     cocotb.current_adc_ctrl            READING: {"count": 32766, "has_count_derived_current": true, "kind": "window", "label": "inside", "ovf": 0, "pulses": 32766, "range": "R1", "t_trip_s": 0.016382492999999998}
 569161400.01ns INFO     cocotb.current_adc_ctrl            READING: {"count": 32767, "has_count_derived_current": false, "kind": "window", "label": "late", "ovf": 1, "pulses": 32768, "range": "R1", "t_trip_s": 0.016388993}
 570800625.01ns INFO     cocotb.current_adc_ctrl            READING: {"count": 32764, "has_count_derived_current": true, "kind": "window", "label": "inside", "ovf": 0, "pulses": 32764, "range": "R2", "t_trip_s": 0.001638243}
 572441950.01ns INFO     cocotb.current_adc_ctrl            READING: {"count": 32767, "has_count_derived_current": false, "kind": "window", "label": "late", "ovf": 1, "pulses": 32768, "range": "R2", "t_trip_s": 0.001638893}
 572441950.01ns INFO     cocotb.regression                  test_mixed_check_vbias.test_late_trip_saturates passed
 572441950.01ns INFO     cocotb.regression                  *********************************************************************************************************
-                                                           ** TEST                                             STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
-                                                           *********************************************************************************************************
-                                                           ** test_mixed_check_vbias.test_inputs                PASS           0.00           0.00          0.00  **
-                                                           ** test_mixed_check_vbias.test_count_R1_100pA        PASS   437003225.00         132.04    3309714.98  **
-                                                           ** test_mixed_check_vbias.test_count_R1_1nA          PASS    44623225.00          13.49    3307505.96  **
-                                                           ** test_mixed_check_vbias.test_count_R1_10nA         PASS     4570725.00           1.52    3016829.49  **
-                                                           ** test_mixed_check_vbias.test_count_R2_10nA         PASS    45084525.00          18.91    2384384.30  **
-                                                           ** test_mixed_check_vbias.test_count_R2_100nA        PASS     4578225.00           1.93    2375305.96  **
-                                                           ** test_mixed_check_vbias.test_count_R2_1uA          PASS      525925.00           0.25    2139766.27  **
-                                                           ** test_mixed_check_vbias.test_late_trip_saturates   PASS    36056100.00          12.41    2905947.39  **
-                                                           *********************************************************************************************************
-                                                           ** TESTS=8 PASS=8 FAIL=0 SKIP=0                             572441950.01         180.53    3170811.58  **
-                                                           *********************************************************************************************************
+                                                        ** TEST                                             STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        *********************************************************************************************************
+                                                        ** test_mixed_check_vbias.test_inputs                PASS           0.00           0.00          0.00  **
+                                                        ** test_mixed_check_vbias.test_count_R1_100pA        PASS   437003225.00          67.59    6465206.97  **
+                                                        ** test_mixed_check_vbias.test_count_R1_1nA          PASS    44623225.00           7.01    6364903.78  **
+                                                        ** test_mixed_check_vbias.test_count_R1_10nA         PASS     4570725.00           0.76    6003403.46  **
+                                                        ** test_mixed_check_vbias.test_count_R2_10nA         PASS    45084525.00           9.79    4605573.21  **
+                                                        ** test_mixed_check_vbias.test_count_R2_100nA        PASS     4578225.00           1.03    4430362.49  **
+                                                        ** test_mixed_check_vbias.test_count_R2_1uA          PASS      525925.00           0.14    3811872.24  **
+                                                        ** test_mixed_check_vbias.test_late_trip_saturates   PASS    36056100.00           6.16    5852106.29  **
+                                                        *********************************************************************************************************
+                                                        ** TESTS=8 PASS=8 FAIL=0 SKIP=0                             572441950.01          92.49    6189298.49  **
+                                                        *********************************************************************************************************
