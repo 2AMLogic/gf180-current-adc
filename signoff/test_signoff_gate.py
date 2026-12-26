@@ -281,6 +281,13 @@ def signoff_bytes(clone: Path) -> dict[str, str]:
     return {str(path.relative_to(clone)): sha256_of(path) for path in sorted((clone / "signoff").rglob("*")) if path.is_file()}
 
 
+def report_signoff_changes(before: dict[str, str], after: dict[str, str]) -> list[str]:
+    """Print the file counts and the changed paths, and return them sorted: a moved digest, an added or a removed file."""
+    changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
+    print(f"  signoff/       : {len(before)} files before, {len(after)} after, changed: {', '.join(changed) or 'none'}")
+    return changed
+
+
 def edit(clone: Path, path: str, anchor: str | None, text: str) -> bool:
     target = clone / path
     body = target.read_text()
@@ -340,17 +347,16 @@ def mint_refused(clone: Path, gate: str, case: MintCase) -> bool:
                 and "block manifest 'kind'" in mint.stderr
                 and "(got 'mixed_signal')" in mint.stderr
             )
-    changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
+    print(f"  fresh item 1   : exit {item1_rc} status={status_of(item1, item1_err)} content_hash={item1_hash} (manifest pins {pinned})")
+    print(f"  mint           : exit {mint.returncode} (expected {case.mint_exit}) {named.group(0) if named else 'build comparison ' + ('passed' if REPRODUCED in mint.stdout else 'not reached')}")
+    if case.stops_at == "repin":
+        print(f"  re-pin         : {SKIPPED_ENTRY if SKIPPED_ENTRY in mint.stderr else 'no skipped entry named'}")
+    changed = report_signoff_changes(before, after)
     expectations = [
         ("item 1 would re-mint under a moved digest", attested(item1_rc, item1, 0) and item1_hash not in (None, pinned)),
         (f"mint refused at the {case.stops_at} step", mint.returncode == case.mint_exit and stopped),
         ("every signoff file keeps its bytes", len(before) > 0 and not changed),
     ]
-    print(f"  fresh item 1   : exit {item1_rc} status={status_of(item1, item1_err)} content_hash={item1_hash} (manifest pins {pinned})")
-    print(f"  mint           : exit {mint.returncode} (expected {case.mint_exit}) {named.group(0) if named else 'build comparison ' + ('passed' if REPRODUCED in mint.stdout else 'not reached')}")
-    if case.stops_at == "repin":
-        print(f"  re-pin         : {SKIPPED_ENTRY if SKIPPED_ENTRY in mint.stderr else 'no skipped entry named'}")
-    print(f"  signoff/       : {len(before)} files before, {len(after)} after, changed: {', '.join(changed) or 'none'}")
     for name, passed in expectations:
         print(f"  {'PASS' if passed else 'FAIL'} {name}")
     restore(clone)
@@ -373,7 +379,10 @@ def mint_installs(clone: Path, gate: str) -> bool:
     installed = json.loads((clone / REPORT).read_text())
     met = {key for key, (status, _) in t1_rows(installed).items() if status == "met"}
     repinned = json.loads((clone / MANIFEST).read_text())["evidence"]["1.analog"]["content_hash"]
-    changed = sorted(path for path in before.keys() & after.keys() if before[path] != after[path])
+    print(f"  fresh item 1   : exit {item1_rc} status={status_of(item1, item1_err)} content_hash={item1_hash} (manifest pinned {pinned})")
+    print(f"  mint           : exit {mint.returncode} (expected 0)")
+    print(f"  installed      : 1.analog pin={repinned}, met rows={sorted(met)}")
+    changed = report_signoff_changes(before, after)
     expectations = [
         ("item 1 would re-mint under a moved digest", attested(item1_rc, item1, 0) and item1_hash not in (None, pinned)),
         ("mint exits 0 and regenerates the records", mint.returncode == 0 and RECORDS_REGENERATED in mint.stdout),
@@ -382,10 +391,6 @@ def mint_installs(clone: Path, gate: str) -> bool:
         ("every cited row met in the installed report", met == CITED and installed.get("t1_met_count") == len(CITED)),
         ("the manifest, the analog envelope and the report alone are replaced", before.keys() == after.keys() and changed == sorted([MANIFEST, ANALOG_ENVELOPE, REPORT])),
     ]
-    print(f"  fresh item 1   : exit {item1_rc} status={status_of(item1, item1_err)} content_hash={item1_hash} (manifest pinned {pinned})")
-    print(f"  mint           : exit {mint.returncode} (expected 0)")
-    print(f"  installed      : 1.analog pin={repinned}, met rows={sorted(met)}")
-    print(f"  signoff/       : {len(before)} files before, {len(after)} after, changed: {', '.join(changed) or 'none'}")
     for name, passed in expectations:
         print(f"  {'PASS' if passed else 'FAIL'} {name}")
     restore(clone)
@@ -434,9 +439,8 @@ exec "{shutil.which("uvx")}" "$@"
         before = signoff_bytes(clone)
         mint = subprocess.run([gate, "--mint"], cwd=clone, capture_output=True, text=True, check=False, env=env)
         after = signoff_bytes(clone)
-        changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
         print(f"\nrefused mint, unreadable re-pin result ({label}): exit {mint.returncode} (expected 1)")
-        print(f"  signoff/       : {len(before)} files before, {len(after)} after, changed: {', '.join(changed) or 'none'}")
+        changed = report_signoff_changes(before, after)
         results.append(report_verdict([
             ("mint refuses the unreadable re-pin report", mint.returncode == 1 and UNREADABLE_REPIN in mint.stderr),
             ("no records regenerated line", RECORDS_REGENERATED not in mint.stdout + mint.stderr),
