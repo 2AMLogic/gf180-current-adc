@@ -24,7 +24,7 @@ Verdict of record ([`tier-report.json`](tier-report.json), rendered from
 | `check_ci_run.py` | item 10's check that the cited CI run on `main` succeeded; `local_only` |
 | `evidence/item2-analog.json` | `klt signoff --attest 2` envelope for the analog GDS, written by the pinned klt on a passing attestation |
 | `../layout/reports/current_adc_macro.drc.json` | the `klt drc` report `3.analog` cites; written by `layout/verify_current_adc.py`, unchanged here |
-| `evidence/item4-analog.lvs.json` | Analog LVS comparison against the item 1 SPICE view |
+| `evidence/item4-analog.lvs.dr0007.json` | Analog LVS comparison against the item 1 SPICE view, cited by the manifest; it supersedes `evidence/item4-analog.lvs.json`, kept as recorded (DR-0007) |
 | `tier-report.json` | the machine-readable `klt signoff --manifest` result (`-o`, exit `3` is the below-T1 verdict of record) |
 | `check_analog_freshness.py` | the analog inventory's freshness check: render the SPICE view with the standard library and byte-compare it with the committed one |
 | `check_synth_record.py` | the digital inventory's freshness check: the synthesis record's input hash is the committed RTL's SHA-256 |
@@ -62,15 +62,18 @@ re-hashed at grading (`input_verified: true`); a member that moved turns that pa
 `unverifiable_provenance`.
 
 **Analog partition** (`current_adc_macro`): 6 checks, set digest
-`sha256:caa7f4bda6c096cc211b772485da30cf83fe32bf7affb2c3e1d7902f9add8859`.
+`sha256:52a1f4d8af2d20b1870330f1a3ec0d552d1c250427cccec236706ff7d5f105ab`. The
+digest and two member hashes moved at the DR-0007 mint: the source and the view
+changed together, and the other three members did not
+([DR-0007](../spec/decision-records/DR-0007-switch-junction-declarations.md)).
 
 | Member | Role | SHA-256 |
 |---|---|---|
-| `design/current_adc_macro.spice` | source | `97a3fe38f9bb3128a9101ed12433516238acbb204c66cbaab115b3b7a2efae69` |
+| `design/current_adc_macro.spice` | source | `95f1685362cf3683d542fbc0208c4871ac1b0c1a79b62d8cf6614f55fc5ea8ab` |
 | `design/vendor/comparator.spice` | source | `0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a` |
 | `layout/gen_current_adc.py` | source (the generator) | `53ae230b2cc4c2299fde223b431a02886e27aafe98a3db2bf084d42e27bb5f96` |
 | `layout/spice_export.py` | source (the SPICE renderer the generator and the freshness check share) | `8c2ca5e43dffa2110f47b45dc24e754b5f4b4380c2c61add7ff312095d2c2ac3` |
-| `layout/build/current_adc_macro.spice` | derived | `fdc9559f45ad50e85e7e65faf22b0f951aa355a96e37a0e6df988623c22a9867` |
+| `layout/build/current_adc_macro.spice` | derived | `2954ee70ac3234d4d2dac19cea5c4ed76f71220c03d01cd56bfdbff16f81f541` |
 | `signoff/item1-analog.inventory.json` | the inventory | `b5394f45fb29642f76e7f76d551a6b6dcb9e376025ac32f0cc87a0fb9532d974` |
 
 Freshness: `check_analog_freshness.py` renders the SPICE view from the committed sources with
@@ -177,8 +180,8 @@ partition has its own inventory and envelope, and its manifest entry pins the in
 | `signoff/check_ci_run.py`, `signoff/check_readme.py` | both | content: the two checks |
 
 Each envelope records two checks. `ci-run-on-main` requires run
-[`51890394683`](https://github.com/2AMLogic/gf180-current-adc/actions/runs/51890394683) to be a
-successful `push` run of `ci.yml` on `main` at `26bd4b668a8acf4feca3c3718f41f764713370b7`. The signoff gate,
+[`51896261790`](https://github.com/2AMLogic/gf180-current-adc/actions/runs/51896261790) to be a
+successful `push` run of `ci.yml` on `main` at `25b90c38e3b5b5e179e4e483ea8d7d3a56ca7dd0`. The signoff gate,
 unit tests and cocotb benches all passed on the workflow and runner versions listed in the
 inventories. The check reads the GitHub API and is marked `local_only`. It ran at the
 attestation. The gate carries the committed outcome and prints `skipped: 1`.
@@ -353,6 +356,16 @@ bound SPICE hash `994b841c…`. A comment-header edit changed that hash to `fdc9
 the derived view attested by item 1. The new run used that view and the same GDS
 (`c7b5199b…`). KLayout matched 80/80 devices, 34/34 nets and 9/9 pins with zero errors.
 
+A third comparison, [`item4-analog.lvs.dr0007.json`](evidence/item4-analog.lvs.dr0007.json),
+now cited by the manifest, supersedes that one for signoff. It bound `fdc9559f…`;
+[DR-0007](../spec/decision-records/DR-0007-switch-junction-declarations.md) then set the
+three switches' declared junction sizes in the source to the drawn ones, and the
+regenerated view is `2954ee70…`. The new run used that view and the same GDS, and
+matched 80/80 devices, 34/34 nets and 9/9 pins with zero errors and the same six
+warnings. The two reports differ in `environment.reference_sha256` alone, as LVS
+compares no MOSFET's diffusion geometry: that is why `layout/pex/check_pex.py` holds
+the switches' declared junctions to the extracted ones.
+
 The report's six warning-level findings qualify the match.
 
 | Finding | Scope of the comparison |
@@ -469,11 +482,11 @@ the files under `signoff/` immediately before and after each refused mint.
 
 | Refused mint | Edit in the clone | The mint must | `signoff/` |
 |---|---|---|---|
-| stream not reproduced | the VSS pin label in `layout/gen_current_adc.py` moved 5 nm | exit 1 at the build comparison, naming the fresh and the committed hash | all 19 files unchanged |
-| attestation fails | a comment appended to `layout/gen_current_adc.py`; `rtl/current_adc_ctrl.sv` altered | pass the build comparison, then exit 3 at the digital attestation | all 19 files unchanged |
-| re-pin skips an entry | a comment appended to `layout/gen_current_adc.py`, which is then removed from the git index (`git rm --cached`) | pass the build comparison and the attestations, then exit 1 at the re-pin, naming `1.analog` and `input_not_verified`, without the `records regenerated` line | all 19 files unchanged |
-| re-pin result unreadable | a comment appended to the generator; a stand-in `uvx` answers the re-pin with prose, invalid array types, or invalid counts and exits 0 | pass the build comparison, then exit 1 at the re-pin, naming the unreadable result and omitting the `records regenerated` line | all 19 files unchanged |
-| grading refuses the manifest | a comment appended to the generator and the manifest kind changed to `mixed_signal` | re-pin the new analog item 1 digest, then exit 1 with the grader's invalid-kind error | all 19 files unchanged, including the manifest as edited |
+| stream not reproduced | the VSS pin label in `layout/gen_current_adc.py` moved 5 nm | exit 1 at the build comparison, naming the fresh and the committed hash | all 20 files unchanged |
+| attestation fails | a comment appended to `layout/gen_current_adc.py`; `rtl/current_adc_ctrl.sv` altered | pass the build comparison, then exit 3 at the digital attestation | all 20 files unchanged |
+| re-pin skips an entry | a comment appended to `layout/gen_current_adc.py`, which is then removed from the git index (`git rm --cached`) | pass the build comparison and the attestations, then exit 1 at the re-pin, naming `1.analog` and `input_not_verified`, without the `records regenerated` line | all 20 files unchanged |
+| re-pin result unreadable | a comment appended to the generator; a stand-in `uvx` answers the re-pin with prose, invalid array types, or invalid counts and exits 0 | pass the build comparison, then exit 1 at the re-pin, naming the unreadable result and omitting the `records regenerated` line | all 20 files unchanged |
+| grading refuses the manifest | a comment appended to the generator and the manifest kind changed to `mixed_signal` | re-pin the new analog item 1 digest, then exit 1 with the grader's invalid-kind error | all 20 files unchanged, including the manifest as edited |
 
 The generator edit in each case changes the analog item 1 digest while its SPICE view still
 reproduces. The tests with the unmodified tool check that digest before minting so an early
@@ -557,7 +570,7 @@ import json
 from verify_current_adc import make_lvs_request
 print(json.dumps(make_lvs_request("layout/build/current_adc_macro.gds", "layout/build/current_adc_macro.spice")))
 ' | uvx --from "$klt_install" --with klayout==0.30.14 klt lvs - --format json \
-  | cmp - signoff/evidence/item4-analog.lvs.json
+  | cmp - signoff/evidence/item4-analog.lvs.dr0007.json
 ```
 
 After an LVS input changes, append a new comparison and update the manifest citation.
@@ -610,7 +623,7 @@ that ran; no check that ran failed.
    under the pinned klt with the PDK present, and a decision on which klt build the record is
    minted under.
 3. **Item 10's CI-run evidence is one run, carried by the gate.** `ci-run-on-main` is
-   `local_only` and cites the run at `26bd4b6`; the gate neither re-reads it nor reads later
+   `local_only` and cites the run at `25b90c3`; the gate neither re-reads it nor reads later
    runs ([What item 10 attests](#what-item-10-attests)).
    [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `run_signoff.sh`, this
    detection test, the simulation and extraction unit tests, the functional

@@ -2,6 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Checks for `summarize_pex.py`: the committed reports reduce, and a damaged record is refused.
 
+The schematic-side reports ran on the macro before DR-0007 changed it (`SUPERSEDED`); they are
+reduced as that earlier version and `comparison.json` names them. The schematic as DR-0007
+corrected it (`run_schematic_dr0007.py`) must have run the macro in the tree.
+
 Each case builds on a deep copy of a committed local report, or on a synthetic corner; nothing in
 the tree is left changed. Run from the repository root: python3 sim/pex/test_summarize_pex.py
 """
@@ -124,6 +128,54 @@ class Reduce(Scratch):
         self.write("floor-schematic.1.report.json", report)
         with self.assertRaisesRegex(SystemExit, "another engine, model library, PDK or client"):
             sp.main([])
+
+    def test_the_schematic_side_is_read_as_the_pre_dr0007_record_and_named_so(self):
+        """DR-0007 moved the macro after these reports ran; they stay, and say which netlist they ran on."""
+        out = sp.reduce()
+        self.assertEqual(out["macro_sha256"], sp.sha256(sp.ROOT / sp.MACRO))
+        self.assertEqual(out["earlier_netlists"], {name: {sp.MACRO: "pre-DR-0007"} for name in
+                                                   ("floor-schematic", "floor-check-schematic", "sim/transfer/report.json")})
+        self.assertEqual({(r["clocks"], sp.is_value(r["schematic"]), sp.is_value(r["extracted"])) for r in out["floor_after_dr0007"]},
+                         {("stopped", True, True), ("running", True, True)})
+
+    def test_an_earlier_netlist_version_is_read_only_for_the_path_and_hash_recorded(self):
+        pre = next(iter(sp.SUPERSEDED[sp.MACRO]))
+        for sha, message in ((pre, "current_adc_macro.pex.sim.spice is not the file the report was run on"),
+                             ("0" * 64, "current_adc_macro.pex.sim.spice is not the file the report was run on")):
+            report = copy.deepcopy(REPORT)  # the extracted side never ran the macro
+            report["environment"]["netlist_closure"][1]["sha256"] = sha
+            self.write("floor-extracted.1.report.json", report)
+            with self.assertRaisesRegex(SystemExit, message):
+                sp.main([])
+        report = json.loads((sp.HERE / "local" / "floor-schematic.0.report.json").read_text())
+        report["environment"]["netlist_closure"][1]["sha256"] = "1" * 64
+        self.write("floor-schematic.0.report.json", report)
+        with self.assertRaisesRegex(SystemExit, "current_adc_macro.spice is not the file the report was run on"):
+            sp.main([])
+
+    def test_the_corrected_schematic_must_have_run_the_macro_in_the_tree(self):
+        path = sp.HERE / "local" / "schematic-dr0007.0.report.json"
+        report = json.loads(path.read_text())
+        macro = next(e for e in report["environment"]["netlist_closure"] if e["path"] == sp.MACRO)
+        self.assertEqual(macro["sha256"], sp.sha256(sp.ROOT / sp.MACRO))
+        for sha in (*sp.SUPERSEDED[sp.MACRO], "0" * 64):
+            macro["sha256"] = sha
+            path.write_text(json.dumps(report))
+            with self.assertRaisesRegex(SystemExit, "schematic-dr0007"):
+                sp.main([])
+
+    def test_corrected_schematic_request_edited_is_refused(self):
+        path = sp.HERE / "schematic-dr0007.request.json"
+        path.write_text(path.read_text().replace('"timeout_s": 300', '"timeout_s": 400'))
+        with self.assertRaisesRegex(SystemExit, "not run on the netlists in the tree"):
+            sp.main([])
+
+    def test_reading_moved_in_a_corrected_report_fails_the_check(self):
+        path = sp.HERE / "local" / "schematic-dr0007.0.report.json"
+        report = json.loads(path.read_text())
+        report["corners"][0]["measurements"][2]["value"] *= 1.01
+        path.write_text(json.dumps(report))
+        self.assertEqual(sp.main(["--check"]), 1)
 
 
 class Rules(unittest.TestCase):

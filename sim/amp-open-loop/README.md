@@ -44,3 +44,13 @@ pre/post pair for that path; `layout/verify_current_adc.py` again requires byte-
 The committed LVS record `layout/reports/current_adc_macro.lvs.json` likewise records the pre-correction
 reference netlist (`994b841c…`) and is left as-is (append-only); the electrical statements it matched are
 unchanged.
+
+## Supersession (switch junction declarations, DR-0007)
+
+The build netlist moved a second time: [DR-0007](../../spec/decision-records/DR-0007-switch-junction-declarations.md) set the three switches' declared `ad`, `as`, `pd`
+and `ps` to the drawn sizes, and the committed view is now
+`2954ee70ac3234d4d2dac19cea5c4ed76f71220c03d01cd56bfdbff16f81f541`. Unlike the comment-header
+change above, this one is electrical: the junction area and perimeter of three devices that are
+off while the amplifier runs. The AC grid was not re-run, and the record here is not asserted to
+hold for the corrected netlist. `sim/verify_analog_ngspice.py` (`SUPERSEDED_NETLISTS`) accepts
+the recorded pair and says so when it does.

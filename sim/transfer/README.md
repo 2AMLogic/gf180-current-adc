@@ -64,3 +64,14 @@ a150af274f2f805e2620207322d548f97240df411e94dd120bd4289afc302bce  values.json
 `report.json` is append-only: its `environment.netlist_closure` and the SHA-256 block above pin the deck as it was run, `0f614a7dc0cd58327e7693d729cb9bddeb5d7aab88c9518427cc7efc14b5a838`. That deck's header comment (line 2) said `amp_out` is timed through `vbias+150 mV` for the slope, while the deck defines `thr_b = vbias + 120 mV`, as the Measurements section and the request's `0.07` numerator (120 − 50 mV) already say. The comment is corrected (issue #27) and a comment naming the `0.07` dependency on `thr_b − thr_a` is added; the committed deck is now `243d1f782016372a95c90af6791745503a1ecb764278185658caeae964e53fb4`.
 
 The delta is comment lines only: the non-comment SPICE statements are identical to the pinned deck (`50ede36:sim/transfer/transfer.spice`), so the recorded results stand for the corrected deck. The grid was not re-run. `klt sim --check` on the committed `report.json` now reports the deck entry (`netlist_closure[0]`) as drifted for this reason alone; the other entries and the verdict are as recorded above, and the SHA-256 block keeps the as-run hash.
+
+## Supersession (switch junction declarations, DR-0007)
+
+`report.json` and `control.report.json` ran on a `design/current_adc_macro.spice` that declared
+the three switches' junctions smaller than the layout draws. [DR-0007](../../spec/decision-records/DR-0007-switch-junction-declarations.md) set the declarations to the
+drawn sizes. The reports are not re-run and stay as recorded; every ramp and trip time above is
+from the earlier netlist. The one extracted unit of issue #70 that compares with this record
+(`../pex/comparison.json`, `transfer`) therefore compares the layout as drawn against the
+earlier schematic. At the one corner where the junctions were measured (typical, 125 °C) they
+move the leakage by about 0.1 pA, against ramp currents of 100 pA and up, and no change is
+claimed either way: nothing here was re-run.

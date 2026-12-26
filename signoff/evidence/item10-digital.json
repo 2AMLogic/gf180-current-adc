@@ -41,7 +41,7 @@
         "role": "hygiene",
         "path": "REPRODUCE.md",
         "passed": true,
-        "content_hash": "sha256:ffc463c1067c18d041709e082ce6d565a5fb1e9bf2634edc8f834ff9317654a2"
+        "content_hash": "sha256:7d9dac539a95632756ac8ffd6c33893b283317f3f83253a34e15b78a2b20eb18"
       },
       {
         "check": "present",
@@ -80,9 +80,9 @@
           "-I",
           "signoff/check_ci_run.py",
           "--run",
-          "51890394683",
+          "51896261790",
           "--sha",
-          "26bd4b668a8acf4feca3c3718f41f764713370b7"
+          "25b90c38e3b5b5e179e4e483ea8d7d3a56ca7dd0"
         ],
         "cwd": ".",
         "exit_status": 0,
@@ -117,7 +117,7 @@
         "path": "signoff/item10-digital.inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:27a4d420a7a17e2eb5782bcbf8de320625a57d5a720f5af4b42617f1c7f53ba3"
+      "content_hash": "sha256:6fbe871c83dc45928a61b6ed14b7d58399f3a30eb2747da811a0f64e1b3815a6"
     }
   }
 }

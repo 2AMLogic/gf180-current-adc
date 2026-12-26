@@ -68,3 +68,12 @@ Against the pinned deck (`50ede36:sim/input-node/input-node.spice`) the non-comm
 `input-node.tol.spice` (the bench deck plus one `.options` line) sets `reltol = 5e-7`, `vntol = 1e-7` V, `abstol = 1e-14` A. Sizing, to resolve 1 uV at the input node: the band is `reltol * |v(i_in)| + vntol`, which is at most `5e-7 * 1.1 + 1e-7 = 0.65 uV` for `vbias` up to 1.1 V. `abstol` is 10 fA, 1e-4 of the smallest input current (100 pA). `input-node.halftol.spice` halves all three for the typical-control halving check.
 
 **Status (2026-12-25): these tolerances have no recorded run yet.** Every number above this section, and `values.json`, comes from `report.json` and `input-node.spice`, which sets no tolerances and which this change leaves untouched. Whether any of those readings is above or below a solver band is not known; they must not be read as resolved by this change. `input-node.tol.spice` (SHA-256 `2747ab59a43487d5ac43a6b1ce1e5d7632cbac5dde935ec4911b13b31ad75dd7`) is run by `input-node.tol.request.json`, `input-node.tol.control.request.json` and, halved, `input-node.halftol.control.request.json`, each with `timeout_s = 130`. Their records (`tol.report.json`, `control.tol.report.json`, `control.halftol.report.json`, `values.tol.json`) are not committed: on 2026-12-25 the Spot fleet refused to launch the jobs for lack of capacity. Issue #67 stays open for them.
+
+## Supersession (switch junction declarations, DR-0007)
+
+`report.json` and `control.report.json` ran on a `design/current_adc_macro.spice` that declared
+the three integrator switches' junctions smaller than the layout draws. [DR-0007](../../spec/decision-records/DR-0007-switch-junction-declarations.md) set the declarations
+to the drawn sizes. The reports are not re-run and stay as recorded; every figure above is from
+the earlier netlist. The junction leakage is a current into the input node, about 0.1 pA more at
+125 °C with the drawn sizes at the one measured corner, against input currents of 100 pA and up,
+and no change is claimed either way: nothing here was re-run.

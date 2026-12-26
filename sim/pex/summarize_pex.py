@@ -7,9 +7,13 @@ otherwise the local single-unit reports `local/<request>.<n>.report.json` (READM
 schematic side of the transfer bench is the committed `../transfer/report.json`. The floor
 readings are marked with the solver band of `../summarize_benches.py` at the tolerances of the
 deck each report ran. It refuses: a report whose recorded netlist hashes are not those of the
-files in the tree (a fleet report also unless each worker verified the upload it ran); a deck that is not what
+files in the tree (a fleet report also unless each worker verified the upload it ran), unless the
+report names a version of a netlist that `SUPERSEDED` records, in which case `comparison.json`
+says so beside the figures; a deck that is not what
 `gen_pex_requests.py` writes from the committed bench decks, so the two sides of a pair share
-stimulus and tolerances; and a pair run on different engines, models or PDK.
+stimulus and tolerances; and a pair run on different engines, models or PDK. The schematic as
+DR-0007 corrected it (`run_schematic_dr0007.py`) is reduced the same way against the extracted
+netlist, and must have run the macro in the tree.
     python3 sim/pex/summarize_pex.py            write `comparison.json` and print the tables
     python3 sim/pex/summarize_pex.py --check    exit 1 if `comparison.json` is not what this writes
 """
@@ -23,6 +27,7 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import probe_switch_junction  # noqa: E402
+import run_schematic_dr0007  # noqa: E402
 from gen_pex_requests import CHECK_TOL, EXTRACTED, FLOOR_TOL, LEVELS, deck  # noqa: E402
 from nominal_values import C_R1, C_R2, FLOOR_RES_A  # noqa: E402
 from summarize_benches import reading_band, resolution  # noqa: E402
@@ -32,6 +37,15 @@ CHECK = "floor-check-"
 FLOOR_REQUESTS = ("floor-schematic", "floor-extracted", f"{CHECK}schematic", f"{CHECK}extracted")
 SCHEMATIC_TRANSFER = ROOT / "sim" / "transfer" / "report.json"
 MACRO = "design/current_adc_macro.spice"
+CORRECTED = run_schematic_dr0007.NAME
+# Versions of a netlist that committed reports ran on and the tree no longer holds. DR-0007 set the
+# three switches' declared junctions in the macro to the drawn sizes (`0.75p` / `3.5u` to `1p` / `4u`).
+# The schematic-side reports here and `../transfer/report.json` were run before it and are
+# append-only: they are reduced as what they are, the pre-DR-0007 schematic, and `comparison.json`
+# names that version beside their figures. A report on any other version of a file is refused.
+SUPERSEDED = {
+    MACRO: {"97a3fe38f9bb3128a9101ed12433516238acbb204c66cbaab115b3b7a2efae69": "pre-DR-0007"},
+}
 
 
 def fail(message):
@@ -53,9 +67,10 @@ def sources(name):
 
 
 def verify(report, name, skip_deck=False):
-    """Every repo file a report hashed is the file in the tree; each fleet worker verified the upload it ran
-    (it runs include-rewritten copies, so its own digests are not the client's)."""
-    closure = report["environment"]["netlist_closure"]
+    """Every repo file a report hashed is the file in the tree, or a version `SUPERSEDED` records; each fleet
+    worker verified the upload it ran (it runs include-rewritten copies, so its own digests are not the
+    client's). Returns {path: version} for what was read as an earlier version of its file."""
+    earlier, closure = {}, report["environment"]["netlist_closure"]
     for n, entry in enumerate(closure):
         if entry.get("sha256") is None or (skip_deck and n == 0):
             continue
@@ -63,11 +78,15 @@ def verify(report, name, skip_deck=False):
         if not path.is_file():
             fail(f"{name}: {entry['path']} is missing")
         if sha256(path) != entry["sha256"]:
-            fail(f"{name}: {entry['path']} is not the file the report was run on")
+            version = SUPERSEDED.get(entry["path"], {}).get(entry["sha256"])
+            if version is None:
+                fail(f"{name}: {entry['path']} is not the file the report was run on")
+            earlier[entry["path"]] = version
     remote = report["environment"].get("remote") or {}
     for job in remote.get("fleet", []) if isinstance(remote, dict) else []:
         if (job.get("netlist_closure_verified_by"), job.get("runner_compatibility"), job.get("state")) != ("worker", "match", "done"):
             fail(f"{name}: fleet job {job.get('job_id')} did not verify the uploaded netlists, match the client or finish")
+    return earlier
 
 
 def decks_are_generated():
@@ -85,14 +104,15 @@ def units(name):
 
 
 def load(name, skip_deck=False):
-    """(origin, corners, environment) of request `name`: its reports verified, all run in one environment."""
+    """(origin, corners, environment, earlier netlists) of request `name`: its reports verified, all run in
+    one environment."""
     origin, paths = sources(name)
     if not paths:
         fail(f"{name}: no report under reports/ or local/")
-    corners, facts = [], None
+    corners, facts, earlier = [], None, {}
     for path in paths:
         report = json.loads(path.read_text())
-        verify(report, f"{name}: {path.name}", skip_deck)
+        earlier.update(verify(report, f"{name}: {path.name}", skip_deck))
         if report["corner_count"] != len(report["corners"]) or not report["corners"]:
             fail(f"{name}: {path.name} holds {report['corner_count']} corners")
         for corner in report["corners"]:
@@ -105,7 +125,7 @@ def load(name, skip_deck=False):
         if facts is not None and here != facts:
             fail(f"{name}: {path.name} ran on another engine, model library, PDK or client")
         facts = here
-    return origin, corners, facts
+    return origin, corners, facts, earlier
 
 
 # ---- floor --------------------------------------------------------------------------------
@@ -239,35 +259,39 @@ def transfer(schematic, extracted):
 # ---- reduce ---------------------------------------------------------------------------------
 def reduce():
     decks_are_generated()
-    sides, origin, facts = {}, {}, None
-    for name in FLOOR_REQUESTS:
-        origin[name], sides[name], env = load(name)
+    sides, origin, facts, earlier = {}, {}, None, {}
+    for name in (*FLOOR_REQUESTS, CORRECTED, "transfer-extracted"):
+        origin[name], sides[name], env, sup = load(name)
         if facts is not None and env != facts:
             fail(f"{name} ran on another engine, model library, PDK or client than the rest")
-        facts = env
-    origin["transfer-extracted"], sides["transfer-extracted"], env = load("transfer-extracted")
+        facts, earlier[name] = env, sup
+    if earlier[CORRECTED] or (HERE / f"{CORRECTED}.request.json").read_text() != run_schematic_dr0007.request():
+        fail(f"{CORRECTED}: not run on the netlists in the tree as run_schematic_dr0007.py requests them")
     extracted = sides["transfer-extracted"]
-    if env != facts:
-        fail("transfer-extracted ran on another engine, model library, PDK or client than the floor reports")
+
     schematic = json.loads(SCHEMATIC_TRANSFER.read_text())
-    verify(schematic, "sim/transfer/report.json", skip_deck=True)  # its deck predates two comment-only edits
+    earlier["sim/transfer/report.json"] = verify(schematic, "sim/transfer/report.json", skip_deck=True)  # its deck predates two comment-only edits
     if (schematic["environment"]["engine_version"], schematic["environment"]["models_lib_sha256"],
             schematic["provenance"]["pdk"]["version"]) != env[:3]:
         fail("transfer: the schematic report ran on another engine, model library or PDK than the extracted one")
     as_run = {e.get("path"): e.get("sha256") for e in schematic["environment"]["netlist_closure"]}
-    if as_run.get(MACRO) != sha256(ROOT / MACRO):
+    if as_run.get(MACRO) != sha256(ROOT / MACRO) and MACRO not in earlier["sim/transfer/report.json"]:
         fail("transfer: the schematic report was run on another macro netlist")
 
     floor = compare(sides["floor-schematic"], sides["floor-extracted"])
+    after = compare(sides[CORRECTED], sides["floor-extracted"])
     conv = (convergence(floor, sides[f"{CHECK}schematic"], "schematic")
             + convergence(floor, sides[f"{CHECK}extracted"], "extracted"))
     return {
         "sources": {name: {"origin": o, "units": len(sides[name])} for name, o in origin.items()},
         "environment": dict(zip(("engine_version", "models_lib_sha256", "pdk_version", "klt_version"), facts)),
+        "macro_sha256": sha256(ROOT / MACRO),
+        "earlier_netlists": {name: sup for name, sup in earlier.items() if sup},
         "floor_tolerances": FLOOR_TOL, "floor_check_tolerances": CHECK_TOL,
         "floor_units": {"request": len(units("floor-extracted")), "compared": len(floor)},
         "row6_gate": gate(floor, units("floor-extracted")),
         "floor_convergence": conv, "floor": floor, "kickback": kickback(floor), "switch_junction_probe": probe(),
+        "floor_after_dr0007": after, "kickback_after_dr0007": kickback(after),
         "transfer_units": {"request": len(units("transfer-extracted")), "compared": len(extracted)},
         "transfer": transfer(schematic["corners"], extracted),
     }
@@ -293,6 +317,16 @@ def show(out):
     stopped = next((r for r in out["floor"] if r["clocks"] == "stopped" and r["corner_id"] == pr["unit"]), None)
     print(f" switch-junction probe {pr['unit']}: {pr['i_in_A']} ; beside schematic {stopped['schematic']['i_in_A'] if stopped else None}"
           f" and extracted {stopped['extracted']['i_in_A'] if stopped else None}")
+    print(f" macro in the tree {out['macro_sha256'][:12]}; run on an earlier version of it: {sorted(out['earlier_netlists'])}")
+    print("floor after DR-0007 (A): T, clocks, process, vdd | schematic | extracted | extracted/schematic | readings")
+    for r in out["floor_after_dr0007"]:
+        a, b = r["schematic"], r["extracted"]
+        ratio = "n/a" if r["extracted_over_schematic"] is None else format(r["extracted_over_schematic"], ".4f")
+        print(f" {r['temperature_c']:>4} C {r['clocks']:>7} {r['process']:>7} {r['vdd']} V | {a['i_in_A']} | {b['i_in_A']} | {ratio} | "
+              f"{a['reading']} | {b['reading']}")
+    for k in out["kickback_after_dr0007"]:
+        print(f" kickback after DR-0007 {k['temperature_c']:>4} C {k['process']:>7} {k['vdd']} V: schematic {k['schematic_A']} ; "
+              f"extracted {k['extracted_A']}")
     print("kickback (A), clocks running minus stopped: schematic ; extracted")
     for k in out["kickback"]:
         print(f" {k['temperature_c']:>4} C {k['process']:>7} {k['vdd']} V: {k['schematic_A']} ; {k['extracted_A']}")

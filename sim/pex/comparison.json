@@ -16,6 +16,10 @@
    "origin": "local",
    "units": 2
   },
+  "schematic-dr0007": {
+   "origin": "local",
+   "units": 2
+  },
   "transfer-extracted": {
    "origin": "local",
    "units": 5
@@ -26,6 +30,18 @@
   "models_lib_sha256": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
   "pdk_version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
   "klt_version": "0.10.12.dev16+g9ff9a5764e1a"
+ },
+ "macro_sha256": "95f1685362cf3683d542fbc0208c4871ac1b0c1a79b62d8cf6614f55fc5ea8ab",
+ "earlier_netlists": {
+  "floor-schematic": {
+   "design/current_adc_macro.spice": "pre-DR-0007"
+  },
+  "floor-check-schematic": {
+   "design/current_adc_macro.spice": "pre-DR-0007"
+  },
+  "sim/transfer/report.json": {
+   "design/current_adc_macro.spice": "pre-DR-0007"
+  }
  },
  "floor_tolerances": {
   "reltol": 5e-07,
@@ -169,6 +185,81 @@
   "i_in_A": 3.796449502119e-13,
   "reading": "3.7964e-13 A"
  },
+ "floor_after_dr0007": [
+  {
+   "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C",
+   "process": "typical",
+   "temperature_c": 125,
+   "vdd": 3.3,
+   "clocks": "running",
+   "schematic": {
+    "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C",
+    "process": "typical",
+    "temperature_c": 125,
+    "vdd": 3.3,
+    "clocks": "running",
+    "status": "pass",
+    "i_in_A": 4.681335309119e-13,
+    "solver_band_A": 4.650125882766575e-15,
+    "solver": "resolved",
+    "reading": "4.6813e-13 A"
+   },
+   "extracted": {
+    "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C",
+    "process": "typical",
+    "temperature_c": 125,
+    "vdd": 3.3,
+    "clocks": "running",
+    "status": "pass",
+    "i_in_A": 4.680129811496e-13,
+    "solver_band_A": 4.650353508587262e-15,
+    "solver": "resolved",
+    "reading": "4.6801e-13 A"
+   },
+   "extracted_over_schematic": 0.9997424885116322
+  },
+  {
+   "corner_id": "typical/vbias=1.000_vclkhi=0.000_vdd=3.300V/125C",
+   "process": "typical",
+   "temperature_c": 125,
+   "vdd": 3.3,
+   "clocks": "stopped",
+   "schematic": {
+    "corner_id": "typical/vbias=1.000_vclkhi=0.000_vdd=3.300V/125C",
+    "process": "typical",
+    "temperature_c": 125,
+    "vdd": 3.3,
+    "clocks": "stopped",
+    "status": "pass",
+    "i_in_A": 4.681331425146e-13,
+    "solver_band_A": 4.6500973670704736e-15,
+    "solver": "resolved",
+    "reading": "4.6813e-13 A"
+   },
+   "extracted": {
+    "corner_id": "typical/vbias=1.000_vclkhi=0.000_vdd=3.300V/125C",
+    "process": "typical",
+    "temperature_c": 125,
+    "vdd": 3.3,
+    "clocks": "stopped",
+    "status": "pass",
+    "i_in_A": 4.679942718124e-13,
+    "solver_band_A": 4.650318397094762e-15,
+    "solver": "resolved",
+    "reading": "4.6799e-13 A"
+   },
+   "extracted_over_schematic": 0.999703352124453
+  }
+ ],
+ "kickback_after_dr0007": [
+  {
+   "process": "typical",
+   "temperature_c": 125,
+   "vdd": 3.3,
+   "schematic_A": 3.8839729994318333e-19,
+   "extracted_A": 1.8709337200002887e-17
+  }
+ ],
  "transfer_units": {
   "request": 225,
   "compared": 5

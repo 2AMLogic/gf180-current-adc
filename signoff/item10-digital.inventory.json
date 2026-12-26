@@ -14,7 +14,7 @@
     "signoff/check_readme.py"
   ],
   "checks": [
-    {"name": "ci-run-on-main", "argv": ["python3", "-I", "signoff/check_ci_run.py", "--run", "51890394683", "--sha", "26bd4b668a8acf4feca3c3718f41f764713370b7"], "local_only": true},
+    {"name": "ci-run-on-main", "argv": ["python3", "-I", "signoff/check_ci_run.py", "--run", "51896261790", "--sha", "25b90c38e3b5b5e179e4e483ea8d7d3a56ca7dd0"], "local_only": true},
     {"name": "readme-links", "argv": ["python3", "-I", "signoff/check_readme.py"]}
   ]
 }
