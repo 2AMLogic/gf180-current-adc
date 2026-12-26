@@ -12,6 +12,7 @@ import pathlib
 import re
 
 from nominal_values import C_R1
+from transfer_timing import TRANSIENT_STOP_S
 
 HERE = pathlib.Path(__file__).resolve().parent
 MODELS = {"pdk": "gf180mcuD", "lib": "libs.tech/ngspice/sm141064.ngspice"}
@@ -116,7 +117,8 @@ def transfer(typical=False):
         {"name": "ramp_v_per_s", "spice": ".meas tran ramp_v_per_s PARAM='0.07/(t_b-t_a)'", "unit": "V/s"},
         spread("ramp_v_per_s", "V/s", ["temperature_c", "supply_v.vdd", "supply_v.viin_na", "supply_v.vr2sel", "supply_v.vbias"]),
     ])
-    return req("transfer.spice", units(procs, temps, rails, typical), {"kind": "tran", "args": "10n 1.2m 0 100n"}, meas)
+    analysis = {"kind": "tran", "args": f"10n {TRANSIENT_STOP_S * 1e3:g}m 0 100n"}
+    return req("transfer.spice", units(procs, temps, rails, typical), analysis, meas)
 
 
 def input_node(typical=False):
