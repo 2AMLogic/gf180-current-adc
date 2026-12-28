@@ -7,12 +7,12 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-25T20:35:19Z (snapshot; compare against live labels)_
+_Generated: 2026-12-28T01:08:04Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-_None._
+- **#77**: signoff: attest T1 item 10 (repo hygiene) for both partitions *(held)*
 
 ## Very Important
 
@@ -44,20 +44,18 @@ Issues currently being built (`loom:building`).
 
 - **#15**: Add the f_out row to target-spec §4 once PR #10 is on main
 - **#68**: Add a CI workflow that runs the signoff gate and unit tests, then attest repo hygiene
-- **#79**: Switch junction sizes differ between the schematic netlist and the layout, lowering the schematic-level floor
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#77**: signoff: attest T1 item 10 (repo hygiene) for both partitions *(held)*
-- **#80**: design: declare the switches' junctions as the layout draws them, and check it (DR-0007)
+_None._
 
 ## Approved (Awaiting Merge)
 
-PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
+PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides), and PRs marked `*(draft: not queued)*` are drafts the Champion queue skips.
 
-_None._
+- **#77**: signoff: attest T1 item 10 (repo hygiene) for both partitions — closes #68 *(held)*
 
 ## Proposed
 
@@ -65,9 +63,6 @@ Issues carrying `loom:curated`.
 
 - **#15**: Add the f_out row to target-spec §4 once PR #10 is on main *(curated)*
 - **#68**: Add a CI workflow that runs the signoff gate and unit tests, then attest repo hygiene *(curated)*
-- **#69**: Run the transfer grid at vbias 0.9 V and 1.1 V to cover the binding cases of spec Rows 1 and 3 *(curated)* *(held)*
-- **#70**: Extract the analog macro parasitics and re-run the floor and transfer benches on the extracted netlist *(curated)* *(held)*
-- **#79**: Switch junction sizes differ between the schematic netlist and the layout, lowering the schematic-level floor *(curated)*
 
 ## Proposed (Architect / Hermit)
 
@@ -81,15 +76,15 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 0 |
+| Operator merge-risk holds | 1 |
 | Very important | 0 |
 | Important | 0 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 3 |
+| In Progress (`loom:building`) | 2 |
 | Held, no other bucket | 2 |
-| PRs awaiting review | 2 |
-| Approved PRs awaiting merge | 0 |
-| Curated | 5 |
+| PRs awaiting review | 0 |
+| Approved PRs awaiting merge | 1 |
+| Curated | 2 |
 | Architect / Hermit proposals | 0 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->

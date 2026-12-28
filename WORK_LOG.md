@@ -10,6 +10,32 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-26
+
+- **PR #100**: sim(pex): add fleet runs beside the first reports and finish the floor, halving and transfer grids (#70)
+- **PR #98**: sim(pex): read the floor grid from fleet reports beside the local record (#70)
+- **PR #99**: sim(pex): share the deck list between the generator and the reducer (#97)
+- **PR #92**: sim: name the solver tolerances once for the bench and PEX scripts (#90)
+- **PR #96**: refactor(fv): share the klt launch with the transfer-vbias replay (#95)
+- **PR #93**: test(signoff): share the mint tests' file comparison and change report (#89)
+- **PR #91**: sim: share the input-node operating points with the amp-offset request generators (#86)
+- **PR #94**: refactor(fv): share the klt launch between the two cocotb record writers (#88)
+- **PR #87**: sim(transfer-vbias): transfer grid and counts at vbias 0.9 V and 1.1 V (#69)
+- **PR #80**: design: declare the switches' junctions as the layout draws them, and check it (DR-0007)
+- **PR #85**: refactor(tb): run the record-writing runners on the pinned klt (#82)
+- **PR #84**: signoff: one generator array feeds the item 2 scratch build and its claim (#83)
+- **Issue #70** (closed): Extract the analog macro parasitics and re-run the floor and transfer benches on the extracted netlist
+- **Issue #97** (closed): Share the PEX deck list between generation and validation
+- **Issue #90** (closed): Share the solver option names and assignment matcher across bench and PEX scripts
+- **Issue #95** (closed): Reuse the shared klt launcher for the transfer-vbias replay
+- **Issue #89** (closed): Share the signoff mint tests’ file comparison and change report
+- **Issue #86** (closed): Share the 30 operating points between the input-node and amplifier-offset request generators
+- **Issue #88** (closed): Share the klt subprocess launch between the two cocotb record writers
+- **Issue #69** (closed): Run the transfer grid at vbias 0.9 V and 1.1 V to cover the binding cases of spec Rows 1 and 3
+- **Issue #79** (closed): Switch junction sizes differ between the schematic netlist and the layout, lowering the schematic-level floor
+- **Issue #82** (closed): Simplify: run the record-writing cocotb runners on the pinned klt and drop the _resolve_fv_cmd fallback ladder
+- **Issue #83** (closed): Use one generator command for the item 2 scratch build and its signoff claim
+
 ### 2026-12-25
 
 - **PR #78**: pex: extract the analog macro and compare the floor and transfer benches on the extracted netlist (#70)
