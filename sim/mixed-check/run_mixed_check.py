@@ -19,8 +19,8 @@ below-floor input has exactly one reading; every value reading carries a count-d
 and is labelled uncalibrated while no below-floor reading carries one; the observed
 `count - expected` stays inside the offset the bench states (R1: `0.2 <= d < 1.3`, R2:
 `-1 < d <= 0`); and the control run failed each per-current test by exactly the 2 counts it
-adds. klt resolution, path redaction, artifact keeping and record verification are imported
-from `tb/run_functional.py`.
+adds. klt resolution, the klt launch, path redaction, artifact keeping and record verification
+are imported from `tb/run_functional.py`.
 """
 
 from __future__ import annotations
@@ -30,20 +30,21 @@ from collections import Counter
 import datetime as dt
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
 import shutil
-import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent.parent
+sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(REPO_ROOT / "tb"))
+from nominal_values import C_R1, C_R2  # noqa: E402
 from run_functional import (  # noqa: E402
     _git,
     _keep_artifacts,
     _resolve_fv_cmd,
+    _run_fv,
     _sanitize_host_paths,
     _verify_record,
 )
@@ -58,6 +59,8 @@ INPUTS = {
     "sim/floor/values.json": HERE.parent / "floor" / "values.json",
     "rtl/current_adc_ctrl.sv": REPO_ROOT / "rtl" / "current_adc_ctrl.sv",
     "sim/mixed-check/test_mixed_check.py": BENCH,
+    "sim/transfer_timing.py": HERE.parent / "transfer_timing.py",
+    "sim/nominal_values.py": HERE.parent / "nominal_values.py",
     "tb/test_current_adc_ctrl.py": REPO_ROOT / "tb" / "test_current_adc_ctrl.py",
     "sim/mixed-check/mixed_check.fv_request.json": REQUEST,
     "sim/mixed-check/mixed_check.control.fv_request.json": CONTROL_REQUEST,
@@ -83,21 +86,6 @@ def _fail(message: str) -> None:
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def _run_fv(fv_cmd: list[str], request: Path, outdir: Path) -> dict:
-    env = {k: v for k, v in dict(os.environ).items() if k != "PYTHONPATH"}
-    proc = subprocess.run(
-        [*fv_cmd, "functional-verification", str(request), "-o", str(outdir), "--format", "json"],
-        cwd=REPO_ROOT,
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if not proc.stdout.strip():
-        sys.exit(f"klt functional-verification failed (exit {proc.returncode}):\n{proc.stderr}")
-    return json.loads(proc.stdout)
 
 
 def _readings(report: dict, run_dir: Path) -> list[dict]:
@@ -131,9 +119,10 @@ def _check_control(report: dict) -> None:
         )
     for t in tests:
         if t["name"] in PER_CURRENT_TESTS:
-            m = re.search(r"^count (\d+) .* model (\d+)$", t.get("error_message") or "")
+            message = t.get("error_message") or ""
+            m = re.search(r"^count (\d+) .* model (\d+)$", message.partition("\n")[0])
             if not m or int(m.group(1)) - int(m.group(2)) != CONTROL_LATE_COUNTS:
-                _fail(f"the negative control failed {t['name']} for another reason: {t.get('error_message')}")
+                _fail(f"the negative control failed {t['name']} for another reason: {message}")
 
 
 def _check_readings(readings: list[dict], transfer_units: list[dict]) -> None:
@@ -222,8 +211,6 @@ def main() -> int:
     transfer_units = json.loads(INPUTS["sim/transfer/values.json"].read_text())
 
     fv_cmd = _resolve_fv_cmd()
-    ver_proc = subprocess.run([*fv_cmd, "--version"], capture_output=True, text=True, check=True)
-    klt_ver = ver_proc.stdout.strip()
 
     when = dt.datetime.now(dt.timezone.utc)
     short_sha = _git("rev-parse", "--short=8", "HEAD")
@@ -236,6 +223,7 @@ def main() -> int:
     input_hashes = {name: _sha256(path) for name, path in INPUTS.items()}
 
     base = _run_fv(fv_cmd, REQUEST, out / "run")
+    klt_version = base["provenance"]["klt_version"]
     (out / "fv_response.json").write_text(_sanitize_host_paths(json.dumps(base, indent=2)) + "\n")
     control = _run_fv(fv_cmd, CONTROL_REQUEST, out / "control")
     (out / "control.fv_response.json").write_text(_sanitize_host_paths(json.dumps(control, indent=2)) + "\n")
@@ -264,7 +252,7 @@ def main() -> int:
         "inputs": {name: {"path": name, "sha256": digest} for name, digest in input_hashes.items()},
         "t_release_s": 2.0e-6,
         "t_count_s": {"R1": 5.0e-7, "R2": 5.0e-8},
-        "c_nominal_f": {"R1": 0.7702e-12, "R2": 7.702e-12},
+        "c_nominal_f": {"R1": C_R1, "R2": C_R2},
         "expected_count": "t_trip / T_count, t_trip measured from the rst_sw release",
         "offset_counts": {
             "tau": "t_trip / T_clk",
@@ -284,7 +272,8 @@ def main() -> int:
         for t in base.get("tests", [])
     )
     control_rows = "\n".join(
-        f"| `{t['name']}` | {t['status']} | {t.get('error_message') or ''} |" for t in control.get("tests", [])
+        f"| `{t['name']}` | {t['status']} | {(t.get('error_message') or '').replace(chr(10), ' ')} |"
+        for t in control.get("tests", [])
     )
     supersedes = f"## Supersedes\n\n`{args.supersedes}` -- {args.because}\n" if args.supersedes else ""
     env = base.get("environment") or {}
@@ -340,7 +329,7 @@ Expected count is `t_trip / T_count` with `t_trip` measured from the `rst_sw` re
 
 Every artifact the two reports name is kept byte-exact as `klt` wrote it, so each recorded `sha256` verifies against the file it names. The top-level `results_icarus.xml` and `control.results_icarus.xml` are the host-path-redacted reading copies.
 
-- **Tool versions**: `{klt_ver}`; `{env.get('engine')}` `{env.get('engine_version')}`; cocotb `{env.get('cocotb_version')}`; `random_seed = {env.get('random_seed')}`
+- **Tool versions**: `klt {klt_version}`; `{env.get('engine')}` `{env.get('engine_version')}`; cocotb `{env.get('cocotb_version')}`; `random_seed = {env.get('random_seed')}`
 - **Base commit at run start**: `{head_sha}`
 - **Timestamp (UTC)**: `{stamp}`
 - **Reproduce**: `python3 sim/mixed-check/run_mixed_check.py`

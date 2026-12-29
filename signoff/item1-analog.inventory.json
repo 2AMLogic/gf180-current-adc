@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "kind": "t1-attestation-inventory",
+  "t1_item": 1,
+  "description": "Analog partition (current_adc_macro): the committed SPICE netlist and its vendored comparator, the generator, the SPICE renderer the generator and the freshness check share, and the SPICE view derived from them. Presence and freshness only; no simulation, layout or spec row is graded here.",
+  "sources": [
+    "design/current_adc_macro.spice",
+    "design/vendor/comparator.spice",
+    "layout/gen_current_adc.py",
+    "layout/spice_export.py"
+  ],
+  "derived": [
+    {
+      "path": "layout/build/current_adc_macro.spice",
+      "generator": "python -I layout/gen_current_adc.py",
+      "check": {
+        "argv": ["python3", "-I", "signoff/check_analog_freshness.py"]
+      }
+    }
+  ]
+}

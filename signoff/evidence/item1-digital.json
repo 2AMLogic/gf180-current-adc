@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "kind": "generic",
+  "status": "pass",
+  "t1_item": 1,
+  "summary": "T1 item 1 (Design sources): 4/4 attestation checks passed (klt signoff --attest)",
+  "source": "signoff/item1-digital.inventory.json",
+  "attestation": {
+    "producer": "klt signoff --attest",
+    "inventory_schema_version": 1,
+    "hash_algorithm": "sha256-raw-bytes",
+    "check_count": 4,
+    "passed_count": 4,
+    "checks": [
+      {
+        "check": "present",
+        "role": "source",
+        "path": "flow/request-synth.json",
+        "passed": true,
+        "content_hash": "sha256:535d0b3959a344832b513153007fc5d1e6195ef92add244c74b92bf7bc57f41e"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "rtl/current_adc_ctrl.sv",
+        "passed": true,
+        "content_hash": "sha256:9190a7b34bfea7705658ee678d6682087614399a2950ff5620a65891543197c7"
+      },
+      {
+        "check": "present",
+        "role": "derived",
+        "path": "flow/reports/synth.json",
+        "passed": true,
+        "content_hash": "sha256:a2602a4f90bfb7f0442f3106aa48dc08cae0d25e952c47d98dfa6afcdba00296"
+      },
+      {
+        "check": "command",
+        "role": "freshness",
+        "target": "flow/reports/synth.json",
+        "generator": "PDK=gf180mcuD klt synthesize flow/request-synth.json",
+        "argv": [
+          "python3",
+          "-I",
+          "signoff/check_synth_record.py"
+        ],
+        "cwd": ".",
+        "exit_status": 0,
+        "passed": true
+      }
+    ],
+    "description": "Digital partition (current_adc_ctrl): the RTL, the synthesis request that derives the gate-level netlist from it, and the committed klt synthesize record of that derivation. The netlist itself is not committed (flow/build/ is scratch); it is bound only through the record's netlist_sha256."
+  },
+  "provenance": {
+    "klt_version": "0.9.3.dev6665+g7ccd86879437",
+    "klt_git_commit": "7ccd868794371c038f08a74a40a7c06de809e774",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@7ccd868794371c038f08a74a40a7c06de809e774",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "paths": [
+        {
+          "path": {
+            "path": "flow/reports/synth.json",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:a2602a4f90bfb7f0442f3106aa48dc08cae0d25e952c47d98dfa6afcdba00296"
+        },
+        {
+          "path": {
+            "path": "flow/request-synth.json",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:535d0b3959a344832b513153007fc5d1e6195ef92add244c74b92bf7bc57f41e"
+        },
+        {
+          "path": {
+            "path": "rtl/current_adc_ctrl.sv",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:9190a7b34bfea7705658ee678d6682087614399a2950ff5620a65891543197c7"
+        },
+        {
+          "path": {
+            "path": "signoff/item1-digital.inventory.json",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:38052cf21a55de5cfd87c3c143695e6c1daa86d9e8d7d87202a42fe2bce45d2a"
+        }
+      ],
+      "content_hash": "sha256:b40d2772fa2ede9de3dec3b180ba4350febe18fd9f70133221b771e8cff7b731"
+    }
+  }
+}

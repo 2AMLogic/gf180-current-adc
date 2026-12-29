@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "kind": "generic",
+  "status": "pass",
+  "t1_item": 1,
+  "summary": "T1 item 1 (Design sources): 6/6 attestation checks passed (klt signoff --attest)",
+  "source": "signoff/item1-analog.inventory.json",
+  "attestation": {
+    "producer": "klt signoff --attest",
+    "inventory_schema_version": 1,
+    "hash_algorithm": "sha256-raw-bytes",
+    "check_count": 6,
+    "passed_count": 6,
+    "checks": [
+      {
+        "check": "present",
+        "role": "source",
+        "path": "design/current_adc_macro.spice",
+        "passed": true,
+        "content_hash": "sha256:95f1685362cf3683d542fbc0208c4871ac1b0c1a79b62d8cf6614f55fc5ea8ab"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "design/vendor/comparator.spice",
+        "passed": true,
+        "content_hash": "sha256:0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "layout/gen_current_adc.py",
+        "passed": true,
+        "content_hash": "sha256:53ae230b2cc4c2299fde223b431a02886e27aafe98a3db2bf084d42e27bb5f96"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "layout/spice_export.py",
+        "passed": true,
+        "content_hash": "sha256:8c2ca5e43dffa2110f47b45dc24e754b5f4b4380c2c61add7ff312095d2c2ac3"
+      },
+      {
+        "check": "present",
+        "role": "derived",
+        "path": "layout/build/current_adc_macro.spice",
+        "passed": true,
+        "content_hash": "sha256:2954ee70ac3234d4d2dac19cea5c4ed76f71220c03d01cd56bfdbff16f81f541"
+      },
+      {
+        "check": "command",
+        "role": "freshness",
+        "target": "layout/build/current_adc_macro.spice",
+        "generator": "python -I layout/gen_current_adc.py",
+        "argv": [
+          "python3",
+          "-I",
+          "signoff/check_analog_freshness.py"
+        ],
+        "cwd": ".",
+        "exit_status": 0,
+        "passed": true
+      }
+    ],
+    "description": "Analog partition (current_adc_macro): the committed SPICE netlist and its vendored comparator, the generator, the SPICE renderer the generator and the freshness check share, and the SPICE view derived from them. Presence and freshness only; no simulation, layout or spec row is graded here."
+  },
+  "provenance": {
+    "klt_version": "0.9.3.dev6665+g7ccd86879437",
+    "klt_git_commit": "7ccd868794371c038f08a74a40a7c06de809e774",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@7ccd868794371c038f08a74a40a7c06de809e774",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "paths": [
+        {
+          "path": {
+            "path": "design/current_adc_macro.spice",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:95f1685362cf3683d542fbc0208c4871ac1b0c1a79b62d8cf6614f55fc5ea8ab"
+        },
+        {
+          "path": {
+            "path": "design/vendor/comparator.spice",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a"
+        },
+        {
+          "path": {
+            "path": "layout/build/current_adc_macro.spice",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:2954ee70ac3234d4d2dac19cea5c4ed76f71220c03d01cd56bfdbff16f81f541"
+        },
+        {
+          "path": {
+            "path": "layout/gen_current_adc.py",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:53ae230b2cc4c2299fde223b431a02886e27aafe98a3db2bf084d42e27bb5f96"
+        },
+        {
+          "path": {
+            "path": "layout/spice_export.py",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:8c2ca5e43dffa2110f47b45dc24e754b5f4b4380c2c61add7ff312095d2c2ac3"
+        },
+        {
+          "path": {
+            "path": "signoff/item1-analog.inventory.json",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:b5394f45fb29642f76e7f76d551a6b6dcb9e376025ac32f0cc87a0fb9532d974"
+        }
+      ],
+      "content_hash": "sha256:52a1f4d8af2d20b1870330f1a3ec0d552d1c250427cccec236706ff7d5f105ab"
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "schema_version": 4,
+  "engine": "icarus",
+  "hdl_toplevel": "current_adc_ctrl",
+  "testbench": "test_mixed_check_vbias",
+  "status": "pass",
+  "test_count": 8,
+  "passed_count": 8,
+  "failed_count": 0,
+  "skipped_count": 0,
+  "tests": [
+    {
+      "name": "test_inputs",
+      "status": "passed",
+      "sim_time_ns": 0.0,
+      "real_time_s": 0.001
+    },
+    {
+      "name": "test_count_R1_100pA",
+      "status": "passed",
+      "sim_time_ns": 437009625.0,
+      "real_time_s": 271.204
+    },
+    {
+      "name": "test_count_R1_1nA",
+      "status": "passed",
+      "sim_time_ns": 44629625.0,
+      "real_time_s": 21.027
+    },
+    {
+      "name": "test_count_R1_10nA",
+      "status": "passed",
+      "sim_time_ns": 4577125.0,
+      "real_time_s": 2.316
+    },
+    {
+      "name": "test_count_R2_10nA",
+      "status": "passed",
+      "sim_time_ns": 45086075.0,
+      "real_time_s": 30.839
+    },
+    {
+      "name": "test_count_R2_100nA",
+      "status": "passed",
+      "sim_time_ns": 4579775.0,
+      "real_time_s": 3.445
+    },
+    {
+      "name": "test_count_R2_1uA",
+      "status": "passed",
+      "sim_time_ns": 527475.0,
+      "real_time_s": 0.415
+    },
+    {
+      "name": "test_late_trip_saturates",
+      "status": "passed",
+      "sim_time_ns": 36056099.99999994,
+      "real_time_s": 20.594
+    }
+  ],
+  "coverage": null,
+  "trace": null,
+  "environment": {
+    "engine": "icarus",
+    "engine_version": "13.0",
+    "tools": [],
+    "cocotb_version": "2.1.0",
+    "results_xml": {
+      "path": "sim/transfer-vbias/reports/20261226-110517-3840956f/run/results_icarus.xml",
+      "scope": "repo",
+      "sha256": "sha256:2e27f515ccb30333a2ec442f166d25fb27e600df95a844e315c0419be875cba3"
+    },
+    "test_log": {
+      "path": "sim/transfer-vbias/reports/20261226-110517-3840956f/run/test_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:ffb54da9d62e8814b784cf209a27f6020c6e11da84464ed2811ee1f4e018c6a8"
+    },
+    "build_log": {
+      "path": "sim/transfer-vbias/reports/20261226-110517-3840956f/run/build_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "random_seed": 7,
+    "source_defines": [],
+    "env": {},
+    "parameters": {},
+    "plusargs": [],
+    "initial_state": null,
+    "sdf": null,
+    "sources": [
+      {
+        "path": "rtl/current_adc_ctrl.sv",
+        "scope": "repo",
+        "sha256": "9190a7b34bfea7705658ee678d6682087614399a2950ff5620a65891543197c7"
+      }
+    ]
+  },
+  "provenance": {
+    "klt_version": "0.9.3.dev6665+g7ccd86879437",
+    "klt_git_commit": "7ccd868794371c038f08a74a40a7c06de809e774",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@7ccd868794371c038f08a74a40a7c06de809e774",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "role": "source",
+      "content_hash": "sha256:9190a7b34bfea7705658ee678d6682087614399a2950ff5620a65891543197c7"
+    },
+    "request_sha256": "130f6d4a69f8368b3da252c3f78e8bc503d3c6568c44219ca1171f161ebc63ce"
+  }
+}

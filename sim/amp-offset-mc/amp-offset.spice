@@ -1,0 +1,18 @@
+* Input offset of current_adc_amp with its on-macro bias generator, closed loop, DC operating
+* point. v(fb) - v(vbias) is the input-node error the amplifier's own offset causes.
+* The ideal source Vfb holds the output 100 mV above the inverting input (the level at which
+* sim/input-node reads v(i_in)), with no input current flowing: ramp loop error is that bench's
+* figure, not this one's. Corner, supply and vbias come from the request; model library sections
+* and the mismatch switch (monte_carlo.mismatch_scale -> sw_stat_mismatch) are added by klt sim.
+.include "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice"
+.include "../../design/current_adc_macro.spice"
+
+Vdd sup 0 3.30
+Vss gnd_n 0 0
+Vbias vbias 0 1.00
+Xbias p_bias comp_ibias sup gnd_n current_adc_bias
+Xamp vbias fb p_bias amp_out sup gnd_n current_adc_amp
+Vfb amp_out fb 0.1
+* The comparator is not instantiated; its bias current is taken at a fixed node voltage.
+Vcib comp_ibias 0 0.7
+.end

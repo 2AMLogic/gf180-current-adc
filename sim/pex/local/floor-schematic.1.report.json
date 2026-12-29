@@ -1,0 +1,262 @@
+{
+ "schema_version": 4,
+ "netlist": {
+  "path": "sim/pex/floor-schematic.spice",
+  "scope": "repo"
+ },
+ "status": "pass",
+ "corner_count": 1,
+ "passed": 1,
+ "failed": 0,
+ "errored": 0,
+ "inconclusive": 0,
+ "diagnostic_counts": {
+  "by_code": {
+   "dc_homotopy_recovery": 1
+  },
+  "by_severity": {
+   "info": 1
+  },
+  "corners_with_diagnostics": 1
+ },
+ "metrics": {
+  "sim__corner__count": 1,
+  "sim__corner__passed_count": 1,
+  "sim__corner__failed_count": 0,
+  "sim__corner__errored_count": 0,
+  "sim__corner__inconclusive_count": 0
+ },
+ "environment": {
+  "engine": "ngspice",
+  "engine_version": "47",
+  "ngspice_binary": "/home/ubuntu/.local/bin/ngspice",
+  "engine_build": {
+   "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******",
+   "binary_sha256": "39ca1adb826660324c3626f72bd946ec40704f0f3fc8e243c623f76e24b3eee2",
+   "probe": "ok",
+   "reason": null
+  },
+  "ngspice_init": {
+   "source": "request",
+   "lines": [
+    "set num_threads=1",
+    "set measureprec=12",
+    "set numdgt=12"
+   ],
+   "sha256": "sha256:cb0cfe33e7a138453adb7012c633ea54178bce1fe4bfade43294c8dbb7653e5a"
+  },
+  "models_lib": {
+   "path": null,
+   "scope": "external"
+  },
+  "models_lib_sha256": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+  "models_lib_sha256_scope": "local",
+  "netlist_sha256": "ebd5c47bd9ba9540f3ccf8e2f22663e789e7089d08020fd8dcbdf91dcdccc927",
+  "netlist_sha256_scope": "staged",
+  "netlist_closure": [
+   {
+    "path": "sim/pex/floor-schematic.spice",
+    "scope": "repo",
+    "sha256": "ebd5c47bd9ba9540f3ccf8e2f22663e789e7089d08020fd8dcbdf91dcdccc927"
+   },
+   {
+    "path": "design/current_adc_macro.spice",
+    "scope": "repo",
+    "sha256": "97a3fe38f9bb3128a9101ed12433516238acbb204c66cbaab115b3b7a2efae69"
+   },
+   {
+    "path": "design/vendor/comparator.spice",
+    "scope": "repo",
+    "sha256": "0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a"
+   },
+   {
+    "target": "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+    "sha256": null,
+    "unhashed_reason": "env_var",
+    "runner_sha256": "7e222f050318388f37543a64fbd0be55cc15e4b93f57501a09f7c159c4c9e561"
+   }
+  ],
+  "max_workers": 1,
+  "netlist_identity": null,
+  "netlist_identity_error": "include(s) resolved by the executing host are not hashable: $PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+  "engine_host": "local",
+  "backend": {
+   "resolved": "local",
+   "source": "flag",
+   "requested": "local"
+  },
+  "timeout_preflight_warning": "options.timeout_s (300s) looks implausible for a tran analysis with ~2.24e+04 timepoints (5n step, 112u window) -- even 50 timepoints/s (a generous floor, not a real engine-rate estimate) would need 448s per corner. This is only a coarse, advisory pre-grid heuristic -- it does not block the sweep, and a plausible-looking budget can still turn out to be too short in practice."
+ },
+ "coverage": {
+  "corners_simulated": 1,
+  "measurements_declared": 3,
+  "measurements_with_limits": 0,
+  "unrecognized_limit_keys": [],
+  "schema_version": 1,
+  "known": true,
+  "checked": [
+   "measurement:[0,\"typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C\",\"i_in_floor\"]/observation",
+   "measurement:[0,\"typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C\",\"v_a\"]/observation",
+   "measurement:[0,\"typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C\",\"v_b\"]/observation"
+  ],
+  "skipped": [],
+  "inapplicable": [
+   {
+    "id": "measurement:[0,\"typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C\",\"i_in_floor\"]/limits",
+    "reason": "characterization_without_limits"
+   },
+   {
+    "id": "measurement:[0,\"typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C\",\"v_a\"]/limits",
+    "reason": "characterization_without_limits"
+   },
+   {
+    "id": "measurement:[0,\"typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C\",\"v_b\"]/limits",
+    "reason": "characterization_without_limits"
+   }
+  ],
+  "unknown": [],
+  "nothing_checked": false,
+  "nothing_checked_reasons": []
+ },
+ "provenance": {
+  "klt_version": "0.10.12.dev16+g9ff9a5764e1a",
+  "klt_git_commit": "9ff9a5764e1a851bc813c0cbf17bd64e9a45ee85",
+  "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@9ff9a5764e1a851bc813c0cbf17bd64e9a45ee85",
+  "klayout_version": "0.30.14",
+  "pdk": {
+   "name": "gf180mcuD",
+   "source": "search root: ~/.ciel",
+   "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+   "install": {
+    "sha256": "307fa030469edc6d1f7b3b8fa42d10dc41d19525bad49cb26a8572bf45fa4918",
+    "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+    "via": "artifact-broker",
+    "synced": "2026-11-23T06:48:48Z"
+   },
+   "store_layout": "manager_family"
+  },
+  "deck": {
+   "name": "sm141064.ngspice",
+   "content_hash": "sha256:f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+   "released": false
+  },
+  "input": {
+   "content_hash": "sha256:ebd5c47bd9ba9540f3ccf8e2f22663e789e7089d08020fd8dcbdf91dcdccc927",
+   "role": "netlist"
+  }
+ },
+ "measurements": [
+  {
+   "name": "v_a",
+   "unit": "V",
+   "limits": null,
+   "status": "pass",
+   "worst_case": {
+    "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C",
+    "value": 1.00744902467,
+    "margin": null
+   },
+   "min": {
+    "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C",
+    "value": 1.00744902467
+   },
+   "max": {
+    "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C",
+    "value": 1.00744902467
+   }
+  },
+  {
+   "name": "v_b",
+   "unit": "V",
+   "limits": null,
+   "status": "pass",
+   "worst_case": {
+    "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C",
+    "value": 1.007498332022,
+    "margin": null
+   },
+   "min": {
+    "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C",
+    "value": 1.007498332022
+   },
+   "max": {
+    "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C",
+    "value": 1.007498332022
+   }
+  },
+  {
+   "name": "i_in_floor",
+   "unit": "A",
+   "limits": null,
+   "status": "pass",
+   "worst_case": {
+    "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C",
+    "value": 3.797652184175e-13,
+    "margin": null
+   },
+   "min": {
+    "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C",
+    "value": 3.797652184175e-13
+   },
+   "max": {
+    "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C",
+    "value": 3.797652184175e-13
+   }
+  }
+ ],
+ "corners": [
+  {
+   "corner_id": "typical/vbias=1.000_vclkhi=3.300_vdd=3.300V/125C",
+   "process": "typical",
+   "supply_v": {
+    "vdd": 3.3,
+    "vclkhi": 3.3,
+    "vbias": 1.0
+   },
+   "temperature_c": 125,
+   "status": "pass",
+   "runtime_s": 66.97,
+   "peak_rss_bytes": 141455360,
+   "engine_exit_code": 0,
+   "engine_killed_by_signal": null,
+   "measurements": [
+    {
+     "name": "v_a",
+     "value": 1.00744902467,
+     "unit": "V",
+     "status": "pass",
+     "margin": null
+    },
+    {
+     "name": "v_b",
+     "value": 1.007498332022,
+     "unit": "V",
+     "status": "pass",
+     "margin": null
+    },
+    {
+     "name": "i_in_floor",
+     "value": 3.797652184175e-13,
+     "unit": "A",
+     "status": "pass",
+     "margin": null
+    }
+   ],
+   "diagnostics": [
+    {
+     "severity": "info",
+     "code": "dc_homotopy_recovery",
+     "recovered_via": "dynamic_gmin_stepping",
+     "message": "DC operating point recovered via dynamic gmin stepping"
+    }
+   ],
+   "artifacts": {
+    "log": null,
+    "raw": null,
+    "waveform": null,
+    "deck": null
+   },
+   "monte_carlo": null
+  }
+ ]
+}

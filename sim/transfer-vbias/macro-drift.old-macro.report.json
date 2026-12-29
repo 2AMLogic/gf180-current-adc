@@ -1,0 +1,547 @@
+{
+  "schema_version": 4,
+  "netlist": {
+    "path": null,
+    "scope": "external"
+  },
+  "status": "pass_partial",
+  "corner_count": 4,
+  "passed": 4,
+  "failed": 0,
+  "errored": 0,
+  "inconclusive": 0,
+  "diagnostic_counts": {
+    "by_code": {
+      "measurement_absent": 1,
+      "dc_homotopy_recovery": 4
+    },
+    "by_severity": {
+      "info": 5
+    },
+    "corners_with_diagnostics": 4
+  },
+  "metrics": {
+    "sim__corner__count": 4,
+    "sim__corner__passed_count": 4,
+    "sim__corner__failed_count": 0,
+    "sim__corner__errored_count": 0,
+    "sim__corner__inconclusive_count": 0
+  },
+  "environment": {
+    "engine": "ngspice",
+    "engine_version": "47",
+    "ngspice_binary": "ngspice",
+    "engine_build": {
+      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Mon Dec  7 11:16:27 UTC 2026\n******",
+      "binary_sha256": "39ca1adb826660324c3626f72bd946ec40704f0f3fc8e243c623f76e24b3eee2",
+      "probe": "ok",
+      "reason": null
+    },
+    "ngspice_init": {
+      "source": "request",
+      "lines": [
+        "set num_threads=1",
+        "set measureprec=12",
+        "set numdgt=12"
+      ],
+      "sha256": "sha256:cb0cfe33e7a138453adb7012c633ea54178bce1fe4bfade43294c8dbb7653e5a"
+    },
+    "models_lib": {
+      "path": null,
+      "scope": "external"
+    },
+    "models_lib_sha256": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+    "models_lib_sha256_scope": "local",
+    "netlist_sha256": "243d1f782016372a95c90af6791745503a1ecb764278185658caeae964e53fb4",
+    "netlist_sha256_scope": "staged",
+    "netlist_closure": [
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "243d1f782016372a95c90af6791745503a1ecb764278185658caeae964e53fb4"
+      },
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "97a3fe38f9bb3128a9101ed12433516238acbb204c66cbaab115b3b7a2efae69"
+      },
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "0df618e73b1f0736aac33c786eac58e5a7381f55b3a4e41dc4eb56d9a8ad0d8a"
+      },
+      {
+        "target": "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+        "sha256": null,
+        "unhashed_reason": "env_var",
+        "runner_sha256": "7e222f050318388f37543a64fbd0be55cc15e4b93f57501a09f7c159c4c9e561"
+      }
+    ],
+    "max_workers": 1,
+    "netlist_identity": null,
+    "netlist_identity_error": "include(s) resolved by the executing host are not hashable: $PDK_ROOT/gf180mcuD/libs.tech/ngspice/design.ngspice",
+    "engine_host": "local",
+    "backend": {
+      "resolved": "local",
+      "source": "request",
+      "requested": "local"
+    },
+    "timeout_preflight_warning": "options.timeout_s (120s) looks implausible for a tran analysis with ~1.2e+05 timepoints (10n step, 1.2m window) -- even 50 timepoints/s (a generous floor, not a real engine-rate estimate) would need 2.4e+03s per corner. This is only a coarse, advisory pre-grid heuristic -- it does not block the sweep, and a plausible-looking budget can still turn out to be too short in practice."
+  },
+  "coverage": {
+    "corners_simulated": 4,
+    "measurements_declared": 4,
+    "measurements_with_limits": 0,
+    "unrecognized_limit_keys": [],
+    "schema_version": 1,
+    "known": true,
+    "checked": [
+      "measurement:[0,\"ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C\",\"ramp_v_per_s\"]/observation",
+      "measurement:[0,\"ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C\",\"t_a\"]/observation",
+      "measurement:[0,\"ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C\",\"t_b\"]/observation",
+      "measurement:[1,\"ss/vbias=0.900_vdd=3.630_viin_na=10.000_vr2sel=1.000V/125C\",\"ramp_v_per_s\"]/observation",
+      "measurement:[1,\"ss/vbias=0.900_vdd=3.630_viin_na=10.000_vr2sel=1.000V/125C\",\"t_a\"]/observation",
+      "measurement:[1,\"ss/vbias=0.900_vdd=3.630_viin_na=10.000_vr2sel=1.000V/125C\",\"t_b\"]/observation",
+      "measurement:[1,\"ss/vbias=0.900_vdd=3.630_viin_na=10.000_vr2sel=1.000V/125C\",\"t_trip_sim\"]/observation",
+      "measurement:[2,\"ff/vbias=1.100_vdd=2.970_viin_na=10.000_vr2sel=0.000V/125C\",\"ramp_v_per_s\"]/observation",
+      "measurement:[2,\"ff/vbias=1.100_vdd=2.970_viin_na=10.000_vr2sel=0.000V/125C\",\"t_a\"]/observation",
+      "measurement:[2,\"ff/vbias=1.100_vdd=2.970_viin_na=10.000_vr2sel=0.000V/125C\",\"t_b\"]/observation",
+      "measurement:[2,\"ff/vbias=1.100_vdd=2.970_viin_na=10.000_vr2sel=0.000V/125C\",\"t_trip_sim\"]/observation",
+      "measurement:[3,\"ff/vbias=1.100_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/125C\",\"ramp_v_per_s\"]/observation",
+      "measurement:[3,\"ff/vbias=1.100_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/125C\",\"t_a\"]/observation",
+      "measurement:[3,\"ff/vbias=1.100_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/125C\",\"t_b\"]/observation",
+      "measurement:[3,\"ff/vbias=1.100_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/125C\",\"t_trip_sim\"]/observation"
+    ],
+    "skipped": [
+      {
+        "id": "measurement:[0,\"ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C\",\"t_trip_sim\"]/observation",
+        "reason": "unavailable_measurement"
+      }
+    ],
+    "inapplicable": [
+      {
+        "id": "measurement:[0,\"ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C\",\"ramp_v_per_s\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C\",\"t_a\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C\",\"t_b\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C\",\"t_trip_sim\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"ss/vbias=0.900_vdd=3.630_viin_na=10.000_vr2sel=1.000V/125C\",\"ramp_v_per_s\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"ss/vbias=0.900_vdd=3.630_viin_na=10.000_vr2sel=1.000V/125C\",\"t_a\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"ss/vbias=0.900_vdd=3.630_viin_na=10.000_vr2sel=1.000V/125C\",\"t_b\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"ss/vbias=0.900_vdd=3.630_viin_na=10.000_vr2sel=1.000V/125C\",\"t_trip_sim\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"ff/vbias=1.100_vdd=2.970_viin_na=10.000_vr2sel=0.000V/125C\",\"ramp_v_per_s\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"ff/vbias=1.100_vdd=2.970_viin_na=10.000_vr2sel=0.000V/125C\",\"t_a\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"ff/vbias=1.100_vdd=2.970_viin_na=10.000_vr2sel=0.000V/125C\",\"t_b\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"ff/vbias=1.100_vdd=2.970_viin_na=10.000_vr2sel=0.000V/125C\",\"t_trip_sim\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/vbias=1.100_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/125C\",\"ramp_v_per_s\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/vbias=1.100_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/125C\",\"t_a\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/vbias=1.100_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/125C\",\"t_b\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/vbias=1.100_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/125C\",\"t_trip_sim\"]/limits",
+        "reason": "characterization_without_limits"
+      }
+    ],
+    "unknown": [],
+    "nothing_checked": false,
+    "nothing_checked_reasons": []
+  },
+  "provenance": {
+    "klt_version": "0.10.13.dev46+gddcbf117d7a3",
+    "klt_git_commit": "ddcbf117d7a3d5595e07ab7e7cd3c3950b4f792b",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@ddcbf117d7a3d5595e07ab7e7cd3c3950b4f792b",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "gf180mcuD",
+      "source": "search root: ~/.ciel",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "ambiguous_sources": [
+        "search root: ~/.volare"
+      ],
+      "install": {
+        "sha256": "307fa030469edc6d1f7b3b8fa42d10dc41d19525bad49cb26a8572bf45fa4918",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-12-11T08:37:50Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": {
+      "name": "sm141064.ngspice",
+      "content_hash": "sha256:f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:243d1f782016372a95c90af6791745503a1ecb764278185658caeae964e53fb4",
+      "role": "netlist"
+    }
+  },
+  "measurements": [
+    {
+      "name": "t_a",
+      "unit": "s",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C",
+        "value": 0.0003566690196537,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "ff/vbias=1.100_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/125C",
+        "value": 2.076414308784e-06
+      },
+      "max": {
+        "corner_id": "ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C",
+        "value": 0.0003566690196537
+      }
+    },
+    {
+      "name": "t_b",
+      "unit": "s",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C",
+        "value": 0.0009395502029101,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "ff/vbias=1.100_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/125C",
+        "value": 2.562405833783e-06
+      },
+      "max": {
+        "corner_id": "ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C",
+        "value": 0.0009395502029101
+      }
+    },
+    {
+      "name": "t_trip_sim",
+      "unit": "s",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "ss/vbias=0.900_vdd=3.630_viin_na=10.000_vr2sel=1.000V/125C",
+        "value": 0.0007770415886378,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "ff/vbias=1.100_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/125C",
+        "value": 4.4045062802e-06
+      },
+      "max": {
+        "corner_id": "ss/vbias=0.900_vdd=3.630_viin_na=10.000_vr2sel=1.000V/125C",
+        "value": 0.0007770415886378
+      }
+    },
+    {
+      "name": "ramp_v_per_s",
+      "unit": "V/s",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C",
+        "value": 120.0930858823,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C",
+        "value": 120.0930858823
+      },
+      "max": {
+        "corner_id": "ff/vbias=1.100_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/125C",
+        "value": 144035.4335401
+      }
+    }
+  ],
+  "corners": [
+    {
+      "corner_id": "ss/vbias=0.900_vdd=3.630_viin_na=0.100_vr2sel=0.000V/27C",
+      "process": "ss",
+      "supply_v": {
+        "vdd": 3.63,
+        "vbias": 0.9,
+        "viin_na": 0.1,
+        "vr2sel": 0
+      },
+      "temperature_c": 27,
+      "status": "pass",
+      "runtime_s": 1.669,
+      "peak_rss_bytes": 139448320,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "t_a",
+          "value": 0.0003566690196537,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "t_b",
+          "value": 0.0009395502029101,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "t_trip_sim",
+          "value": null,
+          "unit": "s",
+          "status": "absent",
+          "margin": null
+        },
+        {
+          "name": "ramp_v_per_s",
+          "value": 120.0930858823,
+          "unit": "V/s",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "measurement_absent",
+          "message": "optional measurement 't_trip_sim' produced no value (reported absent; not an error)"
+        },
+        {
+          "severity": "info",
+          "code": "dc_homotopy_recovery",
+          "recovered_via": "dynamic_gmin_stepping",
+          "message": "DC operating point recovered via dynamic gmin stepping"
+        }
+      ],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ss/vbias=0.900_vdd=3.630_viin_na=10.000_vr2sel=1.000V/125C",
+      "process": "ss",
+      "supply_v": {
+        "vdd": 3.63,
+        "vbias": 0.9,
+        "viin_na": 10,
+        "vr2sel": 1
+      },
+      "temperature_c": 125,
+      "status": "pass",
+      "runtime_s": 1.621,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "t_a",
+          "value": 4.34771903077e-05,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "t_b",
+          "value": 0.0001028370254708,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "t_trip_sim",
+          "value": 0.0007770415886378,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "ramp_v_per_s",
+          "value": 1179.248557677,
+          "unit": "V/s",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "dc_homotopy_recovery",
+          "recovered_via": "dynamic_gmin_stepping",
+          "message": "DC operating point recovered via dynamic gmin stepping"
+        }
+      ],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/vbias=1.100_vdd=2.970_viin_na=10.000_vr2sel=0.000V/125C",
+      "process": "ff",
+      "supply_v": {
+        "vdd": 2.97,
+        "vbias": 1.1,
+        "viin_na": 10,
+        "vr2sel": 0
+      },
+      "temperature_c": 125,
+      "status": "pass",
+      "runtime_s": 1.569,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "t_a",
+          "value": 5.013568277613e-06,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "t_b",
+          "value": 9.865547728077e-06,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "t_trip_sim",
+          "value": 2.826327643072e-05,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "ramp_v_per_s",
+          "value": 14427.1014984,
+          "unit": "V/s",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "dc_homotopy_recovery",
+          "recovered_via": "dynamic_gmin_stepping",
+          "message": "DC operating point recovered via dynamic gmin stepping"
+        }
+      ],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/vbias=1.100_vdd=2.970_viin_na=1000.000_vr2sel=1.000V/125C",
+      "process": "ff",
+      "supply_v": {
+        "vdd": 2.97,
+        "vbias": 1.1,
+        "viin_na": 1000,
+        "vr2sel": 1
+      },
+      "temperature_c": 125,
+      "status": "pass",
+      "runtime_s": 1.419,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "t_a",
+          "value": 2.076414308784e-06,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "t_b",
+          "value": 2.562405833783e-06,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "t_trip_sim",
+          "value": 4.4045062802e-06,
+          "unit": "s",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "ramp_v_per_s",
+          "value": 144035.4335401,
+          "unit": "V/s",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "dc_homotopy_recovery",
+          "recovered_via": "dynamic_gmin_stepping",
+          "message": "DC operating point recovered via dynamic gmin stepping"
+        }
+      ],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    }
+  ]
+}

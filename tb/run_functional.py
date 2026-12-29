@@ -40,8 +40,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
-sys.path.insert(0, str(REPO_ROOT / "layout"))
-from toolchain_pin import check_klt_capabilities  # noqa: E402
+TOOLCHAIN = REPO_ROOT / "layout" / "toolchain.json"
 
 REQUEST = HERE / "current_adc_ctrl.fv_request.json"
 PROPOSALS = HERE / "current_adc_ctrl.mutation_proposals.json"
@@ -60,36 +59,24 @@ def _sanitize_host_paths(text: str) -> str:
 
 
 def _resolve_fv_cmd() -> list[str]:
-    """Use local `klt` if it has `[functional-verification]`, else ephemeral `uvx` extra."""
-    klt_bin = shutil.which("klt")
-    if klt_bin:
-        probe = subprocess.run(
-            [klt_bin, "functional-verification", "--help"],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        # Check if klt's own Python has `cocotb_tools`
-        shebang_py = None
-        first_line = Path(klt_bin).read_text(errors="ignore").splitlines()[0]
-        if first_line.startswith("#!"):
-            cand = first_line[2:].strip().split()[0]
-            if Path(cand).is_file():
-                shebang_py = cand
-        if shebang_py and probe.returncode == 0:
-            chk = subprocess.run([shebang_py, "-c", "import cocotb_tools"], capture_output=True, check=False)
-            if chk.returncode == 0:
-                return [klt_bin]
+    """The klt pinned in `layout/toolchain.json` (`klt_install`), run through `uvx` with its
+    `[functional-verification]` extra: the build `ci/run_fv_request.sh` runs, never one installed
+    on the host."""
     uvx_bin = shutil.which("uvx")
-    if uvx_bin:
-        return [uvx_bin, "--from", "klayout-tools[functional-verification]", "klt"]
-    return [check_klt_capabilities()["klt"]]
+    if not uvx_bin:
+        sys.exit("`uvx` is not on PATH; it is needed to run the klt pinned in layout/toolchain.json")
+    pin = json.loads(TOOLCHAIN.read_text())["klt_install"]
+    return [uvx_bin, "--from", f"klayout-tools[functional-verification] @ {pin}", "klt"]
 
 
-def _run_fv(fv_cmd: list[str], outdir: Path, *extra: str) -> dict:
+def _run_fv(fv_cmd: list[str], request: Path, outdir: Path, *extra: str) -> dict:
+    """Run one request through klt and return its JSON report. The report is parsed on a nonzero exit
+    too, so a request that is meant to fail can be inspected; empty stdout is the tool itself failing.
+    `sim/mixed-check/run_mixed_check.py` and `sim/transfer-vbias/run_mixed_check_vbias.py` launch
+    their run and their control through here as well."""
     env = {k: v for k, v in dict(__import__("os").environ).items() if k != "PYTHONPATH"}
     proc = subprocess.run(
-        [*fv_cmd, "functional-verification", str(REQUEST), "-o", str(outdir), "--format", "json", *extra],
+        [*fv_cmd, "functional-verification", str(request), "-o", str(outdir), "--format", "json", *extra],
         cwd=REPO_ROOT,
         env=env,
         capture_output=True,
@@ -189,8 +176,6 @@ def main() -> int:
     proposals = args.proposals.resolve()
 
     fv_cmd = _resolve_fv_cmd()
-    ver_proc = subprocess.run([*fv_cmd, "--version"], capture_output=True, text=True, check=True)
-    klt_ver = ver_proc.stdout.strip()
 
     when = dt.datetime.now(dt.timezone.utc)
     short_sha = _git("rev-parse", "--short=8", "HEAD")
@@ -200,7 +185,8 @@ def main() -> int:
         sys.exit(f"{out} already exists -- refusing to overwrite append-only evidence")
     out.mkdir(parents=True)
 
-    base = _run_fv(fv_cmd, out / "run")
+    base = _run_fv(fv_cmd, REQUEST, out / "run")
+    klt_version = base["provenance"]["klt_version"]
     (out / "fv_response.json").write_text(_sanitize_host_paths(json.dumps(base, indent=2)) + "\n")
     xml_candidates = list((out / "run").glob("results*.xml"))
     if not xml_candidates:
@@ -208,7 +194,7 @@ def main() -> int:
     (out / "results_icarus.xml").write_text(_sanitize_host_paths(xml_candidates[0].read_text()))
     measures = _measures(out / "run")
 
-    mut = _run_fv(fv_cmd, out / "mut", "--mutations", str(proposals))
+    mut = _run_fv(fv_cmd, REQUEST, out / "mut", "--mutations", str(proposals))
     (out / "mutation_response.json").write_text(_sanitize_host_paths(json.dumps(mut, indent=2)) + "\n")
     run_kept = _keep_artifacts(out / "run", base)
     mut_kept = _keep_artifacts(out / "mut", mut)
@@ -259,7 +245,7 @@ def main() -> int:
     head_sha = _git("rev-parse", "HEAD")
     stamp = when.strftime("%Y-%m-%dT%H:%M:%SZ")
     tools = (
-        f"`{klt_ver}`; `{env.get('engine')}` `{env.get('engine_version')}`; "
+        f"`klt {klt_version}`; `{env.get('engine')}` `{env.get('engine_version')}`; "
         f"cocotb `{env.get('cocotb_version')}`; `random_seed = {env.get('random_seed')}`"
     )
     rel = out.resolve().relative_to(REPO_ROOT) if out.resolve().is_relative_to(REPO_ROOT) else out

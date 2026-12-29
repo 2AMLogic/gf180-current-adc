@@ -34,7 +34,7 @@ is recorded per unit, never assumed to be zero.
 
 Readings reach the record as one `READING: {...}` log line per unit, which the runner parses.
 Every value reading carries the count-derived current with the nominal capacitance (`C_R1` of
-`sim/summarize_benches.py`, 0.7702 pF; x10 on R2) and the corner's own trip swing
+`sim/nominal_values.py`, 0.7702 pF; x10 on R2) and the corner's own trip swing
 `vdd / 2 - vbias`. It is **uncalibrated** (no external reference current is involved) and is not
 an accuracy figure. A below-floor reading carries no current at all.
 
@@ -53,6 +53,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import sys
 from pathlib import Path
 
 import cocotb
@@ -76,15 +77,17 @@ from test_current_adc_ctrl import (
 )
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from nominal_values import C_R1, C_R2, FLOOR_RES_A  # noqa: E402
+from transfer_timing import trip_time_ps  # noqa: E402
+
 TRANSFER = json.loads((HERE.parent / "transfer" / "values.json").read_text())
 FLOOR = json.loads((HERE.parent / "floor" / "values.json").read_text())
 
 T_CLK_PS = NOMINAL_PERIOD_PS
 T_COUNT_PS = {R1: R1_DIV * T_CLK_PS, R2: T_CLK_PS}
-T_RELEASE_S = 2.0e-6
-C_NOM_F = {R1: 0.7702e-12, R2: 7.702e-12}
+C_NOM_F = {R1: C_R1, R2: C_R2}
 NOMINAL_SWING_V = 3.3 / 2 - 1.0
-FLOOR_RES_A = 8e-15
 CURRENTS_NA = (0.1, 1, 10, 100, 1000)
 CONTROL = os.environ.get("MIXED_CHECK_CONTROL", "")
 CONTROL_DELAY_COUNTS = 2
@@ -102,15 +105,6 @@ def _range_name(range_code: int) -> str:
 
 def _units_at(iin_na: float) -> list[dict]:
     return [u for u in TRANSFER if u["supply_v"]["viin_na"] == iin_na]
-
-
-def _t_trip(unit: dict) -> tuple[int, str, bool]:
-    """`t_trip` in whole ps from the `rst_sw` release, the transfer field it came from, and
-    whether that field is the extrapolated prediction."""
-    sim = unit["values"]["t_trip_sim"]
-    if sim is not None:
-        return round((sim - T_RELEASE_S) * 1e12), "t_trip_sim", False
-    return round((unit["values"]["t_trip_pred_s"] - T_RELEASE_S) * 1e12), "t_trip_pred_s", True
 
 
 def _expected_count(range_code: int, t_trip_ps: int) -> float:
@@ -161,7 +155,7 @@ def _log_reading(dut, record: dict) -> None:
 
 async def _convert_at_trip(dut, unit: dict, range_code: int) -> tuple:
     """One conversion whose `comp_out` rises at the unit's trip time after the release."""
-    t_trip_ps, source, extrapolated = _t_trip(unit)
+    t_trip_ps, source, extrapolated = trip_time_ps(unit)
     await _start(dut, range_code)
     pulses = _PulseCounter(dut)
     pulses.start()
@@ -226,7 +220,7 @@ async def test_inputs(dut) -> None:
             assert (unit["values"]["t_trip_sim"] is None) == (iin_na == 0.1), unit["corner_id"]
             range_code = _range_code(unit)
             assert range_code == (R1 if iin_na <= 10 else R2), unit["corner_id"]
-            t_trip_ps, _, _ = _t_trip(unit)
+            t_trip_ps, _, _ = trip_time_ps(unit)
             assert t_trip_ps > 0 and t_trip_ps % T_CLK_PS != 0, f"t_trip {t_trip_ps} ps {unit['corner_id']}"
             expected = _expected_count(range_code, t_trip_ps)
             assert 0 < expected <= COUNT_MAX, f"expected count {expected} {unit['corner_id']}"

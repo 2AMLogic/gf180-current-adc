@@ -34,13 +34,17 @@ FLEET_AC_REPORT = FLEET_AC_DIR / "report.json"
 REPORT_PATH = HERE / "reports" / "analog_verification.json"
 
 
-# `report.json` is append-only and pins the pre-correction build netlist. The corrected netlist differs
-# by the comment header alone (retracted offset claim removed); see "Supersession" in
-# sim/amp-open-loop/README.md. Electrical statements are identical (comment-stripped equal).
+# `report.json` is append-only and pins a build netlist the tree no longer holds; see "Supersession" in
+# sim/amp-open-loop/README.md. Two later changes moved that file, and the AC grid was not re-run after
+# either. 1. To fdc9559f45ad50e8: the comment header alone (retracted offset claim removed), so the
+# electrical statements were identical. 2. To 2954ee70ac3234d4: DR-0007 set the three switches'
+# declared junctions to the drawn sizes, which is an electrical change (junction area and perimeter
+# of three devices); the AC record is not asserted to hold for it. The closed-loop probe below runs on
+# the tree's netlist, whichever it is.
 SUPERSEDED_NETLISTS = {
     "layout/build/current_adc_macro.spice": {
         "report_sha256": "994b841c148f82538261ee8c15813c927cca634f38685f7ca865021728db0d41",
-        "corrected_sha256": "fdc9559f45ad50e85e7e65faf22b0f951aa355a96e37a0e6df988623c22a9867",
+        "corrected_sha256": "2954ee70ac3234d4d2dac19cea5c4ed76f71220c03d01cd56bfdbff16f81f541",
     }
 }
 
@@ -79,9 +83,11 @@ def verify_fleet_open_loop_report() -> list[dict]:
             actual_sha = hashlib.sha256((REPO_ROOT / entry["path"]).read_bytes()).hexdigest()
             sup = SUPERSEDED_NETLISTS.get(entry["path"])
             if sup is not None:
-                # Comment-header-only supersession recorded in sim/amp-open-loop/README.md.
+                # Supersession recorded in sim/amp-open-loop/README.md.
                 if entry["sha256"] != sup["report_sha256"] or actual_sha != sup["corrected_sha256"]:
                     raise AssertionError(f"Netlist drift on {entry['path']} vs recorded supersession")
+                print(f"note: the fleet AC report ran on {entry['path']} at {entry['sha256'][:12]}, an earlier "
+                      f"version of the tree's {actual_sha[:12]}; its figures were not re-run on the tree's netlist")
                 continue
             if actual_sha != entry["sha256"]:
                 raise AssertionError(
