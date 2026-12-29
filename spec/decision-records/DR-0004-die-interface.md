@@ -119,27 +119,28 @@ Not guaranteed at the pin:
 - **A free-running rate.** A conversion begins at the block's `start` and
   PR #10's records fix nothing about the interval between
   conversions. The pin does not oscillate at a rate set by `I`. A pulse
-  count taken over a gate that does not span whole conversions is not a
-  reading; how the die's counter is gated is die wiring
-  (`gf180-ws-run3#17`), not this record.
+  count is a reading only over the gate described under **A gate** below; how
+  the die's counter is gated is die wiring (`gf180-ws-run3#17`), not this record.
 - **Floor bench scope (#5).** The `f_out` driver switches at the count clock
   (`2 MHz` R1, `20 MHz` R2) inside the block, on the rail the integrating node
-  shares. Its effect on the floor is **not yet measured**. The floor bench (target-spec
-  Rows 5 and 6, `sim/floor/`) covers the internal `2 MHz` count-clock strobe on
-  R1 at schematic level only (no extracted figure): it sets R2 off, so `20 MHz`
-  is not covered; `current_adc_macro` has no `f_out` port and the deck has no pin
-  driver or load, so no driver current is in its readings; and its supply is an
-  ideal source with no series impedance, so it cannot show a shared-rail
-  aggressor. The `f_out` driver and R2's `20 MHz` are open for #5, and the pin
-  is not excluded from the floor.
-- **An exact `N = K_r / I`.** Pulses equal `count`, but `count` carries a
+  shares. Its effect on the floor is **not yet measured**. The floor benches
+  (target-spec Rows 5 and 6) cover the internal `2 MHz` count-clock strobe on R1,
+  at schematic level (`sim/floor/`) and extracted (`sim/pex/`, `comparison.json`
+  `row6_gate`: at most 0.519 pA at 125 °C, 15 units at one `vbias`). Neither has
+  an `f_out` driver or load (`current_adc_macro` has no `f_out` port), R2 is off
+  so `20 MHz` is not covered, and the supply is an ideal source with no series
+  impedance, so they cannot show a shared-rail aggressor. The driver, its load
+  and floor coupling on R2 are open for #5, and the pin is not excluded from the
+  floor.
+- **An exact `N = K_r / I`.** With `ovf = 0`, pulses equal `count` (on overflow the pin
+  carries 32,768 and `count` holds 32,767), but `count` carries a
   sub-count offset against the trip time: in `sim/mixed-check/` (225 units) it
   reads 0.208 to 1.192 counts above `t_trip / T_count` on R1 and 0.007 to 0.996
   below it on R2. The comparator's strobe, offset and delay are not in that run.
 - **A load or edge rate.** The `20 MHz ± 1 %` and `2 MHz ± 1 %` rates are at
   the block boundary, before any pad, ESD structure, package or board (the
   disclaimer §2.1 gives `i_in`); no load or edge-rate figure is stated, and none is assumed with a source (an allowance is open).
-- **A standalone readout.** `ovf` is on the parallel bus only. A reader taking
+- **A standalone readout.** `ovf` is not on the pin. A reader taking
   only `f_out` sees 32,768 pulses on overflow (it needs at least 16 bits to
   hold that; a 15-bit reader wraps it to 0), but cannot tell an in-range
   high-`K` count of 10,000 to 16,271 from an out-of-range one; that takes
@@ -148,20 +149,29 @@ Not guaranteed at the pin:
   at or above the zero-input count for the same range and temperature is below
   floor too (§2.1 `i_in`, target-spec §2): where the 125 °C floor exceeds the
   overflow level, a zero-input conversion trips with a finite `N_0` and `ovf` low,
-  so a count in the out-of-range band is not a value.
-- **A gate.** At the block, `start` to `done` gives a gate that spans whole
-  conversions, and any looser gate containing only whole conversions still
-  returns the exact count. `start` and `done` are not on the two-pin die
-  interface (§1), so no pin of the die interface provides it; its source is die
-  wiring and is open (`gf180-ws-run3#17`). The block-side count and pin have RTL and a bench
+  so a count in the out-of-range band is not a value. A reader without `done`,
+  `range` and the corner has no accuracy claim for more than 10,000 pulses.
+- **A gate.** A reading needs a gate that includes every pulse of exactly one
+  completed conversion and no pulse of any other, completed or abandoned. Four
+  R2 conversions of 8,192 counts each, all with `ovf = 0`, sum in one gate to
+  32,768, the same as one overflow. A `start` during a conversion abandons it,
+  its pulses belong to no `count`, and on R2 one more of them rises on the
+  `clk` edge that samples that `start` (`rtl/current_adc_ctrl.sv:93-107`), so
+  the new gate opens after that edge and before the first count pulse. A gate
+  opened while the block is idle, before `start`, and closed after `done` and
+  before the next `start`, meets this. `start` and `done` are not on the two-pin
+  die interface (§1), so no pin of it provides the gate; its source is die
+  wiring (`gf180-ws-run3#17`), and the sequencing has no evidence here. The
+  block-side count and pin have RTL and a bench
   (`rtl/current_adc_ctrl.sv:109`; `tb/test_current_adc_ctrl.py`; recorded PASS in
-  `tb/reports/20261208-064001-7c9e6d9e/record.md`, `35/35` mutants killed). That bench
-  is a digital model of the trip. The analog trip path is built and simulated
-  (`design/current_adc_macro.spice`; `sim/transfer/`, 225 corners;
-  `sim/mixed-check/` feeds its trip times into the counter and checks `f_out`
-  pulses = `count`), but there is no extracted or silicon run of it, and the
-  100 pA end of R1 is extrapolated. The record stays proposed because it is
-  unratified and the die-side gate and reader are open.
+  `tb/reports/20261208-064001-7c9e6d9e/record.md`, `35/35` mutants killed). That
+  bench is a digital model of the trip. The analog trip path is built and
+  simulated: `sim/transfer/` (225 corners, schematic, superseded by DR-0007),
+  whose trip times `sim/mixed-check/` feeds into the counter, and an extracted
+  run (225 units; trip times compared in 180; all 45 100 pA units outside the
+  run window; `sim/pex/README.md`, "Transfer grid"). There is no silicon run,
+  and the 100 pA end of R1 is extrapolated. The record stays proposed because it
+  is unratified and the die-side gate and pulse-width evidence are open.
 - **Behaviour on R3.** `range[1:0]` = `10` (and `11`) selects DRAFT R3; the pin's
   behaviour there is not specified.
 - **A prescaled pin.** At the block boundary each pulse is one high phase of the
@@ -171,12 +181,16 @@ Not guaranteed at the pin:
   `20.2 MHz` only at 50 % `clk` duty; `rtl/current_adc_ctrl.sv:93-107`). No
   minimum high phase is guaranteed: `clk` has no duty bound, no load or
   edge-rate allowance exists, and the bench counts edges and measures no width,
-  so these widths are read from the RTL, not measured. The reader must count every pulse, up to
-  `20.2 MHz` on R2, which is above the ~12.5 MHz a two-flop sampler on the 25 MHz
-  `CLK` passes with this input asynchronous, and a 40 ns sampler period exceeds
-  R2's high phase (`gf180-ws-run3#17`); a counter clocked by the pin
-  is open. A prescaler divides the count and coarsens the step beyond Row 3's
-  1-count resolution, so it is not permitted.
+  so these widths are read from the RTL, not measured. The reader must count
+  every pulse, up to `20.2 MHz` on R2. At a pinned commit `gf180-ws-run3` routes
+  `f_out` to channel 3 of its shared counter
+  ([`chip_core.sv`](https://github.com/2AMLogic/gf180-ws-run3/blob/150e7e02121adc7fa0d09e0764d7853776ed61a1/src/chip_core.sv#L263-L273)),
+  where each input edge clocks a Johnson counter whose state crosses into the
+  25 MHz `CLK` domain
+  ([`freq_counter.sv`](https://github.com/2AMLogic/gf180-ws-run3/blob/150e7e02121adc7fa0d09e0764d7853776ed61a1/src/freq_counter.sv#L117-L129)).
+  That is RTL, not silicon; the physical minimum pulse width and the gate timing
+  still need their own evidence. A prescaler divides the count and coarsens the
+  step beyond Row 3's 1-count resolution, so it is not permitted.
 - **Alignment to the die's `CLK`.** The pulses are on the block's `20 MHz ± 1 %`
   count clock, not on the 25 MHz `CLK` of `gf180-ws-run3#7`; the die's
   counter treats its input as asynchronous to `CLK` (`gf180-ws-run3#17`).
@@ -235,8 +249,9 @@ a figure here.
   §4 in PR #10, which lists a parallel count with `done` and `ovf`. This
   record is the pin's definition; the row is added to §4 once PR #10 is on
   `main`. With it the port list is 24 signals, two of them analog, and the
-  pad table stays the integrator's. The 24 does not count `rst_n` and `busy`
-  proposed by [DR-0005](DR-0005-ctrl-ports.md); if both are bonded it is 26.
+  pad table stays the integrator's. The 24 counts listed signal ports,
+  not bond pads: [DR-0005](DR-0005-ctrl-ports.md) (proposed) adds `rst_n`, which
+  takes no bond pad, and `busy`, whose bonding is not decided (25 pads if bonded).
 - **The die's gate and clock.** How the shared counter is gated over a
   conversion, and where the block's 20 MHz count clock comes from on a die
   whose `CLK` is 25 MHz, are for `gf180-ws-run3`.
