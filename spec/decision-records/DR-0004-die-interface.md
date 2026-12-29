@@ -132,6 +132,10 @@ Not guaranteed at the pin:
   ideal source with no series impedance, so it cannot show a shared-rail
   aggressor. The `f_out` driver and R2's `20 MHz` are open for #5, and the pin
   is not excluded from the floor.
+- **An exact `N = K_r / I`.** Pulses equal `count`, but `count` carries a
+  sub-count offset against the trip time: in `sim/mixed-check/` (225 units) it
+  reads 0.208 to 1.192 counts above `t_trip / T_count` on R1 and 0.007 to 0.996
+  below it on R2. The comparator's strobe, offset and delay are not in that run.
 - **A load or edge rate.** The `20 MHz ± 1 %` and `2 MHz ± 1 %` rates are at
   the block boundary, before any pad, ESD structure, package or board (the
   disclaimer §2.1 gives `i_in`); no load or edge-rate figure is stated, and none is assumed with a source (an allowance is open).
@@ -163,10 +167,11 @@ Not guaranteed at the pin:
 - **A prescaled pin.** At the block boundary each pulse is one high phase of the
   count clock, not one `clk` high phase on both ranges: on R1 five `clk` periods
   high (about 247 ns at `20.2 MHz`; the count clock is `clk` divided by 10), on R2
-  one `clk` high phase, half a `clk` period (about 24.75 ns at `20.2 MHz`, about
-  50 % duty;
-  `rtl/current_adc_ctrl.sv:93-107`; the bench counts edges and does not measure
-  widths, so these are design intent). The reader must count every pulse, up to
+  one `clk` high phase, so the width is the user's `clk` high phase (24.75 ns at
+  `20.2 MHz` only at 50 % `clk` duty; `rtl/current_adc_ctrl.sv:93-107`). No
+  minimum high phase is guaranteed: `clk` has no duty bound, no load or
+  edge-rate allowance exists, and the bench counts edges and measures no width,
+  so these widths are read from the RTL, not measured. The reader must count every pulse, up to
   `20.2 MHz` on R2, which is above the ~12.5 MHz a two-flop sampler on the 25 MHz
   `CLK` passes with this input asynchronous, and a 40 ns sampler period exceeds
   R2's high phase (`gf180-ws-run3#17`); a counter clocked by the pin
