@@ -10,6 +10,10 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-29
+
+- **PR #102**: sim(floor): cite the #70 tightened-tolerance record; #67 grids still pending
+
 ### 2026-12-26
 
 - **PR #100**: sim(pex): add fleet runs beside the first reports and finish the floor, halving and transfer grids (#70)
