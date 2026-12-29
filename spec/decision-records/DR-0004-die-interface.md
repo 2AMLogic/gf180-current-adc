@@ -70,9 +70,9 @@ row numbers):
 | Potential | Candidate (DRAFT): within 50 mV of `vbias`, which is 0.9 V to 1.1 V, nominal 1.0 V. Derived for R1 and R2 steady-state only (17.7 mV at the top of a range); transient comparator kickback, reset-switch injection and DRAFT R3 are uncomputed | 7 (DRAFT) |
 | Current range | **RATIFIED:** 100 pA to 1 µA in two 100:1 direct-integrator ranges: R1 100 pA to 10 nA, R2 10 nA to 1 µA. **DRAFT:** R3 1 µA to 100 µA (needs a 100:1 divider not shown to fit the area; every guarantee above 1 µA is DRAFT) | 1, 2 (R1/R2 RATIFIED; R3 DRAFT), 13 (DRAFT) |
 | Zero-input floor | Candidate (DRAFT): `≤ 10 pA` at 27 °C, with comparator kickback an open term outside its leakage margin; at 125 °C `≤ 50 pA` total (`≤ 10 pA` extracted-sim gate), predicted `2.5 pA to 32 pA` (`3.5–33 pA` at larger NMOS areas) with the tightened `≤ 1 pA` amplifier allowance | 5, 6 (DRAFT) |
-| Below floor | An input under `K_r / 2^15` overflows: below floor, never a value. A reading at or above the zero-input count for the same range and temperature is below floor too | 5 (DRAFT), 10 (RATIFIED), [DR-0002](DR-0002-range-and-floor.md) §2.6 |
+| Below floor | An effective integrating current (input plus leakage and offset currents) under `K_r / 2^15` overflows: below floor, never a value. The zero-input count is measured separately. A reading at or above the zero-input count for the same range and temperature is below floor too | 5 (DRAFT), 10 (RATIFIED), [DR-0002](DR-0002-range-and-floor.md) §2.6 |
 | Accuracy | Candidate (DRAFT): after calibration against the external reference current, ±5 % of reading, worst case, for an input and reference each at least 100x the floor at the operating temperature (1 nA at 27 °C; up to 5 nA at the 50 pA 125 °C candidate), supported by the hand budget on R1 at nominal supply, nominal `K_r` and 27 °C only (`4.7 %` on R1, `5.0 %` on R2, `5.1 %` linear noise). Between the range bottom and 100x the floor, after calibration against the external reference current the reading is valid to ± the floor. Before calibration, at `vbias` = 1.0 V and the nominal clock, `+62 % / −32 %` of reading over the supply range on R1 and R2 | 4, 4a, 4b (DRAFT) |
-| Time | **RATIFIED:** a conversion takes 5 µs to 5 ms in range (50 µs–5 ms on R1, 5 µs–0.5 ms on R2) and never more than 20 ms, overflow included (`16.55 ms` max overflow at Row 9's `19.8 MHz` minimum clock) | 8, 9 (RATIFIED) |
+| Time | Integration time in range at nominal `K_r` and 20 MHz: 50 µs–5 ms on R1, 5 µs–0.5 ms on R2 (longer at high `K_r`: 16,110 counts is 8.055 ms on R1). **RATIFIED:** `start` to `done` is never more than 20 ms, overflow included (`16.55 ms` max overflow at Row 9's `19.8 MHz` minimum clock) | 8, 9 (RATIFIED) |
 
 Not guaranteed at the pin:
 
@@ -104,8 +104,8 @@ row numbers):
 |---|---|---|
 | Pulses per conversion | `N = K_r / I`, with `I` the current at `i_in`: 100 to 10,000 in range at nominal `K_r` (floor `61`–`62` at the low-`K` corner at `vbias` = 1.0 V, floor `48` at `vbias` = 1.1 V, `19.8–20 MHz`). The count is inverse in the current | 2 (RATIFIED R1/R2), 3, 4 (DRAFT) |
 | Pulse rate | **RATIFIED:** the count clock, `20 MHz ± 1 %` (`19.8 MHz` to `20.2 MHz`) supplied by the user and divided by 10 on R1: `2 MHz ± 1 %` on R1, `20 MHz ± 1 %` on R2 (and DRAFT R3). Not a function of `I` | 9 (RATIFIED) |
-| Duration | **RATIFIED:** `N` over the count clock: 50 µs to 5 ms on R1, 5 µs to 0.5 ms on R2 in range at 20 MHz; a conversion that overflows stops at 32,768 pulses (`16.38 ms` nominal / `16.55 ms` at `19.8 MHz` on R1, `1.64 ms` / `1.65 ms` on R2); no conversion is longer than 20 ms under Row 9's clock tolerance | 8, 9, 10 (RATIFIED) |
-| Below floor | An input under `K_r / 2^15` gives 32,768 pulses and no reading: `30.5 pA` on R1, `3.05 nA` on R2 (`305 nA` on DRAFT R3) at nominal `K_r`; **`19.1 pA`** on R1 at the low-`K` corner (`vbias` = 1.0 V), **`14.8 pA`** at `vbias` = 1.1 V (high-`K`: `33.6 pA` to `49 pA`). Between that level and the range bottom (`30.5 pA` to `100 pA` on R1 at nominal `K_r`) the pin gives more than 10,000 pulses with no overflow: out of range, no claim | 5 (DRAFT), 10 (RATIFIED), [DR-0002](DR-0002-range-and-floor.md) §2.6 |
+| Duration | Integration time is `N` over the count clock: 50 µs to 5 ms on R1, 5 µs to 0.5 ms on R2 in range at nominal `K_r` and 20 MHz (not a maximum: at high `K_r` Row 10's 16,110 counts is 8.055 ms on R1); a conversion that overflows stops at 32,768 pulses (`16.38 ms` nominal / `16.55 ms` at `19.8 MHz` on R1, `1.64 ms` / `1.65 ms` on R2); **RATIFIED:** `start` to `done` is never longer than 20 ms under Row 9's clock tolerance | 8, 9, 10 (RATIFIED) |
+| Below floor | An effective integrating current (input plus leakage and offset currents) under `K_r / 2^15` gives 32,768 pulses and no reading; an input under that level can still trip with a finite count and `ovf` low, so the zero-input count is a separate floor test (§2.1). The ideal levels: `30.5 pA` on R1, `3.05 nA` on R2 (`305 nA` on DRAFT R3) at nominal `K_r`; **`19.1 pA`** on R1 at the low-`K` corner (`vbias` = 1.0 V), **`14.8 pA`** at `vbias` = 1.1 V (high-`K`: `33.6 pA` to `49 pA`). Between the ideal level and the range bottom (`30.5 pA` to `100 pA` on R1 at nominal `K_r`) the pin gives more than 10,000 pulses with no overflow: out of range, no claim | 5 (DRAFT), 10 (RATIFIED), [DR-0002](DR-0002-range-and-floor.md) §2.6 |
 
 The current from a pulse count is stated after calibration against the
 external reference current: `I = I_ref x N_ref / N`, both counts taken on
@@ -134,7 +134,7 @@ Not guaranteed at the pin:
   floor.
 - **An exact `N = K_r / I`.** With `ovf = 0`, pulses equal `count` (on overflow the pin
   carries 32,768 and `count` holds 32,767), but `count` carries a
-  sub-count offset against the trip time: in `sim/mixed-check/` (225 units) it
+  signed offset against the trip time: in `sim/mixed-check/` (225 units) it
   reads 0.208 to 1.192 counts above `t_trip / T_count` on R1 and 0.007 to 0.996
   below it on R2. The comparator's strobe, offset and delay are not in that run.
 - **A load or edge rate.** The `20 MHz ± 1 %` and `2 MHz ± 1 %` rates are at
@@ -143,9 +143,11 @@ Not guaranteed at the pin:
 - **A standalone readout.** `ovf` is not on the pin. A reader taking
   only `f_out` sees 32,768 pulses on overflow (it needs at least 16 bits to
   hold that; a 15-bit reader wraps it to 0), but cannot tell an in-range
-  high-`K` count of 10,000 to 16,271 from an out-of-range one; that takes
-  `done`, `range` and the corner. The 16,271 is Row 10's; `DR-0002-calc.py`
-  gives 16,479 with the DRAFT 0.77 pF and 15 mV comparator-offset terms. A count
+  high-`K` count above 10,000 from an out-of-range one; that takes
+  `done`, `range` and the corner. Row 10's calculated 16,271 and the 16,479 of
+  `DR-0002-calc.py` (with the DRAFT 0.77 pF and 15 mV comparator-offset terms)
+  are examples of such counts, not measured minima; the 100 pA end stays
+  extrapolated (45 of 45 corners). A count
   at or above the zero-input count for the same range and temperature is below
   floor too (§2.1 `i_in`, target-spec §2): where the 125 °C floor exceeds the
   overflow level, a zero-input conversion trips with a finite `N_0` and `ovf` low,
@@ -154,14 +156,21 @@ Not guaranteed at the pin:
 - **A gate.** A reading needs a gate that includes every pulse of exactly one
   completed conversion and no pulse of any other, completed or abandoned. Four
   R2 conversions of 8,192 counts each, all with `ovf = 0`, sum in one gate to
-  32,768, the same as one overflow. A `start` during a conversion abandons it,
-  its pulses belong to no `count`, and on R2 one more of them rises on the
-  `clk` edge that samples that `start` (`rtl/current_adc_ctrl.sv:93-107`), so
-  the new gate opens after that edge and before the first count pulse. A gate
-  opened while the block is idle, before `start`, and closed after `done` and
-  before the next `start`, meets this. `start` and `done` are not on the two-pin
-  die interface (§1), so no pin of it provides the gate; its source is die
-  wiring (`gf180-ws-run3#17`), and the sequencing has no evidence here. The
+  32,768, the same as one overflow. A `start` during a conversion abandons it
+  and its pulses belong to no `count`. It cuts short an R1 high phase in
+  progress; on R2, if the pulse gate is already open (not during reset or the
+  head start), one more pulse rises on the `clk` edge that samples that `start`
+  (a runt if the restart also selects R1; `rtl/current_adc_ctrl.sv:93-107`). So
+  the reader takes its opening baseline after its own priming, after every
+  earlier pulse has reached that baseline and before the first count pulse, and
+  it stays open until the last pulse has been accumulated, not merely until
+  `done`: on R2 the last pulse rises on the `clk` edge that sets `done`, and at
+  the pinned die counter (two synchronizer stages, then the adder, on the same
+  `clk`) it is accumulated on the third `CLK` edge after that one. `start` and
+  `done` are not on the two-pin die interface (§1), so no pin of it provides the
+  gate; its source is die wiring. Verifying that sequence is open die-side work:
+  `gf180-ws-run3#17`, to which it was assigned, is closed and none is cited
+  here. The
   block-side count and pin have RTL and a bench
   (`rtl/current_adc_ctrl.sv:109`; `tb/test_current_adc_ctrl.py`; recorded PASS in
   `tb/reports/20261208-064001-7c9e6d9e/record.md`, `35/35` mutants killed). That
@@ -171,11 +180,11 @@ Not guaranteed at the pin:
   run (225 units; trip times compared in 180; all 45 100 pA units outside the
   run window; `sim/pex/README.md`, "Transfer grid"). There is no silicon run,
   and the 100 pA end of R1 is extrapolated. The record stays proposed because it
-  is unratified and the die-side gate and pulse-width evidence are open.
+  is unratified and the die-side gate, pulse-width and clock-rate items are open.
 - **Behaviour on R3.** `range[1:0]` = `10` (and `11`) selects DRAFT R3; the pin's
   behaviour there is not specified.
-- **A prescaled pin.** At the block boundary each pulse is one high phase of the
-  count clock, not one `clk` high phase on both ranges: on R1 five `clk` periods
+- **A prescaled pin.** At the block boundary each pulse of an uninterrupted conversion
+  is one high phase of the count clock, not one `clk` high phase on both ranges: on R1 five `clk` periods
   high (about 247 ns at `20.2 MHz`; the count clock is `clk` divided by 10), on R2
   one `clk` high phase, so the width is the user's `clk` high phase (24.75 ns at
   `20.2 MHz` only at 50 % `clk` duty; `rtl/current_adc_ctrl.sv:93-107`). No
@@ -188,12 +197,13 @@ Not guaranteed at the pin:
   where each input edge clocks a Johnson counter whose state crosses into the
   25 MHz `CLK` domain
   ([`freq_counter.sv`](https://github.com/2AMLogic/gf180-ws-run3/blob/150e7e02121adc7fa0d09e0764d7853776ed61a1/src/freq_counter.sv#L117-L129)).
-  That is RTL, not silicon; the physical minimum pulse width and the gate timing
-  still need their own evidence. A prescaler divides the count and coarsens the
+  In STA, `adc_fout` is constrained at 40 ns (25 MHz) by the integrated [`chip_top.sdc`](https://github.com/2AMLogic/gf180-ws-run3/blob/150e7e02121adc7fa0d09e0764d7853776ed61a1/librelane/chip_top.sdc#L84-L88); the 4 ns (250 MHz) input clock belongs to the standalone counter run ([`freq_counter.sdc`](https://github.com/2AMLogic/gf180-ws-run3/blob/150e7e02121adc7fa0d09e0764d7853776ed61a1/librelane/freq_counter.sdc#L12-L18)). That is RTL,
+  not silicon; the physical minimum pulse width and the gate timing still need
+  their own evidence. A prescaler divides the count and coarsens the
   step beyond Row 3's 1-count resolution, so it is not permitted.
-- **Alignment to the die's `CLK`.** The pulses are on the block's `20 MHz ± 1 %`
-  count clock, not on the 25 MHz `CLK` of `gf180-ws-run3#7`; the die's
-  counter treats its input as asynchronous to `CLK` (`gf180-ws-run3#17`).
+- **Alignment to the die's `CLK`.** The contract's pulses are on the block's
+  `20 MHz ± 1 %` count clock, not on the 25 MHz `CLK` of `gf180-ws-run3#7`; the
+  die's counter takes its input through an asynchronous crossing. At the pinned commit that die wiring does not meet Row 9: [`chip_core.sv`](https://github.com/2AMLogic/gf180-ws-run3/blob/150e7e02121adc7fa0d09e0764d7853776ed61a1/src/chip_core.sv#L633-L634) feeds its 25 MHz `clk` to the ADC wrapper as it does to the counter, and the wrapper passes it straight to the controller, so there the pin runs at 2.5 MHz on R1 and 25 MHz on R2, and a given input and `K_r` give 1.25 times the 20 MHz count. The `2 MHz` / `20 MHz` block contract stands; no rate, width, duration, count or level in this record applies to that wiring, and the mismatch is open.
 - **`K_r`.** It moves with process, supply and `vbias`. Before calibration a
   count converted with nominal `K_r` reads `+62 % / −32 %` of the true
   current over the supply range on R1 and R2 (Row 4b, DRAFT).
