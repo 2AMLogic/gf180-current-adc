@@ -63,7 +63,51 @@ b3227d11b7b7df43cd6a84b4994dc116480960aa63d53443084fda4ea3e4a2d2  values.json
 
 `floor.tol.spice` (the bench deck plus one `.options` line) sets `reltol = 5e-7`, `vntol = 1e-7` V, `abstol = 1e-15` A. Sizing, from the 8 fA bench resolution: ngspice's convergence band on a node at `V` volts is `reltol * |V| + vntol`. With the readout node near `vbias = 1 V` that is `5e-7 * 1 + 1e-7 = 0.6 uV`. Referred to input current over the 100 us window, `0.7702 pF * 0.6 uV / 100 us = 4.6 fA`, under 8 fA. `abstol` is 1 fA, also under 8 fA. At ngspice's defaults (`1e-3`, `1 uV`, `1 pA`) the same band is about 1 mV, or 7.7 pA. `floor.halftol.spice` halves all three for the typical-control halving check. The 8 fA "below floor" rule is unchanged.
 
-**Status (2026-12-25): these tolerances have no recorded run yet.** Every number above this section, and `values.json`, comes from `report.json` and `floor.spice`, which sets no tolerances and which this change leaves untouched. Whether any of those readings is above or below a solver band is not known; they must not be read as resolved by this change. `floor.tol.spice` (SHA-256 `2b130a11fbc62e6f5533e74227624a77a7b681ac9961f0702eb854e5b9478a22`) is run by `floor.tol.request.json`, `floor.tol.control.request.json` and, halved, `floor.halftol.control.request.json`, each with `timeout_s = 130`. Their records (`tol.report.json`, `control.tol.report.json`, `control.halftol.report.json`, `values.tol.json`) are not committed: on 2026-12-25 the Spot fleet refused to launch the jobs for lack of capacity. Issue #67 stays open for them.
+**Status (2026-12-29): the tightened-tolerance result for this bench is the issue #70 record, cited here. No report was recorded in this directory.** Everything above this section, and `values.json`, still comes from `report.json` and `floor.spice`, which sets no tolerances.
+
+### Tightened-tolerance result: the issue #70 record
+
+The record is [`../pex/reports/floor-schematic.report.json`](../pex/reports/floor-schematic.report.json) and [`floor-schematic.1.report.json`](../pex/reports/floor-schematic.1.report.json) (fleet runs, 2026-12-26; clients and jobs in [`../pex/README.md`](../pex/README.md)). A unit's reading is the earliest passing one of the two.
+
+Why it is cited instead of re-run:
+
+- Its deck, `../pex/floor-schematic.spice`, has the same non-comment lines as `floor.tol.spice`, and its 90 units are those of `floor.tol.request.json`. It ran the macro as DR-0007 corrected it, which is the one in the tree.
+- The halving deck of its check, `../pex/floor-check-schematic.spice`, matches `floor.halftol.spice` the same way.
+- A re-run was attempted on 2026-12-29 and did not complete: the fleet was at its capacity limits. Its partial reports are not committed.
+
+It has no `values.tol.json`: `../summarize_benches.py` reads a `tol.report.json` in this directory, and there is none. The counts below apply that script's band rule (`reading_band`) to the two reports.
+
+**Of 90 units: 30 readings are above their solver band, 59 are not, and 1 failed.** The band is 4.64 fA to 4.66 fA.
+
+| T | Clocks | Readings | `i_in_floor` | Above band | Below the 8 fA floor |
+|---|---|---|---|---|---|
+| -40 C | stopped | 15 | below floor | 0 | 15 |
+| -40 C | running | 14 (1 failed) | below floor | 0 | 14 |
+| 27 C | stopped | 15 | below floor | 0 | 15 |
+| 27 C | running | 15 | below floor | 0 | 15 |
+| 125 C | stopped | 15 | 0.427 .. 0.519 pA | 15 | 0 |
+| 125 C | running | 15 | 0.427 .. 0.519 pA | 15 | 0 |
+
+The failed unit is `fs/vbias=1.000_vclkhi=2.970_vdd=2.970V/-40C`: ngspice aborted the transient (singular matrix, then timestep too small). No value is claimed for it, and no tolerance was loosened.
+
+Kickback (running minus stopped) is under 1 fA in magnitude in every pair that has both readings (14 at -40 C, 15 each at 27 C and 125 C), which is inside the band: none is resolved.
+
+**Halving.** At typical, 125 C, 3.3 V, halving all three tolerances moves the reading by 2e-21 A with clocks stopped and 4.4e-19 A with clocks running (`../pex/reports/floor-check-schematic.report.json`), against a band of 4.65 fA. This covers two units at 125 C only. It is not the 27 C typical control that `floor.halftol.control.request.json` asks for, which has no record, and neither has `floor.tol.control.request.json`.
+
+**What this changes in the reading of the Results table.** The record does not reproduce the clocks-running and kickback figures at -40 C and 27 C (up to 213 fA): it reads those units below floor. Those figures should not be quoted as resolved kickback. The two records differ in both netlist (DR-0007) and tolerances, so the difference at -40 C and 27 C is not attributed to either alone. One unit separates the two: at typical, 125 C, 3.3 V, `report.json` (default tolerances) reads a 69 fA kickback, while the #70 local run on the same pre-DR-0007 macro (`97a3fe38…`) at the tightened tolerances reads 0.37977 pA both stopped and running ([`../pex/README.md`](../pex/README.md), "The typical-corner record of 2026-12-25"). There the 69 fA did not survive the tightened tolerances. The table above stays as recorded.
+
+**Rows 5 and 6 (both DRAFT; no bound changes).** Schematic level, R1 only:
+
+- Row 5 (27 C, candidate `<= 10 pA`): all 30 units read below the 8 fA floor, clocks stopped and running.
+- Row 6 (125 C, candidate `<= 50 pA` total, `<= 10 pA` extracted-simulation gate): at most 0.519 pA on the schematic. The gate itself is read on the extracted netlist in `../pex/`. The 40 pA reserve for generation the model does not carry is not exercised.
+
+DR-0006 quotes the earlier figures. It is ratified and is not edited; restating it needs a new decision record.
+
+```
+253d2e43da5b19395ef19aa010b7b6cc2d1ec96c8f5ed52a5ee10235e3ad5027  ../pex/reports/floor-schematic.report.json
+80580a368fa774b9ffbde9b000f9d37dd4f108d9a7837419d2c8b165bd7b9db0  ../pex/reports/floor-schematic.1.report.json
+802908db39193574795e06ecd6aa55768bcff0c7d3ff8521ebb992ba5045f38c  ../pex/reports/floor-check-schematic.report.json
+```
 
 ## Supersession (switch junction declarations, DR-0007)
 
