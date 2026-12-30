@@ -183,8 +183,9 @@ def main() -> None:
     # -----------------------------------------------------------------------
     # 3. Timing, conversion time, and counter headroom (Rows 8, 9, 10; DR-0002 s4)
     # -----------------------------------------------------------------------
-    f_r1_nom = f_clk_nom / 10.0  # 2.0 MHz
-    f_r1_min = f_clk_min / 10.0  # 1.98 MHz
+    r1_divider = 10
+    f_r1_nom = f_clk_nom / r1_divider  # 2.0 MHz
+    f_r1_min = f_clk_min / r1_divider  # 1.98 MHz
     f_r2_nom = f_clk_nom  # 20.0 MHz
     f_r2_min = f_clk_min  # 19.8 MHz
 
@@ -197,8 +198,12 @@ def main() -> None:
     t_r1_ovf_slow = ovf_clocks / f_r1_min  # 16.5495 ms -> 16.55 ms
     t_r2_ovf_nom = ovf_clocks / f_r2_nom  # 1.6384 ms
     t_r2_ovf_slow = ovf_clocks / f_r2_min  # 1.65495 ms -> 1.65 ms
-    row8_margin = t_conv_max_s / t_r1_ovf_slow  # 1.2085x -> 1.21x
-    f_clk_min_for_20ms = (ovf_clocks * 10.0) / t_conv_max_s  # 16.384 MHz, counting time only
+    # Worst-case Row 8 interval, from the accepted start to done on R1.
+    reset_cycles = 16  # current_adc_ctrl.sv default RESET_CYCLES
+    r1_count_cycles = ovf_clocks * r1_divider
+    r1_total_cycles = reset_cycles + r1_count_cycles
+    t_r1_start_done_slow = r1_total_cycles / f_clk_min
+    row8_margin = t_conv_max_s / t_r1_start_done_slow
     t_24bit_ovf_s = (1 << 24) / f_clk_nom  # 0.83886 s -> 0.84 s (41.9x Row 8)
 
     _assert_close(t_r1_top_nom * 1e6, 50.0, 1e-6, "DR-0002 s4 R1 top time")
@@ -210,9 +215,10 @@ def main() -> None:
     _assert_close(t_r2_ovf_nom * 1e3, 1.6384, 1e-6, "Row 8 R2 nominal overflow time")
     _assert_close(t_r2_ovf_slow * 1e3, 1.65495, 1e-3, "Row 8 R2 19.8 MHz overflow time")
     _assert_close(row8_margin, 1.21, 0.005, "Row 8 1.21x margin at 19.8 MHz")
-    _assert_close(f_clk_min_for_20ms / 1e6, 16.384, 1e-6, "Row 8 minimum clock for 20 ms of counting (reset excluded)")
+    _assert_close(r1_count_cycles / t_conv_max_s, 16.384e6, 1.0, "R1 clock for 20 ms counting")
+    _assert_close(r1_total_cycles / t_conv_max_s, 16.3848e6, 1.0, "R1 clock for 20 ms start to done")
     _assert_close(t_24bit_ovf_s, 0.83886, 1e-4, "Row 10 draft 24-bit overflow time")
-    assert t_r1_ovf_slow <= t_conv_max_s
+    assert t_r1_start_done_slow <= t_conv_max_s
     # DR-0004 s2.2 f_out: the pin carries the count clock, 32,768 pulses on overflow
     _assert_close(f_r1_nom, 2.0e6, 1.0, "DR-0004 s2.2 R1 pin rate (Row 9 / 10)")
     _assert_close(f_r1_nom * (1.0 - clk_tol), 1.98e6, 1.0, "DR-0004 s2.2 R1 pin rate, -1 %")
@@ -285,12 +291,14 @@ def main() -> None:
     print()
     print("=== 3. Timing and Counter Headroom (Rows 8, 9, 10; DR-0002 s4) ===")
     print(
-        f"R1 in-range = {t_r1_top_nom * 1e6:.0f} us .. {t_r1_bot_nom * 1e3:.1f} ms; "
+        f"R1 in-range counting time = {t_r1_top_nom * 1e6:.0f} us .. {t_r1_bot_nom * 1e3:.1f} ms; "
         f"overflow = {t_r1_ovf_nom * 1e3:.2f} ms (20 MHz), "
-        f"{t_r1_ovf_slow * 1e3:.2f} ms (19.8 MHz, {row8_margin:.2f}x inside 20 ms)"
+        f"{t_r1_ovf_slow * 1e3:.2f} ms (19.8 MHz). "
+        f"At 19.8 MHz start to done = {t_r1_start_done_slow * 1e3:.4f} ms "
+        f"({row8_margin:.2f}x inside 20 ms)"
     )
     print(
-        f"R2 in-range = {t_r2_top_nom * 1e6:.0f} us .. {t_r2_bot_nom * 1e3:.1f} ms; "
+        f"R2 in-range counting time = {t_r2_top_nom * 1e6:.0f} us .. {t_r2_bot_nom * 1e3:.1f} ms; "
         f"overflow = {t_r2_ovf_nom * 1e3:.2f} ms (20 MHz), "
         f"{t_r2_ovf_slow * 1e3:.2f} ms (19.8 MHz)"
     )
@@ -604,6 +612,18 @@ def main() -> None:
     antifuse_solver_floor_a = 32 * 1e-12  # 31 off cells and one selected cell
     _assert_close(antifuse_cold_min_a / antifuse_solver_floor_a, 39.0, 0.1,
                   "DR-0004 s3 antifuse model-to-resolution ratio")
+
+    # Extracted rung paths at typical, 27 C, VDD 3.30 V (DR-0004 s3).
+    force_voltage_v = 1.0
+    for total_ohm, expected_ua, tolerance_ua in (
+        (5_363, 186.5, 0.05),
+        (11_503, 86.9, 0.05),
+        (103_287, 9.68, 0.005),
+    ):
+        force_current_a = force_voltage_v / total_ohm
+        _assert_close(force_current_a * 1e6, expected_ua, tolerance_ua,
+                      f"DR-0004 s3 antifuse rung with total resistance {total_ohm} ohm")
+        assert force_current_a > r2_top_a
 
     cryo_effective_pa = 42.28  # hypothetical effective current equal to the switch loading
     assert 10e-15 < r1_bottom_a  # 10 fA reference increment is outside the R1 range
