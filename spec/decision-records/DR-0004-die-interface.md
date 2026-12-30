@@ -197,14 +197,39 @@ Not guaranteed at the pin:
   gate. At the pinned die revision, the reader can issue ADC starts and read
   completion through the [ADC control and status registers](https://github.com/2AMLogic/gf180-ws-run3/blob/150e7e02121adc7fa0d09e0764d7853776ed61a1/src/current_adc_aux_regs.sv#L8-L18).
   The [counter gate](https://github.com/2AMLogic/gf180-ws-run3/blob/150e7e02121adc7fa0d09e0764d7853776ed61a1/src/freq_counter.sv#L9-L33)
-  is a separately programmed window with its own START and DONE. The reader
-  can prime channel 3 while the ADC is idle, issue one ADC start and hold off
-  further starts until the counter finishes. The window must include the
-  complete burst and allow its final edge to cross into the counter. Discard
-  any window containing abandoned pulses. A fresh window for a replacement
-  conversion can take its baseline during reset, after the abandoned edges
-  reach the counter and before the first replacement pulse. Physical gate
-  margins and a Row 9 clock connection on the die are open.
+  has its own START and DONE. Both peripherals share the
+  [auxiliary SPI bridge](https://github.com/2AMLogic/gf180-ws-run3/blob/150e7e02121adc7fa0d09e0764d7853776ed61a1/src/spi_reg_bridge.sv#L6-L35).
+  A 16-bit frame at `SCLK ≤ CLK/8` takes at least 128 die clocks. The
+  [ADC reset phase](https://github.com/2AMLogic/gf180-ws-run3/blob/150e7e02121adc7fa0d09e0764d7853776ed61a1/src/current_adc_aux_regs.sv#L21-L22)
+  lasts only 16. A counter START sent after an ADC restart can miss early
+  pulses on R2, and a busy counter ignores START altogether.
+
+  For each reading, wait until both peripherals are idle. Select channel 3
+  and program a window long enough for the delay to the ADC START (including
+  the SPI frame and any host delay), the longest conversion on the selected
+  range and the final pulse to reach the accumulator. Start the counter first.
+  Use the next SPI write to start the ADC. By the time it commits, the
+  counter has completed its three-clock priming interval.
+  Issue no further starts until both have finished. Read the latched counter
+  result only after counter DONE and with the whole conversion inside the gate.
+
+  On an unexpected restart, discard the affected window and the unframed
+  replacement conversion, even if the total looks valid. Wait for both the ADC
+  and the counter to finish, arm a new window with the ADC idle, then start a
+  fresh conversion. Retaining the replacement burst requires a demonstrated
+  way to isolate it. That capability, physical gate margins and a Row 9 clock
+  connection on the die are open.
+
+  **SPI regression example** (pinned die RTL, 25 MHz, digital comparator).
+  Set channel 3 and a 38,000-clock window for R2. Use 16-bit frames at
+  `CLK/8` with eight idle die clocks between frames. Start the counter, then
+  R1. Begin the R2 START frame on the 37th R1 rising pulse and immediately
+  follow it with counter START. With no comparator trip, the busy window
+  returns 32,817 edges (49 abandoned plus 32,768). Discard it. After both
+  DONEs, start the counter and then R2. Read COUNT0 through COUNT3 after
+  completion. Expect 32,768 for no trip and, in a separate fresh window,
+  300 for a comparator output driven high 1 ns after pulse 297.
+
   The block-side count and pin have RTL and a bench
   ([controller](../../rtl/current_adc_ctrl.sv), [cocotb tests](../../tb/test_current_adc_ctrl.py)).
   The December 8 [bench record](../../tb/reports/20261208-064001-7c9e6d9e/record.md)
