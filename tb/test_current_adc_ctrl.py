@@ -353,13 +353,18 @@ async def test_overflow_and_row8_ceiling(dut) -> None:
 
 @cocotb.test()
 async def test_sampled_overflow_boundary(dut) -> None:
-    """Drive the comparator output 1 ns either side of the nominal overflow time from release."""
+    """Drive the comparator output around the overflow boundary, timed from integrator release.
+
+    The two-stage synchronizer delays a trip by two `clk` periods. On R2 the three-`clk` head
+    start puts the +1 ns trip on the 32,768th decision; on R1 the trip two periods plus 1 ns
+    ahead of the boundary does. Saturation wins in both."""
     period_ps = NOMINAL_PERIOD_PS
     await _init_dut(dut, clk_period_ps=period_ps)
     for range_code, divider, offset_ps, expected_ovf in (
         (R2, 1, -1_000, 0),
         (R2, 1, +1_000, 1),
         (R1, R1_DIV, -1_000, 1),
+        (R1, R1_DIV, -2 * period_ps - 1_000, 1),
     ):
         await _start(dut, range_code)  # returns on integrator release
         pulses = _PulseCounter(dut)

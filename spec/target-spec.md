@@ -125,12 +125,13 @@ as a reading.
 **Below floor.** A reading that cannot be told from a zero-input reading. The
 block raises `ovf` when no trip occurs before the counter saturates; that reading
 is below floor and no count is reported as a current. The user must also treat a
-count at or above the zero-input count for the same range and temperature as
-below floor. A below-floor result is recorded as "below floor", never as a value.
+count at or above the zero-input count for the same range, temperature and ADC
+clock frequency as below floor. A below-floor result is recorded as "below floor", never as a value.
 
 **Accuracy after calibration.** The error of the current computed from a
 reference reading and the unknown reading, both taken on the same range, at the
-same supply, the same `vbias` and the same temperature.
+same supply, the same `vbias`, the same temperature and the same ADC clock
+frequency.
 
 ## 3. Calibration
 
@@ -139,14 +140,18 @@ same supply, the same `vbias` and the same temperature.
    the top of the selected range and at least 100x the floor at the operating
    temperature.
 2. Start a conversion and read `N_ref`.
-3. Connect the unknown at the same `vbias`, supply and temperature, on the same
-   range. Read `N`.
+3. Connect the unknown at the same `vbias`, supply, temperature and ADC clock
+   frequency, on the same range. Read `N`.
 4. The current is `I = I_ref x N_ref / N` where the floor is negligible (at least
    100x below both currents, Row 4). Where a zero-input count `N_0` exists (see
    the first bullet below), it is `I = I_ref x (1/N − 1/N_0) / (1/N_ref − 1/N_0)`.
 
 The product of integration capacitance, ramp swing and clock cancels in the ratio,
-which is what makes calibrated accuracy independent of process spread. Two things
+which is what makes calibrated accuracy independent of process spread. The clock
+cancels only if it has the same frequency for the reference, the unknown and any
+zero-input conversion used with them: two clocks inside Row 9's tolerance are not
+enough. Retake the reference and zero-input conversions when the clock frequency
+changes. Two things
 do not cancel and are not removed by this procedure:
 
 - **The floor** adds to every reading. Where the floor is above the counter's

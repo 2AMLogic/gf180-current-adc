@@ -70,7 +70,7 @@ row numbers):
 | Potential | Candidate (DRAFT): within 50 mV of `vbias`, which is 0.9 V to 1.1 V, nominal 1.0 V. Derived for R1 and R2 steady-state only (17.7 mV at the top of a range); transient comparator kickback, reset-switch injection and DRAFT R3 are uncomputed | 7 (DRAFT) |
 | Current range | **RATIFIED:** 100 pA to 1 µA in two 100:1 direct-integrator ranges: R1 100 pA to 10 nA, R2 10 nA to 1 µA. **DRAFT:** R3 1 µA to 100 µA (needs a 100:1 divider not shown to fit the area; every guarantee above 1 µA is DRAFT) | 1, 2 (R1/R2 RATIFIED; R3 DRAFT), 13 (DRAFT) |
 | Zero-input floor | Candidate (DRAFT): `≤ 10 pA` at 27 °C, with comparator kickback an open term outside its leakage margin; at 125 °C `≤ 50 pA` total (`≤ 10 pA` extracted-sim gate), predicted `2.5 pA to 32 pA` (`3.5–33 pA` at larger NMOS areas) with the tightened `≤ 1 pA` amplifier allowance | 5, 6 (DRAFT) |
-| Below floor | `K_r / 2^15` estimates the overflow threshold on the effective integrating current (input plus leakage and offset currents). The sampled decision in §2.2 determines overflow. An overflow is below floor and never a value. The zero-input count is measured separately. A reading at or above the zero-input count for the same range and temperature is below floor too | 5 (DRAFT), 10 (RATIFIED), [DR-0002](DR-0002-range-and-floor.md) §2.6 |
+| Below floor | `K_r / 2^15` estimates the overflow threshold on the effective integrating current (input plus leakage and offset currents). The sampled decision in §2.2 determines overflow. An overflow is below floor and never a value. The zero-input count is measured separately. A reading at or above the zero-input count for the same range, temperature and ADC clock frequency is below floor too | 5 (DRAFT), 10 (RATIFIED), [DR-0002](DR-0002-range-and-floor.md) §2.6 |
 | Accuracy | Candidate (DRAFT): after calibration against the external reference current, ±5 % of reading, worst case, for an input and reference each at least 100x the floor at the operating temperature (1 nA at 27 °C; up to 5 nA at the 50 pA 125 °C candidate), supported by the hand budget on R1 at nominal supply, nominal `K_r` and 27 °C only (`4.7 %` on R1, `5.0 %` on R2, `5.1 %` linear noise). Between the range bottom and 100x the floor, after calibration against the external reference current the reading is valid to ± the floor. Before calibration, at `vbias` = 1.0 V and the nominal clock, `+62 % / −32 %` of reading over the supply range on R1 and R2 | 4, 4a, 4b (DRAFT) |
 | Time | Counting time (`N` over the count clock) in range at nominal `K_r` and 20 MHz: 50 µs–5 ms on R1, 5 µs–0.5 ms on R2 (longer at high `K_r`: 16,110 counts is 8.055 ms on R1); the R2 integrator is released three `clk` periods longer (§2.2). **RATIFIED:** `start` to `done` is never more than 20 ms, overflow included (`16.55 ms` max overflow at Row 9's `19.8 MHz` minimum clock) | 8, 9 (RATIFIED) |
 
@@ -115,8 +115,11 @@ whole pulse and allow time for its counter to register it.
 
 The current from a pulse count is stated after calibration against the
 external reference current, by the rule of
-[`target-spec.md`](../target-spec.md) §3, which governs. `N` and `N_ref` are
-taken on the same range, supply, `vbias` and temperature. Where the floor is
+[`target-spec.md`](../target-spec.md) §3, which governs. `N`, `N_ref` and any
+zero-input count `N_0` used with them are taken on the same range, supply,
+`vbias`, temperature and ADC clock frequency. `K_r` scales with that frequency,
+so two clocks inside Row 9's tolerance are not enough: retake the calibration
+when the clock changes. Where the floor is
 negligible (at least 100x below both currents) it is `I = I_ref x N_ref / N`.
 Where a zero-input count `N_0` exists it is
 `I = I_ref x (1/N − 1/N_0) / (1/N_ref − 1/N_0)`. The below-floor decision of
@@ -126,7 +129,7 @@ is not a value. The accuracy target for that reading is Row 4's, which is
 current, ±5 % of reading, worst case, under the conditions stated in §2.1.
 
 For a worked example, take three separately framed bursts on R1 at the same
-supply, `vbias` and temperature. Suppose zero input gives `N_0 = 32,320` and a
+supply, `vbias`, temperature and ADC clock frequency. Suppose zero input gives `N_0 = 32,320` and a
 5 nA external reference gives `N_ref = 320`. In the model those counts imply a
 50 pA floor, so the reference meets the 100x condition. Applying the zero-input
 formula to `N = 10,100` gives 110 pA, within R1's 100 pA to 10 nA range.

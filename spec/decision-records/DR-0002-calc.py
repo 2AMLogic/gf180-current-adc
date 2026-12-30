@@ -198,7 +198,7 @@ def main() -> None:
     t_r2_ovf_nom = ovf_clocks / f_r2_nom  # 1.6384 ms
     t_r2_ovf_slow = ovf_clocks / f_r2_min  # 1.65495 ms -> 1.65 ms
     row8_margin = t_conv_max_s / t_r1_ovf_slow  # 1.2085x -> 1.21x
-    f_clk_min_for_20ms = (ovf_clocks * 10.0) / t_conv_max_s  # 16.384 MHz
+    f_clk_min_for_20ms = (ovf_clocks * 10.0) / t_conv_max_s  # 16.384 MHz, counting time only
     t_24bit_ovf_s = (1 << 24) / f_clk_nom  # 0.83886 s -> 0.84 s (41.9x Row 8)
 
     _assert_close(t_r1_top_nom * 1e6, 50.0, 1e-6, "DR-0002 s4 R1 top time")
@@ -210,7 +210,7 @@ def main() -> None:
     _assert_close(t_r2_ovf_nom * 1e3, 1.6384, 1e-6, "Row 8 R2 nominal overflow time")
     _assert_close(t_r2_ovf_slow * 1e3, 1.65495, 1e-3, "Row 8 R2 19.8 MHz overflow time")
     _assert_close(row8_margin, 1.21, 0.005, "Row 8 1.21x margin at 19.8 MHz")
-    _assert_close(f_clk_min_for_20ms / 1e6, 16.384, 1e-6, "Row 8 minimum clock for 20 ms")
+    _assert_close(f_clk_min_for_20ms / 1e6, 16.384, 1e-6, "Row 8 minimum clock for 20 ms of counting (reset excluded)")
     _assert_close(t_24bit_ovf_s, 0.83886, 1e-4, "Row 10 draft 24-bit overflow time")
     assert t_r1_ovf_slow <= t_conv_max_s
     # DR-0004 s2.2 f_out: the pin carries the count clock, 32,768 pulses on overflow
