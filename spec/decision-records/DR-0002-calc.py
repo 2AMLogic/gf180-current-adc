@@ -590,6 +590,33 @@ def main() -> None:
         f"({area_uncomp:.4f} mm^2 = {area_uncomp / area_r1_r2_core * 100:.0f} % uncomputed); "
         f"3-range placeholder = {area_3range_total:.4f} mm^2"
     )
+
+    # DR-0004 s3: consumer examples from the pinned records in the coverage table.
+    r1_bottom_a = k1_nom / n_bot_nom
+    r1_top_a = k1_nom / n_top_nom
+    r2_top_a = q_1ua * f_clk_nom / n_top_nom
+    antifuse_cold_min_a = 1.2477e-9
+    antifuse_typ_27c_a = 4.0601e-7  # 1.0 V
+    antifuse_ff_27c_a = 1.2896e-6  # 1.0 V
+    assert r1_bottom_a <= antifuse_cold_min_a <= r1_top_a
+    assert r1_top_a < antifuse_typ_27c_a <= r2_top_a
+    assert antifuse_ff_27c_a > r2_top_a
+    antifuse_solver_floor_a = 32 * 1e-12  # 31 off cells and one selected cell
+    _assert_close(antifuse_cold_min_a / antifuse_solver_floor_a, 39.0, 0.1,
+                  "DR-0004 s3 antifuse model-to-resolution ratio")
+
+    cryo_effective_pa = 42.28  # hypothetical effective current equal to the switch loading
+    assert 10e-15 < r1_bottom_a  # 10 fA reference increment is outside the R1 range
+    assert ovf_r1_nom_pa < cryo_effective_pa < ovf_r1_high_0v9_pa
+    cryo_high_k_count = ovf_clocks * ovf_r1_high_0v9_pa / cryo_effective_pa
+    assert cryo_high_k_count > ovf_clocks
+    _assert_close(cryo_high_k_count, 38_000, 200, "DR-0004 s3 cryo-char high-K count")
+
+    cbcm_dut_a = 1.2e-6
+    cbcm_ref_a = 1.1e-6
+    _assert_close(cbcm_dut_a - cbcm_ref_a, 100e-9, 1e-15, "DR-0004 s3 CBCM difference")
+    assert r1_top_a < cbcm_dut_a - cbcm_ref_a < r2_top_a < cbcm_ref_a < cbcm_dut_a
+
     print()
     print("All spec and DR-0001..DR-0004 numeric assertions passed.")
 
