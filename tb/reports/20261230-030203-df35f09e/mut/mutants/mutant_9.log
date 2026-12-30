@@ -1,0 +1,57 @@
+--- build log (/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/reports/20261230-030203-df35f09e/mut/mutants/mutant_9/build_icarus.log) ---
+
+--- test log (/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/reports/20261230-030203-df35f09e/mut/mutants/mutant_9/test_icarus.log) ---
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:233  in gpi_load_users                  Running entry func 'initialize' from loaded library '/workspace/cache/uv/archive-v0/jCIzIC4R9sR0sw7t/lib/python3.12/site-packages/cocotb/simulator.cpython-312-x86_64-linux-gnu.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:114  in initialize                      Using Python 3.12.12 interpreter at /workspace/cache/uv/archive-v0/jCIzIC4R9sR0sw7t/bin/python
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 6
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /workspace/cache/uv/archive-v0/jCIzIC4R9sR0sw7t/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_start_and_done_hold (1/6)
+                                                            A `start` rising edge begins a conversion (`busy` high, `done` low, previous result cleared);
+  7375.00ns INFO     cocotb.regression                  test_current_adc_ctrl.test_start_and_done_hold passed
+  7375.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_width_exact_counts (2/6)
+                                                            A trip after exactly N count clocks reports `count == N` (15-bit, unsigned) with `ovf == 0`:
+2970400.00ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_width_exact_counts failed
+                                                        Traceback (most recent call last):
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 303, in test_width_exact_counts
+                                                            assert (run.out.count, run.out.ovf) == (n_expected, 0), f"R2: expected count={n_expected}, ovf=0, got {run.out}"
+                                                        AssertionError: R2: expected count=32767, ovf=0, got Out(done=1, ovf=1, count=32767, busy=0, rst_sw=1, range_r2=1, f_out=1)
+                                                        assert (32767, 1) == (32767, 0)
+2970400.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_overflow_and_row8_ceiling (3/6)
+                                                            With no trip, `ovf` and `done` rise on the 32,768th count clock (R2 at `clk`, R1 at `clk / 10`)
+4626618.01ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_overflow_and_row8_ceiling failed
+                                                        Traceback (most recent call last):
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 330, in test_overflow_and_row8_ceiling
+                                                            assert run.pulses == SATURATION_CLOCKS, f"R2 overflow emitted {run.pulses} count clocks, expected {SATURATION_CLOCKS}"
+                                                        AssertionError: R2 overflow emitted 32767 count clocks, expected 32768
+                                                        assert 32767 == 32768
+                                                         +  where 32767 = Run(out=Out(done=1, ovf=1, count=32767, busy=0, rst_sw=1, range_r2=1, f_out=1), pulses=32767, edges_ps=[2971713158.0, ...6289718.0, 4626340224.0, 4626390730.0, 4626441236.0, 4626491742.0, 4626542248.0, 4626592754.0], t_done_ps=4626592754.0).pulses
+4626618.01ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_sampled_overflow_boundary (4/6)
+                                                            Drive the comparator output around the overflow boundary, timed from integrator release.
+6266243.01ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_sampled_overflow_boundary failed
+                                                        Traceback (most recent call last):
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 377, in test_sampled_overflow_boundary
+                                                            assert (run.pulses, run.out.count, run.out.ovf) == (
+                                                        AssertionError: range=1, trip offset=-1000 ps
+                                                        assert (32767, 32767, 1) == (32767, 32767, 0)
+6266243.01ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_restart_during_conversion (5/6)
+                                                            A `start` edge while a conversion is running abandons it: `done`, `ovf` and `count` are
+8097868.01ns INFO     cocotb.regression                  test_current_adc_ctrl.test_restart_during_conversion passed
+8097868.01ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_range_select (6/6)
+                                                            `range` is sampled on the `start` edge only: changing it mid-conversion changes nothing.
+8122293.01ns INFO     cocotb.regression                  test_current_adc_ctrl.test_range_select passed
+8122293.01ns INFO     cocotb.regression                  **************************************************************************************************************
+                                                        ** TEST                                                  STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        **************************************************************************************************************
+                                                        ** test_current_adc_ctrl.test_start_and_done_hold         PASS        7375.00           0.01     758473.77  **
+                                                        ** test_current_adc_ctrl.test_width_exact_counts          FAIL     2963025.00           1.77    1669724.87  **
+                                                        ** test_current_adc_ctrl.test_overflow_and_row8_ceiling   FAIL     1656218.01           0.99    1668352.11  **
+                                                        ** test_current_adc_ctrl.test_sampled_overflow_boundary   FAIL     1639625.00           1.08    1517588.69  **
+                                                        ** test_current_adc_ctrl.test_restart_during_conversion   PASS     1831625.00           1.47    1246277.11  **
+                                                        ** test_current_adc_ctrl.test_range_select                PASS       24425.00           0.02    1304547.65  **
+                                                        **************************************************************************************************************
+                                                        ** TESTS=6 PASS=3 FAIL=3 SKIP=0                                    8122293.01           5.35    1517697.27  **
+                                                        **************************************************************************************************************

@@ -318,6 +318,15 @@
       "original_code": "rst_comp_clr_q <= 1'b0;",
       "mutated_code": "rst_comp_clr_q <= 1'b0; range_r2 <= (range != 2'b00);",
       "detectability_argument": "`range` is re-sampled during INTEGRATE instead of only on the `start` edge: changing it mid-conversion switches the count clock. Killed by test_range_select."
+    },
+    {
+      "index": 36,
+      "category": "overflow",
+      "file": "../rtl/current_adc_ctrl.sv",
+      "line": 219,
+      "original_code": "if (count == 15'd32767) begin",
+      "mutated_code": "if (count == 15'd32767 && !comp_sync_q) begin",
+      "detectability_argument": "On R1 a trip sampled on decision 32,768 bypasses saturation. test_sampled_overflow_boundary checks that this decision latches count 32,767 and raises ovf."
     }
   ]
 }

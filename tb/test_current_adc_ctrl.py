@@ -11,6 +11,7 @@ DR-0002 s.4) plus proposed digital ports (`DR-0004` `f_out`, `DR-0005` `rst_n`/`
                                          on R2 (`clk`), and for `N in {1, 32767}` on R1 (`clk / 10`).
   - `test_overflow_and_row8_ceiling`   : `ovf` & `done` rise on 32,768th count clock (R2 @ clk, R1 @ clk/10);
                                           R1 overflow at `19.8 MHz` (`T_clk = 50,506 ps`) completes in `<= 20 ms` (Row 8).
+  - `test_sampled_overflow_boundary`   : comparator transitions around 32,768 count periods from integrator release.
   - `test_restart_during_conversion`   : mid-conversion `start` rising edge abandons active run with no stale `count`/`ovf`.
   - `test_range_select`                : `range` sampled at `start` rising edge only; `00` = clk/10, `01` = clk, `11` == `10`.
 
@@ -351,6 +352,38 @@ async def test_overflow_and_row8_ceiling(dut) -> None:
 
 
 @cocotb.test()
+async def test_sampled_overflow_boundary(dut) -> None:
+    """Drive the comparator output around the overflow boundary, timed from integrator release.
+
+    The two-stage synchronizer delays a trip by two `clk` periods. On R2 the three-`clk` head
+    start puts the +1 ns trip on the 32,768th decision; on R1 the trip two periods plus 1 ns
+    ahead of the boundary does. Saturation wins in both."""
+    period_ps = NOMINAL_PERIOD_PS
+    await _init_dut(dut, clk_period_ps=period_ps)
+    for range_code, divider, offset_ps, expected_ovf in (
+        (R2, 1, -1_000, 0),
+        (R2, 1, +1_000, 1),
+        (R1, R1_DIV, -1_000, 1),
+        (R1, R1_DIV, -2 * period_ps - 1_000, 1),
+    ):
+        await _start(dut, range_code)  # returns on integrator release
+        pulses = _PulseCounter(dut)
+        pulses.start()
+        await Timer(SATURATION_CLOCKS * divider * period_ps + offset_ps, "ps")
+        dut.comp_out.value = 1
+        dut.comp_outb.value = 0
+        case = f"range={range_code}, trip offset={offset_ps} ps"
+        run = await _run_to_done(dut, pulses, 8, period_ps, case)
+        assert (run.pulses, run.out.count, run.out.ovf) == (
+            COUNT_MAX + expected_ovf, COUNT_MAX, expected_ovf), case
+        if range_code == R2:
+            assert run.edges_ps[-1] == run.t_done_ps, case
+            assert run.out.f_out == 1, case
+            await ReadOnly()  # _finish waited for the following falling edge of clk
+            assert int(dut.f_out.value) == 0, case
+
+
+@cocotb.test()
 async def test_restart_during_conversion(dut) -> None:
     """A `start` edge while a conversion is running abandons it: `done`, `ovf` and `count` are
     cleared on the edge, the RESET phase starts over, the running count clock stops, and the new
@@ -371,11 +404,19 @@ async def test_restart_during_conversion(dut) -> None:
     # 2. Restart from R1 INTEGRATE, 37 count clocks in, on the high phase of a count clock, onto R1 again:
     #    the abandoned count (36) is dropped on the edge and the running count clock stops on the edge
     await _start(dut, R1)
+    whole_interval = _PulseCounter(dut)
+    whole_interval.start()
+    done_only = cocotb.start_soon(_run_to_done(dut, whole_interval, _clk10_bound(), period_ps, "done-only gate"))
     await _await_fout_rises(dut, 37, _clk10_bound())
     assert (int(dut.done.value), int(dut.ovf.value), int(dut.count.value)) == (0, 0, 36)
     await _start(dut, R1, silent_at_edge=True)
-    run = await _trip_after_n_clk10(dut, 3, period_ps)
-    assert (run.out.count, run.out.ovf, run.pulses) == (3, 0, 3), f"restart from R1 INTEGRATE gave {run.out}"
+    run = await _trip_after_n_clk10(dut, 300, period_ps)
+    done_interval = await done_only
+    # The first rising edge of done ends both intervals. The counter that saw
+    # only done includes the 37 abandoned edges as well as the replacement.
+    assert done_interval.t_done_ps == run.t_done_ps
+    assert done_interval.pulses == 337
+    assert (run.out.count, run.out.ovf, run.pulses) == (300, 0, 300), f"restart from R1 INTEGRATE gave {run.out}"
 
     # 3. Restart from R2 INTEGRATE, ~200 count clocks in, onto R1
     await _start(dut, R2)

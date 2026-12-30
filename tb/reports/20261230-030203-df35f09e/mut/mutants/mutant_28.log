@@ -1,0 +1,113 @@
+--- build log (/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/reports/20261230-030203-df35f09e/mut/mutants/mutant_28/build_icarus.log) ---
+
+--- test log (/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/reports/20261230-030203-df35f09e/mut/mutants/mutant_28/test_icarus.log) ---
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:233  in gpi_load_users                  Running entry func 'initialize' from loaded library '/workspace/cache/uv/archive-v0/jCIzIC4R9sR0sw7t/lib/python3.12/site-packages/cocotb/simulator.cpython-312-x86_64-linux-gnu.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:114  in initialize                      Using Python 3.12.12 interpreter at /workspace/cache/uv/archive-v0/jCIzIC4R9sR0sw7t/bin/python
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 6
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /workspace/cache/uv/archive-v0/jCIzIC4R9sR0sw7t/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_start_and_done_hold (1/6)
+                                                            A `start` rising edge begins a conversion (`busy` high, `done` low, previous result cleared);
+  6075.00ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_start_and_done_hold failed
+                                                        Traceback (most recent call last):
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 288, in test_start_and_done_hold
+                                                            run = await _start_then_trip(dut, 7, R2, period_ps)
+                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 232, in _start_then_trip
+                                                            await _start(dut, range_code)
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 157, in _start
+                                                            _expect_fresh(out, "on the start edge")
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 72, in _expect_fresh
+                                                            assert out.count == 0, f"stale count={out.count} {where}"
+                                                        AssertionError: stale count=30 on the start edge
+                                                        assert 30 == 0
+                                                         +  where 30 = Out(done=0, ovf=0, count=30, busy=1, rst_sw=1, range_r2=1, f_out=0).count
+  6075.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_width_exact_counts (2/6)
+                                                            A trip after exactly N count clocks reports `count == N` (15-bit, unsigned) with `ovf == 0`:
+  7650.00ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_width_exact_counts failed
+                                                        Traceback (most recent call last):
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 302, in test_width_exact_counts
+                                                            run = await _start_then_trip(dut, n_expected, R2, period_ps)
+                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 232, in _start_then_trip
+                                                            await _start(dut, range_code)
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 157, in _start
+                                                            _expect_fresh(out, "on the start edge")
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 72, in _expect_fresh
+                                                            assert out.count == 0, f"stale count={out.count} {where}"
+                                                        AssertionError: stale count=1 on the start edge
+                                                        assert 1 == 0
+                                                         +  where 1 = Out(done=0, ovf=0, count=1, busy=1, rst_sw=1, range_r2=1, f_out=0).count
+  7650.00ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_overflow_and_row8_ceiling (3/6)
+                                                            With no trip, `ovf` and `done` rise on the 32,768th count clock (R2 at `clk`, R1 at `clk / 10`)
+1663918.51ns INFO     cocotb.current_adc_ctrl            MEASURE: R2 overflow at 19.8 MHz: start-to-done 1.6559 ms (Row 8 bound 20.0 ms)
+1665585.21ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_overflow_and_row8_ceiling failed
+                                                        Traceback (most recent call last):
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 338, in test_overflow_and_row8_ceiling
+                                                            t_start_ps = await _start(dut, R1)
+                                                                         ^^^^^^^^^^^^^^^^^^^^^
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 157, in _start
+                                                            _expect_fresh(out, "on the start edge")
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 72, in _expect_fresh
+                                                            assert out.count == 0, f"stale count={out.count} {where}"
+                                                        AssertionError: stale count=32767 on the start edge
+                                                        assert 32767 == 0
+                                                         +  where 32767 = Out(done=0, ovf=0, count=32767, busy=1, rst_sw=1, range_r2=0, f_out=0).count
+1665585.21ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_sampled_overflow_boundary (4/6)
+                                                            Drive the comparator output around the overflow boundary, timed from integrator release.
+3305310.21ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_sampled_overflow_boundary failed
+                                                        Traceback (most recent call last):
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 369, in test_sampled_overflow_boundary
+                                                            await _start(dut, range_code)  # returns on integrator release
+                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 157, in _start
+                                                            _expect_fresh(out, "on the start edge")
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 72, in _expect_fresh
+                                                            assert out.count == 0, f"stale count={out.count} {where}"
+                                                        AssertionError: stale count=32767 on the start edge
+                                                        assert 32767 == 0
+                                                         +  where 32767 = Out(done=0, ovf=0, count=32767, busy=1, rst_sw=1, range_r2=1, f_out=0).count
+3305310.21ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_restart_during_conversion (5/6)
+                                                            A `start` edge while a conversion is running abandons it: `done`, `ovf` and `count` are
+4945835.21ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_restart_during_conversion failed
+                                                        Traceback (most recent call last):
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 401, in test_restart_during_conversion
+                                                            run = await _start_then_trip(dut, 5, R2, period_ps)
+                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 232, in _start_then_trip
+                                                            await _start(dut, range_code)
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 157, in _start
+                                                            _expect_fresh(out, "on the start edge")
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 72, in _expect_fresh
+                                                            assert out.count == 0, f"stale count={out.count} {where}"
+                                                        AssertionError: stale count=32767 on the start edge
+                                                        assert 32767 == 0
+                                                         +  where 32767 = Out(done=0, ovf=0, count=32767, busy=1, rst_sw=1, range_r2=1, f_out=0).count
+4945835.21ns INFO     cocotb.regression                  running test_current_adc_ctrl.test_range_select (6/6)
+                                                            `range` is sampled on the `start` edge only: changing it mid-conversion changes nothing.
+4959560.21ns WARNING  cocotb.regression                  test_current_adc_ctrl.test_range_select failed
+                                                        Traceback (most recent call last):
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 461, in test_range_select
+                                                            await _start(dut, R2)
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 157, in _start
+                                                            _expect_fresh(out, "on the start edge")
+                                                          File "/workspace/work/2amlogic-gf180-current-adc-665af028/.loom/worktrees/2amlogic-gf180-current-adc-665af028/pr-20/tb/test_current_adc_ctrl.py", line 72, in _expect_fresh
+                                                            assert out.count == 0, f"stale count={out.count} {where}"
+                                                        AssertionError: stale count=25 on the start edge
+                                                        assert 25 == 0
+                                                         +  where 25 = Out(done=0, ovf=0, count=25, busy=1, rst_sw=1, range_r2=1, f_out=0).count
+4959560.21ns INFO     cocotb.regression                  **************************************************************************************************************
+                                                        ** TEST                                                  STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        **************************************************************************************************************
+                                                        ** test_current_adc_ctrl.test_start_and_done_hold         FAIL        6075.00           0.01     672790.26  **
+                                                        ** test_current_adc_ctrl.test_width_exact_counts          FAIL        1575.00           0.00     554725.72  **
+                                                        ** test_current_adc_ctrl.test_overflow_and_row8_ceiling   FAIL     1657935.21           0.76    2185745.50  **
+                                                        ** test_current_adc_ctrl.test_sampled_overflow_boundary   FAIL     1639725.00           0.73    2230965.74  **
+                                                        ** test_current_adc_ctrl.test_restart_during_conversion   FAIL     1640525.00           0.73    2232777.60  **
+                                                        ** test_current_adc_ctrl.test_range_select                FAIL       13725.00           0.01    1973571.82  **
+                                                        **************************************************************************************************************
+                                                        ** TESTS=6 PASS=0 FAIL=6 SKIP=0                                    4959560.21           2.26    2198105.28  **
+                                                        **************************************************************************************************************
