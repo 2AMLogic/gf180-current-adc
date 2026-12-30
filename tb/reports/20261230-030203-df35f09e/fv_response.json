@@ -1,0 +1,99 @@
+{
+  "schema_version": 4,
+  "engine": "icarus",
+  "hdl_toplevel": "current_adc_ctrl",
+  "testbench": "test_current_adc_ctrl",
+  "status": "pass",
+  "test_count": 6,
+  "passed_count": 6,
+  "failed_count": 0,
+  "skipped_count": 0,
+  "tests": [
+    {
+      "name": "test_start_and_done_hold",
+      "status": "passed",
+      "sim_time_ns": 7375.0,
+      "real_time_s": 0.01
+    },
+    {
+      "name": "test_width_exact_counts",
+      "status": "passed",
+      "sim_time_ns": 19349300.0,
+      "real_time_s": 12.541
+    },
+    {
+      "name": "test_overflow_and_row8_ceiling",
+      "status": "passed",
+      "sim_time_ns": 18210190.830000002,
+      "real_time_s": 12.152
+    },
+    {
+      "name": "test_sampled_overflow_boundary",
+      "status": "passed",
+      "sim_time_ns": 36048925.00000001,
+      "real_time_s": 26.896
+    },
+    {
+      "name": "test_restart_during_conversion",
+      "status": "passed",
+      "sim_time_ns": 1831675.0,
+      "real_time_s": 1.51
+    },
+    {
+      "name": "test_range_select",
+      "status": "passed",
+      "sim_time_ns": 24425.0,
+      "real_time_s": 0.02
+    }
+  ],
+  "coverage": null,
+  "trace": null,
+  "environment": {
+    "engine": "icarus",
+    "engine_version": "13.0",
+    "tools": [],
+    "cocotb_version": "2.1.0",
+    "results_xml": {
+      "path": "tb/reports/20261230-030203-df35f09e/run/results_icarus.xml",
+      "scope": "repo",
+      "sha256": "sha256:8c590c3d4cd34bf193326354d40e1a9934d705f084307af15a8f33b2666fbbf5"
+    },
+    "test_log": {
+      "path": "tb/reports/20261230-030203-df35f09e/run/test_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:ba6d95eaa45bcae656af62ddab80a743c8cd839fa840acc8e5451d2d0ef4cc6b"
+    },
+    "build_log": {
+      "path": "tb/reports/20261230-030203-df35f09e/run/build_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "random_seed": 6,
+    "source_defines": [],
+    "env": {},
+    "parameters": {},
+    "plusargs": [],
+    "initial_state": null,
+    "sdf": null,
+    "sources": [
+      {
+        "path": "rtl/current_adc_ctrl.sv",
+        "scope": "repo",
+        "sha256": "9190a7b34bfea7705658ee678d6682087614399a2950ff5620a65891543197c7"
+      }
+    ]
+  },
+  "provenance": {
+    "klt_version": "0.9.3.dev6665+g7ccd86879437",
+    "klt_git_commit": "7ccd868794371c038f08a74a40a7c06de809e774",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@7ccd868794371c038f08a74a40a7c06de809e774",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "role": "source",
+      "content_hash": "sha256:9190a7b34bfea7705658ee678d6682087614399a2950ff5620a65891543197c7"
+    },
+    "request_sha256": "37553238ca4da63433bf631d4866c6158d930505a2e8fab1c8ffd51786f0137d"
+  }
+}

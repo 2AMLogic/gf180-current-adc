@@ -243,9 +243,10 @@ Not guaranteed at the pin:
 
   The block-side count and pin have RTL and a bench
   ([controller](../../rtl/current_adc_ctrl.sv), [cocotb tests](../../tb/test_current_adc_ctrl.py)).
-  The December 8 [bench record](../../tb/reports/20261208-064001-7c9e6d9e/record.md)
-  covers the five tests at that revision and 35/35 mutants. The bench drives
-  the comparator output digitally. The analog trip path is built and
+  The [controller bench record](../../tb/reports/20261230-030203-df35f09e/record.md)
+  reports six passing tests and 36 mutants killed. Only the sampled-overflow
+  boundary test caught mutant 36, which gave a coincident R1 trip priority
+  over saturation. The bench drives the comparator output digitally. The analog trip path is built and
   simulated: `sim/transfer/` (225 corners, schematic, superseded by DR-0007),
   whose trip times `sim/mixed-check/` feeds into the counter, and an extracted
   run (225 units; trip times compared in 180; all 45 100 pA units outside the
