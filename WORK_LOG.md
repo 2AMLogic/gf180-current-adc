@@ -10,6 +10,10 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-30
+
+- **PR #20**: spec: add the proposed f_out port row to target-spec §4 and count 24 pads (#15)
+
 ### 2026-12-29
 
 - **PR #102**: sim(floor): cite the #70 tightened-tolerance record; #67 grids still pending
