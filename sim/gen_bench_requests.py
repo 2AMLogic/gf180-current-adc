@@ -115,12 +115,14 @@ def ramp_meas(extra):
     return m + extra
 
 
-def transfer(typical=False):
+def transfer(typical=False, *, netlist="transfer.spice", biases=(1.0,), currents=CURRENTS):
     procs = ["typical", "ff"] if typical else ["typical", "ss", "ff", "fs", "sf"]
     vdds = [3.3] if typical else VDDS
     temps = [27] if typical else TEMPS
-    cur = [(100, 1)] if typical else CURRENTS
-    rails = [{"vdd": v, "vbias": 1.0, "viin_na": i, "vr2sel": r} for v in vdds for i, r in cur]
+    if typical:
+        currents = [(100, 1)]
+    rails = [{"vdd": vdd, "vbias": vbias, "viin_na": i, "vr2sel": r}
+             for vdd in vdds for vbias in biases for i, r in currents]
     meas = ramp_meas([
         {"name": "t_trip_sim", "spice": ".meas tran t_trip_sim WHEN v(xadc.amp_out)=v(xadc.v_trip) RISE=1 TD=2.0u",
          "unit": "s", "optional": True},
@@ -129,7 +131,7 @@ def transfer(typical=False):
         spread("ramp_v_per_s", "V/s", ["temperature_c", "supply_v.vdd", "supply_v.viin_na", "supply_v.vr2sel", "supply_v.vbias"]),
     ])
     analysis = {"kind": "tran", "args": f"10n {TRANSIENT_STOP_S * 1e3:g}m 0 100n"}
-    return req("transfer.spice", units(procs, temps, rails, typical), analysis, meas)
+    return req(netlist, units(procs, temps, rails, typical), analysis, meas)
 
 
 def input_node(typical=False):
@@ -157,15 +159,7 @@ CURRENTS_VBIAS = sorted(CURRENTS + [(10, 1)])
 
 
 def transfer_vbias(typical=False):
-    r = transfer(typical)
-    r["netlist"] = "../transfer/transfer.spice"
-    procs = ["typical", "ff"] if typical else ["typical", "ss", "ff", "fs", "sf"]
-    vdds = [3.3] if typical else VDDS
-    temps = [27] if typical else TEMPS
-    cur = [(100, 1)] if typical else CURRENTS_VBIAS
-    rails = [{"vdd": v, "vbias": vb, "viin_na": i, "vr2sel": rs} for v in vdds for vb in VBIAS_ENDS for i, rs in cur]
-    r["corners"] = {"units": units(procs, temps, rails, typical)}
-    return r
+    return transfer(typical, netlist="../transfer/transfer.spice", biases=VBIAS_ENDS, currents=CURRENTS_VBIAS)
 
 
 # ---- comparator ----------------------------------------------------------
