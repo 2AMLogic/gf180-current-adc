@@ -28,7 +28,7 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent / "mixed-check"))
 sys.path.insert(0, str(REPO_ROOT / "tb"))
-from run_mixed_check import _fail, _readings, _sha256  # noqa: E402
+from run_mixed_check import COUNT_MAX, SATURATION_CLOCKS, _fail, _readings, _sha256  # noqa: E402
 from summarize_benches import vbias_replay_inputs  # noqa: E402
 from run_functional import (  # noqa: E402
     _git,
@@ -64,8 +64,6 @@ INPUTS = [
 
 BOTTOM = {"R1": 0.1, "R2": 10}
 TOP = {"R1": 10, "R2": 1000}
-COUNT_MAX = 32_767
-SATURATION_CLOCKS = 32_768
 CLOCK_TOL = 0.01  # spec Row 9: 20 MHz +/- 1 %
 ROW3_MAX_LSB = 0.022  # spec Row 3 candidate (DRAFT)
 ROW3_MIN_COUNT = math.ceil(1 / ROW3_MAX_LSB)  # 46
