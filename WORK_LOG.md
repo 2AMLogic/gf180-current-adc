@@ -10,9 +10,18 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-31
+
+- **PR #108**: refactor: share transfer grid construction across bias settings
+- **PR #107**: sim: reuse mixed-check counter limits in the vbias replay runner
+- **Issue #104** (closed): Build each transfer request once with its own bias and current grid
+- **Issue #105** (closed): Reuse mixed-check counter limits in the vbias replay runner
+
 ### 2026-12-30
 
 - **PR #20**: spec: add the proposed f_out port row to target-spec §4 and count 24 pads (#15)
+- **Issue #21** (closed): Scope the "more than 10,000 pulses" out-of-range figure to nominal K_r in target-spec §4 and DR-0004 §2.2 (low-K is 6,190)
+- **Issue #15** (closed): Add the f_out row to target-spec §4 once PR #10 is on main
 
 ### 2026-12-29
 
