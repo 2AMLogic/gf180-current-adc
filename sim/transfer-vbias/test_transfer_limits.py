@@ -127,6 +127,9 @@ class TransferLimits(unittest.TestCase):
             m["ramp_v_per_s"]["value"] = (s["vdd"] / 2 - s["vbias"] - 0.05) / (0.016385207 - m["t_a"]["value"])
             report_path.write_text(json.dumps(report))
             subprocess.run([sys.executable, "sim/summarize_benches.py"], cwd=repo, check=True, stdout=subprocess.PIPE)
+            # The replay has its own readings: it must run without the 1.0 V transfer and floor ones.
+            for nominal in ("transfer", "floor"):
+                (repo / "sim" / nominal / "values.json").unlink()
             subprocess.run(run, cwd=repo, check=True)
             record, = (bench / "reports").glob("*/values.json")
             data = json.loads(record.read_text())

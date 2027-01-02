@@ -54,6 +54,7 @@ import json
 import math
 import os
 import sys
+from functools import cache
 from pathlib import Path
 
 import cocotb
@@ -81,9 +82,6 @@ sys.path.insert(0, str(HERE.parent))
 from nominal_values import C_R1, C_R2, FLOOR_RES_A  # noqa: E402
 from transfer_timing import trip_time_ps  # noqa: E402
 
-TRANSFER = json.loads((HERE.parent / "transfer" / "values.json").read_text())
-FLOOR = json.loads((HERE.parent / "floor" / "values.json").read_text())
-
 T_CLK_PS = NOMINAL_PERIOD_PS
 T_COUNT_PS = {R1: R1_DIV * T_CLK_PS, R2: T_CLK_PS}
 C_NOM_F = {R1: C_R1, R2: C_R2}
@@ -95,6 +93,13 @@ VALUE_READING = "value (uncalibrated)"
 BELOW_FLOOR = "below floor"
 
 
+@cache
+def _bench_units(bench: str) -> list[dict]:
+    """The units of `sim/<bench>/values.json`, read at first use: the `vbias` replay imports this
+    module for its timing and count helpers and has readings of its own."""
+    return json.loads((HERE.parent / bench / "values.json").read_text())
+
+
 def _range_code(unit: dict) -> int:
     return R2 if unit["supply_v"]["vr2sel"] else R1
 
@@ -104,7 +109,7 @@ def _range_name(range_code: int) -> str:
 
 
 def _units_at(iin_na: float) -> list[dict]:
-    return [u for u in TRANSFER if u["supply_v"]["viin_na"] == iin_na]
+    return [u for u in _bench_units("transfer") if u["supply_v"]["viin_na"] == iin_na]
 
 
 def _expected_count(range_code: int, t_trip_ps: int) -> float:
@@ -134,14 +139,17 @@ def _bound_clk(dut, range_code: int, expected: float) -> int:
 
 def _worst_floor() -> tuple[float, str]:
     """The largest measured floor reading (A) and the corner it was read at."""
-    return max((abs(u["values"]["i_in_floor"]), u["corner_id"]) for u in FLOOR if u["reading"] != BELOW_FLOOR)
+    return max(
+        (abs(u["values"]["i_in_floor"]), u["corner_id"])
+        for u in _bench_units("floor") if u["reading"] != BELOW_FLOOR
+    )
 
 
 def _floor_at(unit: dict) -> dict:
     """The floor bench's clocks-running unit of a transfer unit's corner."""
     s = unit["supply_v"]
     match = [
-        f for f in FLOOR
+        f for f in _bench_units("floor")
         if f["process"] == unit["process"] and f["temperature_c"] == unit["temperature_c"]
         and f["supply_v"]["vdd"] == s["vdd"] and f["supply_v"]["vclkhi"] > 0
     ]
@@ -213,7 +221,8 @@ async def test_inputs(dut) -> None:
     counter; 90 floor units whose `reading` follows the 8 fA resolution, all under the injected
     currents."""
     assert CONTROL in ("", "trip_late_by_2_counts"), f"unknown MIXED_CHECK_CONTROL {CONTROL!r}"
-    assert sorted(u["supply_v"]["viin_na"] for u in TRANSFER) == sorted(i for i in CURRENTS_NA for _ in range(45))
+    currents = sorted(u["supply_v"]["viin_na"] for u in _bench_units("transfer"))
+    assert currents == sorted(i for i in CURRENTS_NA for _ in range(45))
     for iin_na in CURRENTS_NA:
         for unit in _units_at(iin_na):
             assert unit["status"] == "pass", unit["corner_id"]
@@ -225,8 +234,9 @@ async def test_inputs(dut) -> None:
             expected = _expected_count(range_code, t_trip_ps)
             assert 0 < expected <= COUNT_MAX, f"expected count {expected} {unit['corner_id']}"
             assert _model_count(range_code, t_trip_ps) <= COUNT_MAX, unit["corner_id"]
-    assert len(FLOOR) == 90
-    for unit in FLOOR:
+    floor_units = _bench_units("floor")
+    assert len(floor_units) == 90
+    for unit in floor_units:
         i = unit["values"]["i_in_floor"]
         assert unit["reading"] == (BELOW_FLOOR if abs(i) < FLOOR_RES_A else f"{i:.3e} A"), unit["corner_id"]
     worst_a, _ = _worst_floor()
